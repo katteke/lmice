@@ -31,12 +31,12 @@ Pre-built signed release archives (Linux `x86_64`, macOS `arm64`, Windows `x86_6
 
 ```sh
 # Linux (Debian, Ubuntu, Arch, WSL) and macOS (Apple silicon)
-curl -fsSL https://katteke.github.io/lmice/install.sh | sh
+curl -fsSL https://lmice.net/install.sh | sh
 ```
 
 ```powershell
 # Windows (native lmice.exe, no WSL, no administrator)
-irm https://katteke.github.io/lmice/install.ps1 | iex
+irm https://lmice.net/install.ps1 | iex
 ```
 
 You can also build from source or build `.deb` packages ([docs/install.md](docs/install.md)).

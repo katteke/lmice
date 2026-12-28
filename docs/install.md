@@ -13,13 +13,13 @@ Building from source (Debian 13, Ubuntu 24.04, and Arch Linux tested; [Arch Linu
 Linux (Debian, Ubuntu, Arch, WSL) and macOS (Apple silicon):
 
 ```sh
-curl -fsSL https://katteke.github.io/lmice/install.sh | sh
+curl -fsSL https://lmice.net/install.sh | sh
 ```
 
 Windows (PowerShell; installs native `lmice.exe` in `%USERPROFILE%\.lmice`, no WSL, no administrator):
 
 ```powershell
-irm https://katteke.github.io/lmice/install.ps1 | iex
+irm https://lmice.net/install.ps1 | iex
 ```
 
 To download and verify an archive manually from [GitHub Releases](https://github.com/katteke/lmice/releases):
@@ -32,7 +32,7 @@ sha256sum -c lmice-VERSION-TARGET.tar.gz.sha256
 To uninstall a home-folder install later (your settings move into `~/lmice-removed-DATE`):
 
 ```sh
-lmice uninstall -y        # or: curl -fsSL https://katteke.github.io/lmice/uninstall.sh | sh
+lmice uninstall -y        # or: curl -fsSL https://lmice.net/uninstall.sh | sh
 ```
 
 ## 1. Build tools
