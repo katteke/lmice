@@ -1,15 +1,39 @@
 # Install lmice
 
-Contents: [1. Build tools](#1-build-tools) · [2. Build and install the packages](#2-build-and-install-the-packages) · [Programs lmice runs](#programs-lmice-runs) · [Arch Linux and Omarchy](#arch-linux-and-omarchy) · [3. The first hour](#3-the-first-hour) · [4. The GUI](#4-the-gui) · [5. Check an install](#5-check-an-install) · [6. What lmice adds to a machine and how to remove it](#6-what-lmice-adds-to-a-machine-and-how-to-remove-it)
+Contents: [Quick install](#quick-install) · [1. Build tools](#1-build-tools) · [2. Build and install the packages](#2-build-and-install-the-packages) · [Programs lmice runs](#programs-lmice-runs) · [Arch Linux and Omarchy](#arch-linux-and-omarchy) · [3. The first hour](#3-the-first-hour) · [4. The GUI](#4-the-gui) · [5. Check an install](#5-check-an-install) · [6. What lmice adds to a machine and how to remove it](#6-what-lmice-adds-to-a-machine-and-how-to-remove-it)
 
-This page takes you from source code to a working lmice and a fleet of two machines.
+This page takes you from a pre-built release or source code to a working lmice and a fleet of two machines.
 
-Status: lmice has no pre-built release yet.
-It runs on Linux (Debian 13, Ubuntu 24.04 and Arch Linux tested; [Arch Linux and Omarchy](#arch-linux-and-omarchy)), built from source on the machine you run it from (the *controller*), as below.
-It reaches other Linux machines over SSH.
-The macOS and Windows builds and the one-line install come with the first release.
-The one-line install downloads only the build for the machine it runs on.
-It also offers the separate products that work with lmice, none by default, and fetches only the chosen ones' builds for that machine.
+Status: signed pre-built releases are published for Linux (`x86_64`), macOS (`arm64`), and Windows (`x86_64`) on [GitHub Releases](https://github.com/katteke/lmice/releases).
+The one-line installer downloads only the build for the machine it runs on, verifies its minisign signature against `lmicego/release-signing.pub` and its SHA-256 checksum, and installs into your home folder without root or administrator.
+Building from source (Debian 13, Ubuntu 24.04, and Arch Linux tested; [Arch Linux and Omarchy](#arch-linux-and-omarchy)) is documented below.
+
+## Quick install
+
+Linux (Debian, Ubuntu, Arch, WSL) and macOS (Apple silicon):
+
+```sh
+curl -fsSL https://katteke.github.io/lmice/install.sh | sh
+```
+
+Windows (PowerShell; installs native `lmice.exe` in `%USERPROFILE%\.lmice`, no WSL, no administrator):
+
+```powershell
+irm https://katteke.github.io/lmice/install.ps1 | iex
+```
+
+To download and verify an archive manually from [GitHub Releases](https://github.com/katteke/lmice/releases):
+
+```sh
+minisign -Vm lmice-VERSION-TARGET.tar.gz.sha256 -p lmicego/release-signing.pub
+sha256sum -c lmice-VERSION-TARGET.tar.gz.sha256
+```
+
+To uninstall a home-folder install later (your settings move into `~/lmice-removed-DATE`):
+
+```sh
+lmice uninstall -y        # or: curl -fsSL https://katteke.github.io/lmice/uninstall.sh | sh
+```
 
 ## 1. Build tools
 

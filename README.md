@@ -27,7 +27,19 @@ Free software, AGPL-3.0-only.
 | Windows | Y          | Y (its own OpenSSH)          | N              |
 | macOS   | Y          | Y (SSH)                      | N              |
 
-No pre-built release archives yet: build from source ([docs/install.md](docs/install.md), Debian 13 and Ubuntu 24.04). Pre-built archives and the one-line install come with 1.0.0.
+Pre-built signed release archives (Linux `x86_64`, macOS `arm64`, Windows `x86_64`) are published on [GitHub Releases](https://github.com/katteke/lmice/releases), with a one-line installer that checks the minisign signature and SHA-256 checksum before installing into your home folder (see [docs/install.md](docs/install.md)):
+
+```sh
+# Linux (Debian, Ubuntu, Arch, WSL) and macOS (Apple silicon)
+curl -fsSL https://katteke.github.io/lmice/install.sh | sh
+```
+
+```powershell
+# Windows (native lmice.exe, no WSL, no administrator)
+irm https://katteke.github.io/lmice/install.ps1 | iex
+```
+
+You can also build from source or build `.deb` packages ([docs/install.md](docs/install.md)).
 
 Each area has one owner so management systems do not overlap: `lmice` manages machines, OS isolation and the fleet, while areas like AI and Git are managed by standalone tools you add as optional integrations (`components/*.toml`; see [Who owns what](docs/how-it-works.md#who-owns-what)). Without an integration installed, `lmice` stays usable on its own and never duplicates that tool's job:
 

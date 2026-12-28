@@ -12,13 +12,12 @@ released. There is no paid bug bounty.
 
 ## What is supported
 
-There is no release yet: until the first one, the code on the main branch,
-built from source. From then on, the newest release. A fix comes as a new
-release; older releases are not patched.
+The newest published release (`v1.0.0` and later) and the `main` branch are
+supported. A fix comes as a new release; older releases are not patched.
 
 ## Checking a release
 
-This applies from the first release on. Every release archive comes with a SHA-256 checksum and a minisign signature
+Every release archive comes with a SHA-256 checksum and a minisign signature
 of that checksum. The public key is `lmicego/release-signing.pub` in this
 repository, and the install scripts carry the same key and refuse an archive
 whose signature does not match:
