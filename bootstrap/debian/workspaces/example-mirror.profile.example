@@ -1,0 +1,14 @@
+# LinuxMice workspace-mirror descriptor schema 1.
+# Keep real endpoints and private paths in ignored user configuration.
+schema 1
+id example-mirror
+description Example application workspace mirror
+mode pull
+source-label remote-development-device
+destination ~/Backups/example-mirror
+sync-script ~/bin/example-mirror-pull
+log-file ~/Backups/example-mirror.log
+scheduler cron
+schedule hourly
+deletion-policy backup
+desired-state enabled

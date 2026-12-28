@@ -1,0 +1,86 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.kacu"
+display_name = "KACU"
+version = "2.1.0"
+summary = "A folder's sensitive files encrypted behind a password only its owner knows (OpenSSL's own format, so any computer with OpenSSL opens it); unlock to work, lock when done, a copy of the locked archive to a backup folder."
+component_type = "integration"
+standalone = true
+platforms = ["linux", "macos", "windows"]
+# Open source, AGPL-3.0-only, like lmice (decided 2026-11-29).
+documentation = "https://github.com/mmdmcy/kacu"
+
+[installation]
+package = "kacu"
+
+[capabilities]
+provides = ["vault.files.status"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "command"
+commands = ["/usr/bin/kacu status --vault DIR -o json", "/usr/bin/kacu health -o json", "/usr/bin/kacu vaults -o json"]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "The vault's files and their password stay the user's; KACU keeps no copy and no key anywhere."
+backup_responsibility = "The user names a backup folder per vault; kacu copies only the locked archive and RECOVERY.txt there."
+
+# Every vault kacu knows on the device (kacu vaults), read without a
+# password: an open vault, a lost archive and a backup copy that is not the
+# archive come as findings, which Attention raises (ADR 0114, ADR 0145). It
+# names vaults' folders and counts their files, never a file in one. It
+# reads both archive copies to compare them, which fits the 5 s limit for
+# archives up to some hundreds of megabytes.
+[health]
+kind = "command"
+read_only = true
+timeout_ms = 5000
+
+[health.command]
+executable = "/usr/bin/kacu"
+args = ["health", "-o", "json"]
+
+# How lmice reaches KACU on a device (ADR 0114, ADR 0145): lmice's code
+# names no product; the bridge (crates/lmice/src/features/bridge.rs, and
+# lmicego's integrations reader on Windows and macOS) reads this. The
+# password is never lmice's: lmice runs only kacu health, status and
+# vaults, which ask none; unlock, lock and every other change are the
+# person's, at kacu's own prompt or its Windows window, never an agent's.
+[bridge]
+command = "kacu"
+json = ["-o", "json"]
+usage_exit = 2
+windows = true
+off = "encrypted file vaults"
+install = "lmice tools update kacu --device {device}"
+install_windows = "lmice tools roll kacu -d {device} on the fleet's controller (kacu.exe and its window from the install site beside lmice.exe, signed; a PC that updates itself: $env:LMICE_WITH = 'kacu'; lmice tools update -y)"
+update = "lmice tools roll kacu"
+setup = "lmice tools install kacu --device D; kacu init --vault DIR --workspace DIR [--backup DIR] -y (kacu remembers it), or kacu vaults add DIR -y for a vault made before"
+# The list of vaults kacu health reads, in kacu's config folder (Linux,
+# macOS, Windows): a device with one has KACU set up.
+config = [".config/kacu/vaults.txt", "Library/Application Support/kacu/vaults.txt", "AppData/Roaming/kacu/vaults.txt"]
+purpose = "encrypted file vaults behind a password only their owner knows: Attention says when a vault is left open (plain files in its workspace), has lost its archive, or its backup copy is not its archive (`kacu health`, no password); `kacu status --vault DIR` is one vault's state"
+agent = "`kacu health -o json`, `kacu status --vault DIR -o json` and `kacu vaults -o json` only: read-only, no password. Every other kacu command (unlock, lock, add, get, remove, passwd, backup, init) is the person's own at kacu's prompt or its window: an agent never runs one, never asks for or handles a vault's password, and gives a finding's fix to the person"
+
+# What lmice features may ask it (ADR 0114): a vault's state without its
+# password (new, open, closed, partly-open, missing), the vault named after
+# the words.
+[bridge.capabilities]
+"vault.files.status" = ["status", "--vault"]
+
+[[bridge.tool]]
+name = "kacu"
+binary = "~/.local/bin/kacu"
+repo = "{checkouts}/kacu"
+update = '''set -eu; CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$HOME/.local/bin/kacu.new" .; cp -p "$HOME/.local/bin/kacu" "$HOME/.local/bin/kacu.bak-$(date +%Y%m%d)" 2>/dev/null || true; mv -f "$HOME/.local/bin/kacu.new" "$HOME/.local/bin/kacu"'''
+# Go standard library only: one static build per target, cross-compiled on
+# the release host; kacu.exe for a native Windows PC, with its window
+# (gui/kacu-gui.ps1) beside it.
+windows = true
+release = '''set -eu; os=${TARGET%%-*}; arch=${TARGET#*-}; case "$arch" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) exit 0;; esac; exe=kacu; case "$os" in linux|darwin) ;; windows) exe=kacu.exe;; *) exit 0;; esac; mkdir -p "$OUT/bin"; GOOS=$os GOARCH=$arch CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$OUT/bin/$exe" .; if [ "$os" = windows ]; then cp gui/kacu-gui.ps1 "$OUT/bin/kacu-gui.ps1"; fi'''

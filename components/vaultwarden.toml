@@ -1,0 +1,93 @@
+schema_version = "linuxmice.component.v1"
+id = "dani-garcia.vaultwarden"
+display_name = "Vaultwarden"
+version = "1.37.4"
+summary = "A password server for Bitwarden's own apps (Vaultwarden, AGPL-3.0) on a Linux host with Docker: loopback only behind the host's HTTPS front, sign-ups off, accounts by invitation."
+component_type = "application"
+standalone = true
+platforms = ["linux"]
+documentation = "https://github.com/dani-garcia/vaultwarden/wiki"
+
+# Everything lmice needs is data and one script in adapters/vaultwarden/
+# (ADR 0114: no product in lmice's code): compose.yaml holds the settings
+# every host shares, vaultwardenctl writes a host's own values (address,
+# port, data folder) beside it, starts it, invites and answers health. The
+# same files set it up on any host: the owner's server, a company's VPS.
+# Why each setting: the comments in compose.yaml.
+[installation]
+package = "vaultwarden"
+
+[capabilities]
+provides = ["passwords.server"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "loopback-http"
+commands = []
+endpoints = ["http://127.0.0.1:8449/alive"]
+
+[authentication]
+required = ["local-account"]
+optional = []
+provides = []
+
+[data]
+ownership = "Vaultwarden keeps what Bitwarden's apps encrypted with each person's master password, in its data folder (db.sqlite3); lmice never reads it."
+backup_responsibility = "`vaultwardenctl backup -y` (the data folder, stopped) to DIR/backups, `restore FILE -y`; copy them off the host"
+
+# The default port; a host that chose another one is read by vaultwardenctl
+# status, which the bridge below runs.
+[health]
+kind = "http"
+read_only = true
+timeout_ms = 3000
+
+[health.http]
+url = "http://127.0.0.1:8449/alive"
+expected_status = 200
+
+[bridge]
+command = "vaultwardenctl"
+off = "the password server"
+install = "adapters/vaultwarden/vaultwardenctl install DIR --domain https://NAME[:PORT] -y, run on the host from lmice's checkout (adapters/vaultwarden/README.md)"
+update = "a reviewed change to the image pin in adapters/vaultwarden/compose.yaml (14 days old), then adapters/vaultwarden/vaultwardenctl install -y on each host that runs it"
+setup = "adapters/vaultwarden/vaultwardenctl install DIR --domain https://NAME[:PORT] -n, then -y; the HTTPS front it prints; vaultwardenctl invite ADDRESS -y per person, who signs up in a Bitwarden app set to Self-hosted"
+repair = "vaultwardenctl status; docker logs on the container it names; vaultwardenctl install -y"
+purpose = "passwords in Bitwarden's own apps (browser, phone, desktop) on a server of your own, reached over HTTPS from your devices only"
+agent = "`vaultwardenctl status --format json` on the host; `vaultwardenctl invite ADDRESS -y` makes an invitation (never an account, never a password)"
+
+# Who can sign up and whether its admin page is on (lmice selfhost,
+# selfhostsignup.go): its container's environment and its saved settings
+# (config.json, written by the admin page, wins over the environment), read
+# on the host; a token's value never leaves it, only set or unset.
+[[signups]]
+services = ["vaultwarden"]
+container = "vaultwarden"
+saved = "/data/config.json"
+
+[[signups.check]]
+what = "sign-up"
+env = "SIGNUPS_ALLOWED"
+saved_key = "signups_allowed"
+closed = "false"
+default = "true"
+open = "warn"
+fix = "SIGNUPS_ALLOWED=false in its environment"
+
+[[signups.check]]
+what = "invitations"
+env = "INVITATIONS_ALLOWED"
+saved_key = "invitations_allowed"
+closed = "false"
+default = "true"
+open = "info"
+fix = "INVITATIONS_ALLOWED=false: then only the admin page invites"
+
+[[signups.check]]
+what = "admin page"
+env = "ADMIN_TOKEN"
+saved_key = "admin_token"
+secret = true
+open = "info"
+fix = "ADMIN_TOKEN unset (and none in config.json) turns /admin off"

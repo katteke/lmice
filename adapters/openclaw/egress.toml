@@ -1,0 +1,36 @@
+# What the assistant may reach, as entries for the fleet folder's
+# privacy/egress.toml (lmice egress judges them; `install.sh plan` prints
+# them to add). lmice egress sees the assistant's account's sockets as
+# "another account's program" without root, so the entries name no program.
+# Its unit refuses the tailnet, the home network and Docker by address
+# (lmice-openclaw.service); these names are what is expected beyond that.
+# Read 2026-11-13 from OpenClaw's docs; the ChatGPT names are Codex's own
+# sign-in and are checked with `lmice egress -d CONTROLLER` after the first
+# sign-in. Another model provider needs its own entries.
+
+[[allow]]
+host = "api.openai.com"
+why = "OpenClaw's model calls through OpenAI (a ChatGPT/Codex sign-in)"
+by = "adapters/openclaw"
+
+[[allow]]
+host = "chatgpt.com"
+why = "the ChatGPT/Codex subscription route OpenClaw uses for its model calls"
+by = "adapters/openclaw"
+
+[[allow]]
+host = "auth.openai.com"
+why = "the ChatGPT/Codex sign-in (OAuth device code), at sign-in and token refresh"
+by = "adapters/openclaw"
+
+[[allow]]
+host = "ios-push-relay.openclaw.ai"
+why = "the OpenClaw Foundation's push relay that wakes its phone app"
+by = "adapters/openclaw"
+
+# Update checks and their counting are off in its config and environment;
+# the name is blocked too, so a later default cannot turn them back on.
+[[deny]]
+host = "telemetry.openclaw.ai"
+why = "OpenClaw's daily update check and count; lmice updates it (update.checkOnStart false, OPENCLAW_NO_AUTO_UPDATE)"
+by = "adapters/openclaw"

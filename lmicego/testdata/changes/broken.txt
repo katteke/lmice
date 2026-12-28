@@ -1,0 +1,3 @@
+AGO  pc1        lmice services restart demo.service -y [claude]
+AGO  pc1        lmice fleet exec pc2 -- uptime [claude]
+pc1: broken (the record before lm-1793720000-200 was changed or removed)

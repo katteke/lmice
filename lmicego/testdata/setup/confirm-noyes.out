@@ -1,0 +1,2 @@
+Would write "python3-requests" = "python-requests" into [rename.arch] of the setup of dev1 (read from dev1:~/.config/linuxmice/setup.toml) and its copy on hub1.
+  [rename.arch] "python3-requests" = "python-requests"

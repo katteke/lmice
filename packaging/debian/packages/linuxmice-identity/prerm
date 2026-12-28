@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+case "${1:-}" in
+    remove|deconfigure|upgrade)
+        if command -v systemctl >/dev/null; then
+            systemctl stop lmidentityd.service || true
+        fi
+        ;;
+esac

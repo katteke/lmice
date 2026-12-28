@@ -1,0 +1,70 @@
+# The tests' hardware list (hardware_test.go): a few common models in the
+# format a fleet folder's hardware.toml holds; the values are illustrative,
+# not a buying guide. lmice itself ships none.
+
+[[model]]
+id = "thinkcentre-m720q-tiny"
+name = "Lenovo ThinkCentre M720q Tiny"
+match = ["10T7", "10T8", "10SU"]
+idle_watts = 10
+busy_watts = 35
+memory = "2 SO-DIMM slots, DDR4, up to 32 GB"
+storage = ["one 2.5-inch SATA bay", "one M.2 2280 slot"]
+expansion = "no PCIe slot; USB 3.1 for external drives"
+models = "CPU only (AVX2): 1 to 3B models slowly"
+upgrades = [
+  "memory to 32 GB: 2 x 16 GB DDR4 SO-DIMM",
+  "a second SSD in the M.2 slot, next to the 2.5-inch one",
+]
+
+[[model]]
+id = "msi-b450m-pro-vdh"
+name = "MSI B450M PRO-VDH (MS-7A38) desktop"
+match = ["MS-7A38"]
+idle_watts = 20
+busy_watts = 65
+memory = "2 DIMM slots, DDR4, up to 64 GB"
+storage = ["one M.2 slot", "4 SATA 6 Gb/s ports; the case's bays decide how many drives fit"]
+expansion = "1 PCIe x16 (graphics card), 1 PCIe x1"
+models = "CPU only: 1 to 3B models slowly; more with a graphics card"
+upgrades = [
+  "replace a hard drive with an SSD",
+  "memory to 32 GB: DDR4 DIMMs",
+]
+
+[[model]]
+id = "macbook-pro-2015"
+name = "Apple MacBook Pro (13-inch, Early 2015)"
+match = ["MacBookPro12,"]
+idle_watts = 11
+busy_watts = 45
+memory = "8 or 16 GB, soldered"
+storage = ["one Apple PCIe SSD slot"]
+expansion = "no PCIe; Thunderbolt 2 and USB 3.0"
+models = "CPU only: too slow for local models"
+upgrades = ["none worth buying"]
+
+[[model]]
+id = "macbook-air-m2"
+name = "Apple MacBook Air (M2, 2022)"
+match = ["Mac14,2"]
+idle_watts = 3
+busy_watts = 20
+memory = "8 GB unified, soldered"
+storage = ["soldered SSD"]
+expansion = "USB-C"
+models = "small models on the GPU (Metal), up to about 3B; 8 GB limits it"
+upgrades = ["none: memory and storage are soldered"]
+
+[[model]]
+id = "kvm-cloud-server"
+name = "A cloud server (KVM)"
+match = ["KVM"]
+idle_watts = 0
+busy_watts = 0
+memory = "set by the plan; resizable in the provider's console"
+storage = ["set by the plan; volumes can be added"]
+expansion = "none"
+models = "shared CPU: not for models"
+upgrades = ["a bigger plan (paid monthly, no electricity of your own)"]
+

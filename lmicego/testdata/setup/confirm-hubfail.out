@@ -1,0 +1,2 @@
+confirmed on dev1, but the copy on hub1 failed, so a move after dev1 is gone would not see it: hub1: mkdir: cannot create directory: Read-only file system
+  [rename.arch] "python3-requests" = "python-requests"

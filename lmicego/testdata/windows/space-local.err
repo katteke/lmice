@@ -1,0 +1,1 @@
+pc2 keeps its data on it (data = "local" in the fleet file): `lmice windows space` would show its files, repositories or screen on another device. Nothing was read or copied. lmice still manages pc2: lmice health -d pc2, lmice inventory -d pc2, lmice services -d pc2, lmice tweaks -d pc2

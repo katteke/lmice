@@ -1,0 +1,12 @@
+{
+  "schema_version": "linuxmice.vault.v2",
+  "ready": false,
+  "detail": "not set up here: lmice vault init",
+  "vaults": [],
+  "entries": [],
+  "requests": [],
+  "agents": {},
+  "test_keys": {},
+  "protected": [],
+  "agents_vault": "business"
+}

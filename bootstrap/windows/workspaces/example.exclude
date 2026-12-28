@@ -1,0 +1,20 @@
+# A rule without a slash matches any path segment. Wildcards are supported.
+node_modules
+.next
+.turbo
+.venv
+venv
+__pycache__
+dist
+out
+.env
+.env.local
+.env.deploy
+.env.test
+*.pyc
+*.pyo
+*.log
+*.swp
+.idea
+.DS_Store
+Thumbs.db

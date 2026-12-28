@@ -1,0 +1,33 @@
+{
+  "schema_version": "linuxmice.browsers.stage.v1",
+  "executed": false,
+  "results": [
+    {
+      "schema_version": "linuxmice.browsers.stage.v1",
+      "device": "box1",
+      "extension": "level-meter",
+      "version": "2.6",
+      "path": "/home/NAME/.local/share/linuxmice/extensions/level-meter",
+      "result": "planned",
+      "detail": "would copy level-meter 2.6 from ~/src/level-meter"
+    },
+    {
+      "schema_version": "linuxmice.browsers.stage.v1",
+      "device": "box1",
+      "extension": "linuxmice-passwords",
+      "version": "0.3.1",
+      "path": "/home/NAME/.librewolf/wxyz.default",
+      "result": "kept",
+      "detail": "LinuxMice Passwords 0.1.0 in LibreWolf \"default\" stays as it is (0.3.1 is in the source): update does not refresh it; you replace it, after looking at what changed"
+    },
+    {
+      "schema_version": "linuxmice.browsers.stage.v1",
+      "device": "box1",
+      "extension": "level-meter",
+      "version": "2.6",
+      "path": "/home/NAME/.librewolf/wxyz.default",
+      "result": "planned",
+      "detail": "would replace 2.4 with 2.6 in LibreWolf \"default\""
+    }
+  ]
+}

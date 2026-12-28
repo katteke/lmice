@@ -1,0 +1,10 @@
+{
+  "schema_version": "linuxmice.tools.update.v1",
+  "device": "pc1",
+  "tool": "lmice",
+  "executed": true,
+  "script": "make install",
+  "success": true,
+  "output": "built <ok> & installed",
+  "extra": "dropped"
+}

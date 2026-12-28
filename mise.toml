@@ -1,0 +1,21 @@
+# The tools lmice's own tests need beyond Go, for a developer's
+# machine and the release host (the PowerShell the Windows tests run). The
+# versions are pinned and their checksums are in mise.lock; a new version
+# comes in by hand once it is 14 days old.
+#   mise install                 (once, in this checkout)
+#   mise exec -- go test ./...   (in lmicego; `lmice tools publish lmice` does this itself)
+min_version = "2026.8.2"
+
+[settings]
+lockfile = true
+
+[tools]
+# PowerShell for Linux: the Go tests read every Windows script lmice ships
+# with it and try the probes in Constrained Language Mode.
+powershell = "7.6.9"
+
+[env]
+# PowerShell otherwise reports each start to Microsoft and checks GitHub
+# for a newer version every day.
+POWERSHELL_TELEMETRY_OPTOUT = "1"
+POWERSHELL_UPDATECHECK = "Off"

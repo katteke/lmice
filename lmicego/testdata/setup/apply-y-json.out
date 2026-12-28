@@ -1,0 +1,277 @@
+{
+  "schema_version": "linuxmice.setup.v1",
+  "device": "dev2",
+  "source": "dev1",
+  "setup_path": "dev1:~/.config/linuxmice/setup.toml",
+  "source_system": "debian",
+  "system": "arch",
+  "omarchy": true,
+  "sudo": true,
+  "executed": true,
+  "counts": {
+    "ok": 5,
+    "missing": 0,
+    "unavailable": 4,
+    "review": 0,
+    "skipped": 4,
+    "added": 21,
+    "failed": 0
+  },
+  "items": [
+    {
+      "kind": "package",
+      "name": "git",
+      "target": "git",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "ripgrep",
+      "target": "ripgrep",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "fd-find",
+      "target": "fd",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "python3-requests",
+      "target": "python-requests",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "wireguard-tools",
+      "target": "wireguard-tools",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "libfoo-dev",
+      "target": "",
+      "state": "skipped",
+      "detail": "headers come with Arch packages"
+    },
+    {
+      "kind": "package",
+      "name": "mint-meta",
+      "target": "",
+      "state": "skipped",
+      "detail": "listed under skip"
+    },
+    {
+      "kind": "package",
+      "name": "localpkg",
+      "target": "localpkg",
+      "state": "unavailable",
+      "detail": "https://example.org/dl/localpkg_1.2_amd64.deb is no package arch installs (a .deb on Debian, a .pkg.tar.zst on Arch)"
+    },
+    {
+      "kind": "package",
+      "name": "nosuchpkg",
+      "target": "nosuch-tools",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "twinpkg",
+      "target": "twinpkg",
+      "state": "unavailable",
+      "detail": "no package of this name in the official repositories (Arch's, Omarchy's): not installed (lmice installs nothing from the AUR, ADR 0143); use the vendor's signed release, a container, a verified Flathub app, or drop it; or add a [rename.arch] entry; its files (twin-posix) are in several official packages here, as many in each and their names as close: extra/twin-a, extra/twin-b (none confirmed; lmice setup confirm twinpkg=NAME --for arch picks one)"
+    },
+    {
+      "kind": "package",
+      "name": "golang-go",
+      "target": "",
+      "state": "skipped",
+      "detail": "covered by the go language (omarchy-install-dev-env)"
+    },
+    {
+      "kind": "package",
+      "name": "code",
+      "target": "visual-studio-code-bin",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "htop",
+      "target": "",
+      "state": "skipped",
+      "detail": "skipped on arch in [rename.arch]"
+    },
+    {
+      "kind": "package",
+      "name": "newtool",
+      "target": "newtool",
+      "state": "unavailable",
+      "detail": "no package of this name in the official repositories (Arch's, Omarchy's): not installed (lmice installs nothing from the AUR, ADR 0143); use the vendor's signed release, a container, a verified Flathub app, or drop it; or add a [rename.arch] entry; no official package ships its files (newtool)"
+    },
+    {
+      "kind": "program",
+      "name": "mise",
+      "target": "mise",
+      "state": "added",
+      "detail": "from Arch's own package (pacman -S mise)"
+    },
+    {
+      "kind": "language",
+      "name": "go",
+      "target": "go",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "language",
+      "name": "node",
+      "target": "node",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "runtime",
+      "name": "node@22.1.0",
+      "target": "node@22.1.0",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "runtime",
+      "name": "node@24.2.0",
+      "target": "node@24.2.0",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "runtime",
+      "name": "uv@0.5.1",
+      "target": "uv@0.5.1",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "default",
+      "name": "node",
+      "target": "node@24.2.0",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "default",
+      "name": "uv",
+      "target": "uv@0.5.1",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "shell",
+      "name": "bash",
+      "target": "~/.bashrc",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "shell",
+      "name": "shims",
+      "target": "~/.profile",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "flatpak",
+      "name": "org.example.App",
+      "target": "org.example.App",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "flatpak",
+      "name": "org.example.Other",
+      "target": "org.example.Other",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "flatpak",
+      "target": "flatpak",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "repo",
+      "name": "other",
+      "target": "git@example.org:alice/other.git",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "repo",
+      "name": "proj",
+      "target": "git@example.org:alice/proj.git",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "tool",
+      "name": "lmice",
+      "target": "lmice",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "program",
+      "name": "tool1",
+      "target": "tool1",
+      "state": "added",
+      "detail": "from its vendor's release https://example.org/dl/tool1-0.3.tar.gz, checked against its published sha256 and its vendor's signature"
+    },
+    {
+      "kind": "program",
+      "name": "tool2",
+      "target": "tool2",
+      "state": "unavailable",
+      "detail": "no checkable source (its vendor: https://example.org/tool2): put its vendor's release file in url and the sha256 its vendor published in sha256, or install it by hand; never installed unchecked"
+    },
+    {
+      "kind": "file",
+      "name": "~/.gitconfig",
+      "target": "~/.gitconfig",
+      "state": "added",
+      "detail": ""
+    },
+    {
+      "kind": "file",
+      "name": "~/.config/mise/config.toml",
+      "target": "~/.config/mise/config.toml",
+      "state": "added",
+      "detail": ""
+    }
+  ],
+  "next": [],
+  "detail": "dev2: 21 added, 0 failed, 5 already there (the setup of dev1)",
+  "confirmed": [
+    {
+      "name": "python3-requests",
+      "target": "python-requests",
+      "repo": "extra",
+      "packager": "Some One <one@example.org>"
+    },
+    {
+      "name": "nosuchpkg",
+      "target": "nosuch-tools",
+      "repo": "extra",
+      "packager": "Tool Packer <tp@example.org>"
+    }
+  ],
+  "notes": []
+}

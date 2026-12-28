@@ -1,0 +1,17 @@
+{
+  "schema_version": "linuxmice.setup.confirm.v1",
+  "device": "dev1",
+  "system": "arch",
+  "path": "dev1:~/.config/linuxmice/setup.toml",
+  "hub_copy": "hub1:~/.local/share/linuxmice/setups/dev1.toml",
+  "executed": true,
+  "confirmed": [
+    {
+      "name": "python3-requests",
+      "target": "python-requests"
+    }
+  ],
+  "already": [],
+  "success": true,
+  "detail": "confirmed in the setup of dev1, copy on hub1"
+}

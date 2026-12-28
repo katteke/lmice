@@ -1,0 +1,324 @@
+#!/bin/sh
+# gatusctl: Gatus (always-on checks, alerts and a status page, Apache-2.0) on
+# one Linux host with Docker, set up the same way everywhere: on 127.0.0.1
+# only behind the host's HTTPS front, its page behind an OpenID Connect
+# sign-in, its checks a folder of the owner's YAML files. The settings are
+# compose.yaml beside this script; the host's own values are the .env file
+# it writes in the folder it runs from.
+#
+#   gatusctl install DIR --url https://NAME[:PORT] --checks FOLDER [--checks FOLDER]... (--issuer URL --client-id ID [--subject SUB] | --no-sign-in) [--port N] [--data PATH] [--name NAME] [-y|-n]
+#   gatusctl install [-y|-n]
+#   gatusctl set NAME [--dir DIR] [-y|-n]
+#   gatusctl status [--dir DIR] [--format json]
+#
+# install puts compose.yaml, .env and config/lmice.yaml (listening on
+# 127.0.0.1:PORT, history in DATA, the sign-in) in DIR, copies each FOLDER's
+# *.yaml files into DIR/config/checks (a file name in two folders is
+# refused; one project's checks folder each, side by side), and starts the service (a changed file
+# is kept as .bak-DATE first; replaced checks as DIR/checks.bak-DATE-TIME).
+# Run again later (no DIR needed) it brings a newer compose.yaml and the
+# checks as they are in FOLDER now; when Gatus does not answer within a
+# minute after new checks, the previous checks go back. The checks must not
+# set web, storage or security: those are lmice.yaml's.
+#
+# set reads one value from standard input (never an argument, never shown)
+# into .env as NAME, for the checks to use as ${NAME}: a sign-in client's
+# secret (GATUS_OIDC_CLIENT_SECRET), a push token. NAME is GATUS_ and capital
+# letters, digits or _. status says whether it answers (exit 1 when not).
+#
+# A change without -y prints its plan and exits 3; -n prints it and exits 0.
+# Exit codes: 0 done, 1 failed, 2 usage, 3 needs approval.
+set -eu
+
+die() { echo "gatusctl: $*" >&2; exit 1; }
+usage() {
+	[ $# -eq 0 ] || echo "gatusctl: $*" >&2
+	sed -n 's/^#   gatusctl/usage: gatusctl/p' "$0" >&2
+	exit 2
+}
+record_file() { printf '%s/gatusctl/folder' "${XDG_CONFIG_HOME:-$HOME/.config}"; }
+recorded() { if [ -r "$(record_file)" ]; then head -n 1 "$(record_file)"; fi; }
+# The last value of KEY in an env file (read, never sourced).
+env_get() { if [ -r "$1" ]; then sed -n "s/^$2=//p" "$1" | tail -n 1; fi; }
+
+valid_url() { printf '%s' "$1" | grep -Eq '^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$'; }
+valid_port() { case $1 in '' | *[!0-9]*) return 1 ;; esac; [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
+valid_path() { printf '%s' "$1" | grep -Eq '^/[A-Za-z0-9._/-]+$'; }
+valid_name() { printf '%s' "$1" | grep -Eq '^[a-z0-9][a-z0-9_.-]{0,62}$'; }
+valid_word() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9._:@-]{1,128}$'; }
+valid_key() { printf '%s' "$1" | grep -Eq '^GATUS_[A-Z0-9_]{1,60}$'; }
+
+compose() { docker compose --project-directory "$dir" -f "$dir/compose.yaml" "$@"; }
+
+# same, changed or new: file $1 against file $2.
+compare() {
+	if [ ! -e "$1" ]; then echo new
+	elif cmp -s "$1" "$2"; then echo same
+	else echo changed; fi
+}
+# Puts $2 at $1 with mode $3, keeping a changed one as .bak-DATE first.
+place() {
+	case $(compare "$1" "$2") in
+	same) return 0 ;;
+	changed) [ -e "$1.bak-$today" ] || cp -p "$1" "$1.bak-$today" ;;
+	esac
+	cp "$2" "$1.new"
+	chmod "$3" "$1.new"
+	mv "$1.new" "$1"
+}
+# same, changed or new: the checks folder $1 against $2 (the *.yaml files).
+compare_dir() {
+	[ -d "$1" ] || { echo new; return; }
+	if diff -r "$1" "$2" >/dev/null 2>&1; then echo same; else echo changed; fi
+}
+
+# Waits up to a minute for Gatus's /health on 127.0.0.1:$1.
+wait_up() {
+	tries=0
+	while :; do
+		if curl -fsS --max-time 3 "http://127.0.0.1:$1/health" 2>/dev/null | grep -q '"UP"'; then return 0; fi
+		tries=$((tries + 1))
+		[ "$tries" -lt 60 ] || return 1
+		sleep 1
+	done
+}
+
+# Gatus refuses an OpenID Connect sign-in without its client's secret, so the
+# service waits for it (gatusctl set GATUS_OIDC_CLIENT_SECRET).
+ready() { [ "$(env_get "$1" GATUS_SIGN_IN)" != oidc ] || grep -q '^GATUS_OIDC_CLIENT_SECRET=.' "$1"; }
+
+pick_dir() {
+	dir=${1:-$(recorded)}
+	[ -n "$dir" ] || die "no Gatus set up here: gatusctl install DIR --url https://NAME[:PORT] --checks FOLDER ... -y"
+	{ [ -r "$dir/.env" ] && [ -r "$dir/compose.yaml" ]; } || die "$dir holds no .env and compose.yaml: gatusctl install DIR ... -y"
+}
+
+cmd_install() {
+	dir="" url="" checks="" issuer="" client="" subject="" signin="" port="" data="" name="" mode=ask
+	while [ $# -gt 0 ]; do
+		case $1 in
+		--url | --checks | --issuer | --client-id | --subject | --port | --data | --name)
+			[ $# -ge 2 ] || usage "$1 needs a value"
+			case $1 in
+			--url) url=$2 ;; --checks) checks="${checks:+$checks }$2" ;; --issuer) issuer=$2 ;; --client-id) client=$2 ;;
+			--subject) subject=$2 ;; --port) port=$2 ;; --data) data=$2 ;; --name) name=$2 ;;
+			esac
+			shift 2 ;;
+		--no-sign-in) signin=none; shift ;;
+		-y | --yes) mode=yes; shift ;;
+		-n | --dry-run) mode=plan; shift ;;
+		-*) usage "unknown option $1" ;;
+		*) [ -z "$dir" ] || usage "one folder only"; dir=$1; shift ;;
+		esac
+	done
+	if [ -z "$dir" ]; then pick_dir ""; fi
+	valid_path "$dir" || usage "DIR must be an absolute path"
+	envf=$dir/.env
+	# A value not given keeps the one this host has.
+	url=${url:-$(env_get "$envf" GATUS_URL)}
+	checks=${checks:-$(env_get "$envf" GATUS_CHECKS)}
+	issuer=${issuer:-$(env_get "$envf" GATUS_OIDC_ISSUER)}
+	client=${client:-$(env_get "$envf" GATUS_OIDC_CLIENT_ID)}
+	subject=${subject:-$(env_get "$envf" GATUS_OIDC_SUBJECT)}
+	signin=${signin:-$(env_get "$envf" GATUS_SIGN_IN)}
+	port=${port:-$(env_get "$envf" GATUS_PORT)}
+	port=${port:-8451}
+	data=${data:-$(env_get "$envf" GATUS_DATA)}
+	data=${data:-$dir/data}
+	name=${name:-$(env_get "$envf" GATUS_NAME)}
+	name=${name:-gatus}
+	puid=$(env_get "$envf" PUID); puid=${puid:-$(id -u)}
+	pgid=$(env_get "$envf" PGID); pgid=${pgid:-$(id -g)}
+	if [ -n "$issuer" ] && [ "$signin" != none ]; then signin=oidc; fi
+	valid_url "$url" || usage "--url must be the https address people open (https://NAME[:PORT])"
+	[ -n "$checks" ] || usage "--checks must be the absolute path of a folder of *.yaml files"
+	for f in $checks; do
+		valid_path "$f" || usage "--checks must be the absolute path of a folder of *.yaml files"
+		[ -d "$f" ] || die "$f is not a folder"
+	done
+	valid_port "$port" || usage "--port must be a port number"
+	valid_path "$data" || usage "--data must be an absolute path"
+	valid_name "$name" || usage "--name must be lower-case letters, digits, . _ -"
+	case $signin in
+	oidc)
+		printf '%s' "$issuer" | grep -Eq '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._/-]*)?$' || usage "--issuer must be an https address"
+		valid_word "$client" || usage "--client-id must be the client's id at the sign-in service"
+		[ -z "$subject" ] || valid_word "$subject" || usage "--subject must be one account's subject at the sign-in service" ;;
+	none) ;;
+	*) usage "give the sign-in (--issuer URL --client-id ID) or say --no-sign-in: every device that reaches the front would see the page" ;;
+	esac
+	[ "$puid" != 0 ] || die "the service would run as root: run install as an ordinary account in the docker group"
+	for f in $checks; do
+		ls "$f"/*.yaml >/dev/null 2>&1 || die "$f holds no *.yaml file"
+		! grep -Eq '^(web|storage|security|metrics):' "$f"/*.yaml || die "a file in $f sets web, storage, security or metrics, which are lmice.yaml's"
+	done
+
+	here=$(cd "$(dirname "$0")" && pwd)
+	[ -r "$here/compose.yaml" ] || die "no compose.yaml beside $0: run install from lmice's adapters/gatus folder"
+	today=$(date +%F)
+	work=$(mktemp -d)
+	trap 'rm -rf "$work"' EXIT
+	# The host's values; lines this script does not own (what set added) stay.
+	{
+		echo "# Written by gatusctl install: this host's values for compose.yaml and the checks; gatusctl set adds secrets."
+		if [ -r "$envf" ]; then grep -Ev '^(#|GATUS_URL=|GATUS_CHECKS=|GATUS_OIDC_ISSUER=|GATUS_OIDC_CLIENT_ID=|GATUS_OIDC_SUBJECT=|GATUS_SIGN_IN=|GATUS_PORT=|GATUS_DATA=|GATUS_NAME=|PUID=|PGID=)' "$envf" || true; fi
+		printf 'GATUS_URL=%s\nGATUS_CHECKS=%s\nGATUS_SIGN_IN=%s\nGATUS_OIDC_ISSUER=%s\nGATUS_OIDC_CLIENT_ID=%s\nGATUS_OIDC_SUBJECT=%s\nGATUS_PORT=%s\nGATUS_DATA=%s\nGATUS_NAME=%s\nPUID=%s\nPGID=%s\n' \
+			"$url" "$checks" "$signin" "$issuer" "$client" "$subject" "$port" "$data" "$name" "$puid" "$pgid"
+	} >"$work/env"
+	{
+		echo "# Written by gatusctl install (lmice adapters/gatus): listening, history and sign-in."
+		echo "# The checks are the files in checks/; they may not set these."
+		echo "web:"
+		echo "  address: 127.0.0.1"
+		echo "  port: $port"
+		echo "storage:"
+		echo "  type: sqlite"
+		echo "  path: /data/data.db"
+		if [ "$signin" = oidc ]; then
+			echo "security:"
+			echo "  oidc:"
+			echo "    issuer-url: \"$issuer\""
+			echo "    redirect-url: \"$url/authorization-code/callback\""
+			echo "    client-id: \"$client\""
+			echo "    client-secret: \"\${GATUS_OIDC_CLIENT_SECRET}\""
+			echo "    scopes: [\"openid\"]"
+			if [ -n "$subject" ]; then echo "    allowed-subjects: [\"$subject\"]"; fi
+		fi
+	} >"$work/lmice.yaml"
+	mkdir -p "$work/checks"
+	for d in $checks; do
+		for f in "$d"/*.yaml; do
+			[ ! -e "$work/checks/${f##*/}" ] || die "${f##*/} is in more than one checks folder: rename one"
+			cp "$f" "$work/checks/"
+		done
+	done
+	bin=$HOME/.local/bin/gatusctl
+	if [ -d "$data" ]; then data_state=exists; else data_state=new; fi
+	echo "folder $dir: compose.yaml $(compare "$dir/compose.yaml" "$here/compose.yaml"), .env $(compare "$envf" "$work/env"), config/lmice.yaml $(compare "$dir/config/lmice.yaml" "$work/lmice.yaml") (a changed file is kept as .bak-$today)"
+	echo "checks from $checks: $(compare_dir "$dir/config/checks" "$work/checks") ($(ls "$work/checks" | tr '\n' ' '))"
+	echo "data $data: $data_state (only $puid:$pgid may read it)"
+	echo "sign-in: $signin${issuer:+ at $issuer}${subject:+, only $subject}"
+	echo "start: docker compose up -d, container $name on 127.0.0.1:$port, for $url"
+	echo "this script: $bin $(compare "$bin" "$0")"
+	case $mode in
+	plan) return 0 ;;
+	ask) echo "nothing changed: run it again with -y"; exit 3 ;;
+	esac
+
+	command -v docker >/dev/null 2>&1 || die "docker is not installed here"
+	command -v curl >/dev/null 2>&1 || die "curl is not installed here"
+	mkdir -p "$dir/config"
+	if [ ! -d "$data" ]; then mkdir -p "$data"; chmod 700 "$data"; fi
+	place "$envf" "$work/env" 600
+	place "$dir/compose.yaml" "$here/compose.yaml" 644
+	place "$dir/config/lmice.yaml" "$work/lmice.yaml" 644
+	previous=""
+	case $(compare_dir "$dir/config/checks" "$work/checks") in
+	new) cp -R "$work/checks" "$dir/config/checks" ;;
+	changed)
+		previous=$dir/checks.bak-$(date +%F-%H%M%S)
+		mv "$dir/config/checks" "$previous"
+		cp -R "$work/checks" "$dir/config/checks" ;;
+	esac
+	chmod -R go-w "$dir/config"
+	mkdir -p "$HOME/.local/bin" "$(dirname "$(record_file)")"
+	if [ "$(compare "$bin" "$0")" != same ]; then place "$bin" "$0" 755; fi
+	printf '%s\n' "$dir" >"$(record_file)"
+	if ! ready "$envf"; then
+		compose stop >/dev/null 2>&1 || true
+		echo "Gatus waits for its sign-in client's secret: register the client at $issuer with the callback $url/authorization-code/callback and write the secret into $envf as GATUS_OIDC_CLIENT_SECRET (gatusctl set GATUS_OIDC_CLIENT_SECRET -y from a pipe, or the sign-in service's own writer); gatusctl set or install -y then starts it."
+		return 0
+	fi
+	out=$(compose up -d --force-recreate --remove-orphans 2>&1) || die "docker compose up failed: $out"
+	if ! wait_up "$port"; then
+		if [ -n "$previous" ]; then
+			rm -rf "$dir/config/checks"
+			mv "$previous" "$dir/config/checks"
+			compose up -d --force-recreate >/dev/null 2>&1 || true
+			die "Gatus did not answer within a minute with the new checks, so the previous ones are back: docker logs $name"
+		fi
+		die "Gatus did not answer on 127.0.0.1:$port within a minute: docker logs $name"
+	fi
+	https_port=${url##*:}
+	case $https_port in *[!0-9]*) https_port=443 ;; esac
+	echo "Gatus answers on 127.0.0.1:$port."
+	echo "People reach it at $url once the host's HTTPS front points there; on a tailnet host: tailscale serve --bg --https=$https_port http://127.0.0.1:$port"
+}
+
+cmd_set() {
+	key="" mode=ask dir_arg=""
+	while [ $# -gt 0 ]; do
+		case $1 in
+		--dir) [ $# -ge 2 ] || usage "--dir needs a value"; dir_arg=$2; shift 2 ;;
+		-y | --yes) mode=yes; shift ;;
+		-n | --dry-run) mode=plan; shift ;;
+		-*) usage "unknown option $1" ;;
+		*) [ -z "$key" ] || usage "one name only"; key=$1; shift ;;
+		esac
+	done
+	valid_key "$key" || usage "set needs a name: GATUS_ and capital letters, digits or _"
+	pick_dir "$dir_arg"
+	envf=$dir/.env
+	if grep -q "^$key=" "$envf"; then state=replaced; else state=added; fi
+	echo "$envf: $key $state from standard input (never shown), then the container restarts"
+	case $mode in
+	plan) return 0 ;;
+	ask) echo "nothing changed: run it again with -y"; exit 3 ;;
+	esac
+	if [ -t 0 ]; then
+		printf '%s: ' "$key" >&2
+		stty -echo 2>/dev/null || true
+		IFS= read -r value || value=""
+		stty echo 2>/dev/null || true
+		echo >&2
+	else
+		IFS= read -r value || [ -n "${value:-}" ] || value=""
+	fi
+	[ -n "$value" ] || die "no value on standard input: nothing changed"
+	case $value in *"$(printf '\r')"*) die "one line only: nothing changed" ;; esac
+	today=$(date +%F)
+	work=$(mktemp)
+	trap 'rm -f "$work"' EXIT
+	umask 077
+	{ grep -v "^$key=" "$envf" || true; printf '%s=%s\n' "$key" "$value"; } >"$work"
+	place "$envf" "$work" 600
+	if ! ready "$envf"; then echo "$key $state; Gatus starts once GATUS_OIDC_CLIENT_SECRET is set"; return 0; fi
+	out=$(compose up -d --force-recreate 2>&1) || die "docker compose up failed: $out"
+	wait_up "$(env_get "$envf" GATUS_PORT)" || die "Gatus did not answer within a minute: docker logs $(env_get "$envf" GATUS_NAME)"
+	echo "$key $state; Gatus answers again"
+}
+
+cmd_status() {
+	format=text dir_arg=""
+	while [ $# -gt 0 ]; do
+		case $1 in
+		--dir) [ $# -ge 2 ] || usage "--dir needs a value"; dir_arg=$2; shift 2 ;;
+		--format) [ $# -ge 2 ] || usage "--format needs text or json"; format=$2; shift 2 ;;
+		*) usage "unknown option $1" ;;
+		esac
+	done
+	pick_dir "$dir_arg"
+	envf=$dir/.env
+	port=$(env_get "$envf" GATUS_PORT); name=$(env_get "$envf" GATUS_NAME); url=$(env_get "$envf" GATUS_URL)
+	state=$(docker inspect -f '{{.State.Status}}' "$name" 2>/dev/null || echo missing)
+	if curl -fsS --max-time 3 "http://127.0.0.1:$port/health" 2>/dev/null | grep -q '"UP"'; then up=true; else up=false; fi
+	checks=$(ls "$dir/config/checks" 2>/dev/null | tr '\n' ' ')
+	if [ "$format" = json ]; then
+		printf '{"schema_version":"linuxmice.gatus.status.v1","folder":"%s","container":"%s","state":"%s","answers":%s,"port":%s,"url":"%s","sign_in":"%s","checks":"%s"}\n' \
+			"$dir" "$name" "$state" "$up" "$port" "$url" "$(env_get "$envf" GATUS_SIGN_IN)" "${checks% }"
+	else
+		echo "Gatus in $dir: container $name $state, 127.0.0.1:$port $( [ "$up" = true ] && echo answers || echo 'does not answer'), $url, sign-in $(env_get "$envf" GATUS_SIGN_IN), checks: ${checks:-none}"
+	fi
+	[ "$up" = true ]
+}
+
+[ $# -ge 1 ] || usage
+cmd=$1
+shift
+case $cmd in
+install) cmd_install "$@" ;;
+set) cmd_set "$@" ;;
+status) cmd_status "$@" ;;
+-h | --help | help) sed -n '2,/^set -eu/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//' ;;
+*) usage "unknown command $cmd" ;;
+esac

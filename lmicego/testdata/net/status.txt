@@ -1,0 +1,7 @@
+lmice's own network (WireGuard, the way in when Tailscale is down): hub hub1 at 192.0.2.10:51820, 10.77.0.1/24; 3 members, 1 connected now
+  box1             10.77.0.2    last handshake 30 s ago, 123 KB in, 7890 KB out
+  box2             10.77.0.3    no handshake since the hub started
+  phone1           10.77.0.5    last handshake 25 h ago, 5000 B in, 12 GB out, no preshared key
+  a member without a preshared key gets one with lmice net join -d DEVICE -y (a fleet device; a Mac whose sudo asks a password: --sudo VAULT/NAME); a phone: lmice net remove NAME, then lmice net add NAME --phone
+  not members: box3 (lmice net join -d DEVICE -y)
+  a phone joins with lmice net add NAME --phone -y, in a terminal: a QR code for the WireGuard app

@@ -1,0 +1,1 @@
+nosuch is not a plain Windows device; locking is for those: first `lmice windows ssh --device nosuch`, then `lmice fleet join`

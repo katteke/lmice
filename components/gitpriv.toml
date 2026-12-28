@@ -1,0 +1,63 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.gitpriv"
+display_name = "gitpriv"
+version = "0.1.0"
+summary = "Knows which files of a folder are rebuildable junk and which are private (classify, as JSON); syncs a repository's private git-ignored files through a private store."
+component_type = "integration"
+standalone = true
+platforms = ["linux", "macos"]
+documentation = "https://github.com/mmdmcy/gitpriv"
+
+[installation]
+package = "gitpriv"
+
+[capabilities]
+provides = ["git.private-files.catalog", "files.junk"]
+requires = []
+optional = ["git.status.read"]
+
+[interfaces]
+mode = "command"
+commands = ["/usr/bin/gitpriv classify --json PATH"]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "Selected private files remain user-owned and must never enter public repository history."
+backup_responsibility = "The user or organization owns encrypted private-file backup, recovery, conflict review, and recipient revocation."
+
+[health]
+kind = "none"
+read_only = true
+timeout_ms = 500
+
+# How lmice reaches gitpriv on a device (ADR 0114): lmice's code names no
+# product; the bridge (crates/lmice/src/features/bridge.rs) reads this.
+[bridge]
+command = "gitpriv"
+off = "private git-ignored files"
+install = "lmice tools update gitpriv --device {device}"
+update = "lmice tools roll gitpriv"
+setup = "git clone https://github.com/mmdmcy/gitpriv {checkouts}/gitpriv; lmice tools update gitpriv; gitpriv init --store PATH"
+health = ["--help"]
+config = [".config/gitpriv/config.json"]
+purpose = "which files are rebuildable junk and which are private (`gitpriv classify --json PATH`, a repository's own `.gitpriv`); private git-ignored files (.env, keys) through a private store; sync copies such files only where they are missing"
+
+# What lmice features ask it by name (ADR 0114): `files.junk` answers, for
+# one folder, the rebuildable junk under it and the private files
+# (`gitpriv.classify.v1`); the handover leaves that junk out (ADR 0097's
+# addendum).
+[bridge.capabilities]
+"files.junk" = ["classify", "--json"]
+
+[[bridge.tool]]
+name = "gitpriv"
+binary = "~/.local/bin/gitpriv"
+repo = "{checkouts}/gitpriv"
+update = '''set -eu; tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT; CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$tmp" .; cp -p "$HOME/.local/bin/gitpriv" "$HOME/.local/bin/gitpriv.bak-$(date +%Y%m%d)" 2>/dev/null || true; install -m 755 "$tmp" "$HOME/.local/bin/gitpriv"'''
+# Static Go builds: one artifact per system serves every distribution.
+release = '''CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$OUT/bin/gitpriv" .'''

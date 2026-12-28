@@ -1,0 +1,13 @@
+Package: linuxmice-cli
+Version: @VERSION@
+Section: admin
+Priority: optional
+Architecture: @ARCH@
+Maintainer: Katteke <support@lmice.net>
+Depends: bash, ca-certificates, curl, git, iproute2, openssh-client, procps, rsync
+Recommends: sudo, systemd
+Suggests: age, gh, linuxmice-gui, minisign, openssh-server
+Description: LinuxMice administration command-line interface
+ Scriptable human and machine-readable administration facade for managing
+ devices, services, security, backups, and vaults. Installs `lmice` and the
+ `lmice-go` symlink used by fleet probes and scheduled jobs.

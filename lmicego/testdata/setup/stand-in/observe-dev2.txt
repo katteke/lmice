@@ -1,0 +1,9 @@
+date=2026-12-11
+system=arch
+omarchy=1
+inst=git
+inst=ripgrep
+user=git
+sudo=1
+lang=node
+runtime=node@24.2.0

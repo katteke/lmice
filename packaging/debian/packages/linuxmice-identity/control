@@ -1,0 +1,10 @@
+Package: linuxmice-identity
+Version: @VERSION@
+Section: admin
+Priority: optional
+Architecture: @ARCH@
+Maintainer: Katteke <support@lmice.net>
+Depends: adduser, ca-certificates
+Suggests: sqlite3
+Description: LinuxMice identity provider dogfood alpha
+ Single-organization OIDC identity service. Not production-ready.

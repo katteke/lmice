@@ -1,0 +1,55 @@
+{
+  "agents": { "defaults": { "model": { "primary": "openai/gpt-6-luna" } } },
+  "browser": { "enabled": false },
+  "discovery": { "mdns": { "mode": "off" } },
+  "gateway": {
+    "controlUi": { "enabled": false },
+    "mode": "local",
+    "bind": "loopback",
+    "port": 18789,
+    "auth": {
+      "mode": "token",
+      "token": "@GATEWAY_TOKEN@",
+      "allowTailscale": false
+    },
+    "nodes": {
+      "pairing": { "sshVerify": false },
+      "pluginTools": { "enabled": false },
+      "commands": {
+        "allow": ["reminders.add"],
+        "deny": [
+          "camera.list", "camera.snap", "camera.clip", "location.get", "photos.latest",
+          "contacts.search", "contacts.add", "calendar.add", "health.summary",
+          "motion.activity", "motion.pedometer", "sms.send", "sms.search",
+          "system.run", "system.run.prepare", "system.which", "browser.proxy",
+          "browser.proxy.upload.v1", "mcp.tools.call.v1", "agent.cli.claude.run.v1",
+          "fs.listDir", "terminal.upload", "desktop.stream", "computer.act",
+          "screen.snapshot", "screen.record", "mobile.ui.observe", "mobile.ui.act"
+        ]
+      }
+    },
+    "trustedProxies": ["127.0.0.1"]
+  },
+  "session": {
+    "dmScope": "per-channel-peer"
+  },
+  "memory": { "search": { "provider": "none", "rememberAcrossConversations": true } },
+  "tools": {
+    "profile": "messaging",
+    "alsoAllow": ["memory_search", "memory_get", "web_fetch", "nodes"],
+    "deny": ["group:automation", "group:runtime", "group:fs", "sessions_spawn", "sessions_send", "conversations_send", "conversations_turn", "message"],
+    "fs": { "workspaceOnly": true },
+    "web": { "fetch": { "enabled": true, "ssrfPolicy": { "dangerouslyAllowPrivateNetwork": false } } },
+    "exec": { "security": "deny", "ask": "always" },
+    "elevated": { "enabled": false },
+    "sessions": { "visibility": "agent" },
+    "agentToAgent": { "enabled": false }
+  },
+  "update": {
+    "channel": "extended-stable",
+    "checkOnStart": false
+  },
+  "telemetry": {
+    "enabled": false
+  }
+}

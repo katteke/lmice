@@ -1,0 +1,36 @@
+{
+  "schema_version": "linuxmice.windows.v1",
+  "device": "box-wsl",
+  "windows": "Microsoft Windows 11 Home",
+  "build": "26200",
+  "machine": "LENOVO ThinkBook 15 G2 ITL",
+  "uptime_hours": 5,
+  "restart_pending": false,
+  "defender_on": false,
+  "defender_signature_age_days": 3,
+  "firewall_off": [],
+  "disk_c_bytes": 1000000000000,
+  "disk_c_free_bytes": 500000000000,
+  "memory_bytes": 16000000000,
+  "memory_free_bytes": 8000000000,
+  "wsl": true,
+  "wsl_memory_bytes": 900000000,
+  "cpu_load_percent": 3,
+  "battery_percent": null,
+  "on_power": null,
+  "heaviest": [
+    [
+      "vmmemWSL",
+      800000000
+    ]
+  ],
+  "startup_programs": [
+    "Steam"
+  ],
+  "tasks": [],
+  "fast_startup": false,
+  "gpus": [],
+  "notes": [
+    "Defender real-time protection is off"
+  ]
+}

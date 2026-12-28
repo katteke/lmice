@@ -1,0 +1,119 @@
+/* The LinuxMice GUI's look (micedale's fleet/010-style.css): Evangelion orange on black,
+   MAGI green for what is fine, alert red, angular cut panels, hazard
+   stripes. Same tokens, so the popup reads as the same product. */
+:root {
+  color-scheme: dark;
+  --bg: #050403;
+  --surface: #0c0a08;
+  --surface-2: #17110a;
+  --line: #4a3214;
+  --text: #f4e9d8;
+  --muted: #a8916f;
+  --accent: #ff7a00;
+  --ok: #3dff7a;
+  --warn: #ffb000;
+  --bad: #ff3030;
+  --cut: 8px;
+  --hazard: repeating-linear-gradient(-45deg, #ffb000 0 8px, #050403 8px 16px);
+  --readout: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --title: "Times New Roman", "Noto Serif", "DejaVu Serif", Georgia, serif;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+:root[data-mode="night"] {
+  --bg: #020201;
+  --surface: #070605;
+  --surface-2: #0d0a06;
+  --line: #2c1f0e;
+  --text: #bfae93;
+  --muted: #7f6c51;
+  --accent: #b45500;
+  --ok: #2e9e55;
+  --warn: #a87400;
+  --bad: #b82424;
+  --hazard: repeating-linear-gradient(-45deg, #6e4c00 0 8px, #020201 8px 16px);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; width: 360px; min-height: 220px; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.4; }
+[hidden] { display: none !important; }
+::selection { background: var(--accent); color: #000; }
+
+header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 16px; background: #000; border-bottom: 2px solid var(--accent); position: relative; }
+header::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: var(--hazard); opacity: .85; }
+[data-mode="night"] header::after { opacity: .45; }
+h1 { margin: 0; font-family: var(--title); font-weight: 900; font-size: 21px; letter-spacing: -.02em; line-height: 1; text-transform: uppercase; transform: scaleY(1.18); transform-origin: left center; color: #fff; }
+[data-mode="night"] h1 { color: #cfc3ae; }
+h1 small { display: block; font: 600 9px/1.4 var(--readout); letter-spacing: .28em; color: var(--accent); transform: scaleY(.85); transform-origin: left; margin-top: 3px; text-transform: none; }
+
+button, input, select { font: inherit; color: var(--text); background: #0f0b06; border: 1px solid var(--line); border-radius: 0; padding: 5px 9px; }
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { border-color: var(--accent); color: var(--accent); }
+button.primary:hover:not(:disabled) { background: var(--accent); color: #000; }
+button.quiet { border-color: transparent; background: transparent; color: var(--muted); padding: 2px 4px; }
+input, select { background: var(--bg); width: 100%; }
+input:focus, select:focus { border-color: var(--accent); outline: none; }
+:focus-visible { outline: 2px solid var(--warn); outline-offset: 1px; }
+.mode { font-family: var(--readout); font-size: 10px; letter-spacing: .08em; padding: 2px 6px; }
+
+.screen { padding: 12px; }
+.lead { margin: 0 0 10px; color: var(--muted); }
+.note { margin: 8px 0 0; color: var(--muted); font-family: var(--readout); font-size: 11px; min-height: 1.4em; }
+.note.bad { color: var(--bad); }
+.muted { color: var(--muted); }
+code { font-family: var(--readout); font-size: 11px; color: var(--warn); }
+
+#connectForm { display: grid; gap: 6px; }
+#connectForm label { color: var(--muted); font-size: 12px; }
+
+/* The approval code is the one loud thing: big readout digits in a frame
+   striped like a hazard barrier. */
+.code-frame { padding: 6px; background: var(--hazard); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); margin: 4px 0 12px; }
+.code { display: block; background: #000; color: var(--accent); font: 700 34px/1 var(--readout); letter-spacing: .14em; text-align: center; padding: 16px 0 14px; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); text-shadow: 0 0 12px rgba(255, 122, 0, .45); }
+[data-mode="night"] .code { text-shadow: none; }
+.steps { margin: 0 0 10px; padding-left: 18px; color: var(--muted); }
+.steps li { margin: 2px 0; }
+
+.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin: -2px 0 10px; }
+.tabs button { font-family: var(--readout); font-size: 11px; letter-spacing: .04em; padding: 5px 2px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+.tabs button.active, .tabs button.active:hover { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+
+.site { margin: 0 0 8px; font-family: var(--readout); font-size: 11px; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 7px; overflow-wrap: anywhere; }
+.site strong { color: var(--text); font-weight: 700; }
+
+.logins { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 340px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) var(--bg); }
+.login { background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--line); padding: 7px 9px; clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%); }
+.login.here { border-left-color: var(--ok); }
+.login .who { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.login .name { font-weight: 600; overflow-wrap: anywhere; }
+.login .vault { font-family: var(--readout); font-size: 10px; color: var(--muted); border: 1px solid var(--line); padding: 0 5px; white-space: nowrap; }
+.login .user { font-family: var(--readout); font-size: 11px; color: var(--muted); overflow-wrap: anywhere; }
+.login .actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.login .actions button { font-size: 12px; padding: 3px 8px; }
+.empty { color: var(--muted); padding: 10px 2px; }
+
+#search { margin-bottom: 8px; }
+
+.form { display: grid; gap: 7px; }
+.form label { display: grid; gap: 3px; color: var(--muted); font-size: 12px; }
+.row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.row input { flex: 1 1 auto; width: auto; min-width: 0; }
+.form .row:last-child { justify-content: space-between; margin-top: 2px; }
+
+.generated { display: block; font: 600 15px/1.4 var(--readout); color: var(--ok); background: #000; border: 1px solid var(--line); padding: 10px; overflow-wrap: anywhere; min-height: 3.4em; margin-bottom: 8px; }
+[data-mode="night"] .generated { color: var(--text); }
+.slider { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+.slider input { flex: 1; padding: 0; border: 0; accent-color: var(--accent); }
+.slider span { font-family: var(--readout); width: 2ch; text-align: right; color: var(--text); }
+
+footer { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--line); font-family: var(--readout); font-size: 10px; gap: 6px; }
+footer .muted { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.toast { position: fixed; left: 10px; right: 10px; bottom: 10px; margin: 0; padding: 7px 10px; background: #000; border: 1px solid var(--ok); color: var(--ok); font-family: var(--readout); font-size: 11px; }
+.toast.bad { border-color: var(--bad); color: #fff; background: #3a0000; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .toast { animation: rise .14s ease-out; }
+  @keyframes rise { from { transform: translateY(6px); opacity: 0; } }
+}

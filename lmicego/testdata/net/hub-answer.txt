@@ -1,0 +1,25 @@
+conf=[Interface]
+conf=Address = 10.77.0.1/24
+conf=ListenPort = 51820
+conf=PrivateKey = (hidden 0123456789abcdef)
+conf=
+conf=# box1 (lmice net add, 2026-01-02)
+conf=[Peer]
+conf=PublicKey = BOX1keyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+conf=PresharedKey = (hidden 1111222233334444)
+conf=AllowedIPs = 10.77.0.2/32
+conf=
+conf=# box2 (lmice net add, 2026-01-03)
+conf=[Peer]
+conf=PublicKey = BOX2keyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+conf=PresharedKey = (hidden aaaabbbbccccdddd)
+conf=AllowedIPs = 10.77.0.3/32
+conf=
+conf=# phone1 (lmice net add, 2026-01-04)
+conf=[Peer]
+conf=PublicKey = PHONEkeyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+conf=AllowedIPs = 10.77.0.5/32
+live=BOX1keyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=|198.51.100.7:40000|10.77.0.2/32|1799999970|123456|7890123
+live=BOX2keyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=|(none)|10.77.0.3/32|0|0|0
+live=PHONEkeyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=|203.0.113.9:5555|10.77.0.5/32|1799910000|5000|12000000000
+now=1800000000

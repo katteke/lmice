@@ -1,0 +1,12 @@
+Package: linuxmice-gui
+Version: @VERSION@
+Section: admin
+Priority: optional
+Architecture: @ARCH@
+Maintainer: Katteke <support@lmice.net>
+Depends: linuxmice-cli (= @VERSION@)
+Description: LinuxMice GUI (micedale)
+ Every lmice view and action in a browser. micedale runs as the person who
+ starts it and shows their lmice: `micedale serve` (127.0.0.1:7347 by
+ default), or as their user service with
+ `systemctl --user enable --now micedale.service`.

@@ -1,0 +1,12 @@
+# Native Debian server baseline; application lifecycle stays in Plugroot.
+ca-certificates
+curl
+docker.io
+docker-compose
+git
+jq
+openssh-server
+rsync
+sqlite3
+unattended-upgrades
+zstd

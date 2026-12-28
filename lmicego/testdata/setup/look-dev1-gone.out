@@ -1,0 +1,10 @@
+dev1: 1 to add, 1 to confirm first, 0 can't be added (the setup of gone1)
+  setup file hub1:~/.local/share/linuxmice/setups/gone1.toml (arch); dev1 is debian
+  packages  1 of 4 in place
+    missing: neovim
+    review: python-rich (python3-rich) - probably the same Python module; confirm with lmice setup confirm python-rich --for debian, or skip it
+    skipped: 1 an AUR build; add a [rename.debian] entry
+  files     1 of 1 in place
+  To confirm: apply never installs a suggested name. Confirm the ones you trust once (kept in [rename.debian] of hub1:~/.local/share/linuxmice/setups/gone1.toml and its copy on the release host), or list them under skip:
+    lmice setup confirm python-rich=python3-rich --for debian -d gone1
+  Add them: lmice setup apply --device dev1 --like gone1

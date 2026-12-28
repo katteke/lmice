@@ -1,0 +1,10 @@
+Package: linuxmice-base
+Version: @VERSION@
+Section: metapackages
+Priority: optional
+Architecture: all
+Maintainer: Katteke <support@lmice.net>
+Depends: linuxmice-cli (= @VERSION@)
+Description: LinuxMice default bundle: the command line
+ Installs lmice, the administration command line. The GUI, the sign-in
+ service and the provider packages remain independently installable.

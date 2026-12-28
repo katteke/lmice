@@ -1,0 +1,24 @@
+dev1: 13 to add, 0 to confirm first, 5 can't be added (its own setup)
+  setup file dev1:~/.config/linuxmice/setup.toml (debian); dev1 is debian
+  packages  5 of 14 in place
+    missing: wireguard-tools, golang-go, newtool
+    missing: libfoo-dev, htop - here only as another package's dependency
+    unavailable: nosuchpkg, twinpkg, code - not in the package sources here; add a [rename.debian] entry, skip it, or add its source
+    skipped: 1 listed under skip
+  languages 1 of 2 in place
+    missing: node - with mise, from its settings here
+  runtimes  1 of 3 in place
+    missing: node@24.2.0, uv@0.5.1 - with mise
+  shell     1 of 2 in place
+    missing: shims - mise's programs on PATH (~/.profile)
+  flatpaks  1 of 2 in place
+    missing: org.example.Other
+  repos     1 of 2 in place
+    missing: other
+  tools     1 of 1 in place
+  programs  1 of 3 in place
+    missing: tool1 - from its vendor's release https://example.org/dl/tool1-0.3.tar.gz, checked against its published sha256 and its vendor's signature
+    unavailable: tool2 - no checkable source (its vendor: https://example.org/tool2): put its vendor's release file in url and the sha256 its vendor published in sha256, or install it by hand; never installed unchecked
+  files     1 of 2 in place
+    unavailable: ~/.config/mise/config.toml - missing here and no other device to copy from (use --like DEVICE)
+  Add them: lmice setup apply --device dev1

@@ -1,0 +1,115 @@
+Would write the setup file of dev1 and keep a copy on hub1.
+  dev1:~/.config/linuxmice/setup.toml (debian): 6 packages, 1 flatpaks, 1 tools, 1 repositories, 3 files; your skip, files and rename kept
+
+# LinuxMice setup of dev1, saved 2026-12-11.
+# `lmice setup apply --like dev1` rebuilds it on another device. Apply only
+# adds: it installs, clones and copies, and never removes or overwrites.
+# Edit freely; `lmice setup save` refreshes the lists and keeps skip, files
+# and rename.
+
+device = "dev1"
+saved = "2026-12-11"
+# The system the package names are written for; others get translations.
+system = "debian"
+
+# Installed on purpose (not part of the base system).
+packages = [
+  "fd-find",
+  "git",
+  "htop",
+  "localpkg",
+  "python3-requests",
+  "ripgrep",
+]
+
+# Never installed by apply (drivers, things only this device needs).
+skip = [
+  "mint-meta",
+]
+
+# Programming languages; Omarchy installs them with omarchy-install-dev-env.
+languages = [
+  "go",
+]
+
+# Each language version mise installed (and nvm's default node); apply installs
+# every one, and makes the newest of each mise's default where it has none.
+runtimes = [
+  "node@22.1.0",
+]
+
+# Flathub apps.
+flatpaks = [
+  "org.example.App",
+]
+
+# Your own tools (lmice tools); from a release when one is published.
+tools = [
+  "lmice",
+]
+
+# Copied from the source device when missing. Never secrets.
+files = [
+  "~/.config/mise/config.toml",
+  "~/.gitconfig",
+  "~/.tmux.conf",
+]
+
+# How the shells find mise's programs: bash, zsh or fish (its start file
+# runs `mise activate`) or shims (mise's shims on the login PATH).
+mise_activate = [
+  "bash",
+]
+
+# Checkouts in ~/Documents/github: folder = clone URL.
+[repos]
+"proj" = "git@example.org:alice/proj.git"
+
+# Your own package names per target system ("" skips it there;
+# lmice installs nothing from the AUR, ADR 0143), e.g.
+# [rename.arch]
+# "intel-gpu-tools" = ""
+
+[rename.arch]
+"htop" = ""
+"wireguard-tools" = "wireguard-tools"
+
+# Installed from a downloaded package file that no package source offers,
+# or a program in ~/.local/bin from its vendor's release (bin = NAME).
+# `source` is the package's own homepage. Apply installs it only from
+# `url`, its vendor's release file, checked against `sha256`, the
+# checksum its vendor published, and where the vendor signs it,
+# `signature` (a detached OpenPGP signature of the file) with `key` and
+# `fingerprint`; without them it is named, never installed unchecked.
+# Change url and sha256 together when the version changes.
+
+[downloaded."localpkg"]
+version = "1.2"
+source = "https://example.org/localpkg"
+url = "https://example.org/dl/localpkg_1.2_amd64.deb"
+sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+[downloaded."tool1"]
+version = "0.3"
+source = "https://example.org/tool1"
+url = "https://example.org/dl/tool1-0.3.tar.gz"
+sha256 = "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+signature = "https://example.org/dl/tool1-0.3.tar.gz.asc"
+key = "https://example.org/key.asc"
+fingerprint = "0123456789abcdef0123456789ABCDEF01234567"
+bin = "tool1"
+
+[downloaded."tool2"]
+version = "1.0"
+source = "https://example.org/tool2"
+bin = "tool2"
+
+# The main files of each package (its programs and units), as save read
+# them: on another system a package of another name that ships them is
+# found by them (pacman -F) and installed only from an official repository.
+[package_files]
+"fd-find" = ["fdfind"]
+"git" = ["git"]
+"localpkg" = ["localpkg"]
+"python3-requests" = ["__init__.py"]
+"ripgrep" = ["rg"]

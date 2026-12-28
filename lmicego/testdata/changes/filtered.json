@@ -1,0 +1,58 @@
+{
+  "schema_version": "linuxmice.changes.v1",
+  "devices": [
+    {
+      "device": "pc1",
+      "status": "ok",
+      "detail": "29 matching record(s); the chain is checked without --since or --search"
+    }
+  ],
+  "changes": [
+    {
+      "device": "pc1",
+      "at": 1794148400,
+      "action": "fleet.exec",
+      "outcome": "success",
+      "command": "lmice fleet exec pc2 -- uptime",
+      "change": "",
+      "via": "claude",
+      "user": "",
+      "error": ""
+    },
+    {
+      "device": "pc1",
+      "at": 1794137600,
+      "action": "fleet.exec vps1",
+      "outcome": "success",
+      "command": "lmice fleet exec pc2 -- uptime",
+      "change": "",
+      "via": "claude",
+      "user": "",
+      "error": ""
+    },
+    {
+      "device": "pc1",
+      "at": 1794126800,
+      "action": "fleet.exec",
+      "outcome": "success",
+      "command": "lmice fleet exec pc2 -- uptime",
+      "change": "",
+      "via": "claude",
+      "user": "",
+      "error": ""
+    },
+    {
+      "device": "pc1",
+      "at": 1794116000,
+      "action": "fleet.exec vps1",
+      "outcome": "success",
+      "command": "lmice fleet exec pc2 -- uptime",
+      "change": "",
+      "via": "claude",
+      "user": "",
+      "error": ""
+    }
+  ],
+  "since": 1793836800,
+  "search": "FLEET"
+}

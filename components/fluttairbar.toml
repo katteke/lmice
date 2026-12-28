@@ -1,0 +1,156 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.fluttairbar"
+display_name = "fluttAIrbar"
+version = "0.1.0"
+summary = "Standalone AI tools manager: usage limits, the AI command-line tools, and the coding agents' skills, shared instructions, quiz and conversation backups."
+component_type = "integration"
+standalone = true
+platforms = ["linux", "macos"]
+documentation = "https://github.com/mmdmcy/fluttAIrbar"
+
+[installation]
+package = "fluttairbar"
+
+[capabilities]
+provides = ["agents.skills", "agents.quiz", "agents.conversations"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "command"
+commands = [
+  "/usr/bin/fluttairbar-cli skills --format json",
+  "/usr/bin/fluttairbar-cli quiz --format json",
+  "/usr/bin/fluttairbar-cli conversations --format json",
+]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "fluttAIrbar keeps its settings and copy state in its own folders; agents' files stay the user's."
+backup_responsibility = "Conversation copies live on two devices; the user backs up the rest of their agents' folders."
+
+[health]
+kind = "command"
+read_only = true
+timeout_ms = 3000
+
+[health.command]
+executable = "/usr/bin/fluttairbar-cli"
+args = ["version"]
+
+# How LinuxMice reaches fluttAIrbar on a device (ADR 0114). LinuxMice's code
+# names no product: the bridge (crates/lmice/src/features/bridge.rs) reads this.
+[bridge]
+# Its command line; the tray app itself (`fluttairbar`) has none.
+command = "fluttairbar-cli"
+json = ["--format", "json", "--with-text"]
+# Its JSON carries its own text view here.
+text = "text"
+usage_exit = 64
+off = "agent management"
+install = "lmice tools install fluttairbar-cli --device {device} (Linux only: Dart builds for the system it runs on, so there is no macOS release; on a Mac, health's instructions finding says how to link the agents' rules by hand)"
+update = "lmice tools roll fluttairbar-cli"
+setup = "git clone https://github.com/mmdmcy/fluttAIrbar {checkouts}/fluttAIrbar; lmice tools update fluttairbar (the tray app and its CLI; a device without Flutter: lmice tools install fluttairbar-cli); lmice skills add {checkouts}/fluttAIrbar/skills"
+purpose = "everything AI on this device: the tray app `fluttairbar` (Claude, Codex and Cursor usage limits, Codex reset credits), the AI command-line tools (Claude Code, Codex, OpenCode, Pi, Cursor Agent, Grok, fx, Ori, ZCode) with their versions and safe updates, and agent management: skills linked into every agent, the shared instructions, the quiz and the conversation backups, which `lmice skills`, `lmice quiz` and `lmice conversations` run through it; command line `fluttairbar-cli`"
+agent = "`fluttairbar-cli harnesses --json`: the AI command-line tools here, their version, newest release and whether an update waits; `fluttairbar-cli usage --json`: percent used and reset time of the Claude, Codex and Cursor subscriptions signed in here (no tokens); `--update` installs verified releases: ask first; `fluttairbar-cli skills --json`, `conversations --json`: skills and conversation backups here. Its skill `fluttairbar` explains it"
+
+[bridge.words.skills]
+run = ["skills"]
+provides = "agents.skills"
+about = "Agent skills (SKILL.md folders) from one collection, linked into every coding agent (Claude Code, Codex, OpenCode, Pi, Cursor Agent, ...) on every device; the other devices get this device's list"
+example = "lmice skills --fleet; lmice skills install --all --device D"
+fleet = true
+# The report reads every agent's history of the last 30 days.
+timeout = 120
+changes = ["install", "add", "remove", "on", "off"]
+# Skills and instructions onto each device; the report counts which skills
+# sessions loaded (ADR 0120).
+data = "settings"
+
+# One list for the fleet: the other devices read this device's settings.
+[bridge.words.skills.share]
+from = ["skills", "settings"]
+field = "content"
+flag = ["--settings", "-"]
+for = ["", "install"]
+
+[bridge.words.quiz]
+run = ["quiz"]
+provides = "agents.quiz"
+about = "Ask every coding agent on a device a few fixed questions in a fresh session with no tools (quiz.txt beside the shared instructions) and check the answers: what an agent knows before it opens a project"
+example = "lmice quiz; lmice quiz --agent codex"
+# Every agent answers in turn, through its own subscription.
+timeout = 1800
+# Its answers are about the shared instructions (ADR 0120).
+data = "machine"
+
+[bridge.words.conversations]
+run = ["conversations"]
+provides = "agents.conversations"
+about = "Your Claude and Codex conversation history, kept slim on two devices: `pack` makes the slim copy, `copy` packs both devices of each pair and copies them to each other over the fleet's SSH, never deleting"
+example = "lmice conversations; lmice conversations copy"
+# A first pack of a few GB, then rsync over a capped upload.
+timeout = 18000
+# Copies only, never deletes: logged, not asked.
+logged = ["pack", "copy"]
+here = ["copy"]
+# The list and the slim copy stay on the device; `copy` sends conversation
+# history to the other device of a pair, so a device whose data stays on it
+# (data = "local" in the fleet file, ADR 0120) refuses it.
+data = "machine"
+moves = ["copy"]
+
+# How fluttAIrbar reaches the other device of a pair: the fleet's SSH.
+[bridge.words.conversations.reach]
+for = ["copy"]
+rsh = "--rsh"
+host = "--host"
+bwlimit = "--bwlimit"
+# Where fluttairbar-cli is not installed on the other device, lmice's own
+# `lmice conversations pack` packs there: on a Mac (Dart builds only for the
+# system it runs on, so the release host makes no macOS build of it) the Go
+# lmice writes the same slim copy (lmicego/conversations.go). It needs a
+# fluttairbar-cli here that knows --pack (fluttAIrbar 2026-11-12). The copy
+# adds `--exclude TEXT` per entry of its exclude list after the line, which
+# lmice's pack applies and reports.
+pack = "--pack"
+
+[bridge.words.conversations.nightly]
+run = ["copy"]
+at = "03:10"
+about = "keep conversation history on both devices"
+
+[[bridge.tool]]
+name = "fluttairbar"
+binary = "~/.local/bin/fluttairbar"
+repo = "{checkouts}/fluttAIrbar"
+# Its README's own install script (ADR 0100).
+update = '''set -eu; [ "$(uname -s)" = Linux ] || { echo 'fluttAIrbar is a Linux tray app; nothing to build here' >&2; exit 2; }; sh tool/install_linux.sh'''
+# The tray app's Linux bundle, built once on the release host: Flutter builds
+# a desktop app for its own platform only (macOS needs Xcode on a Mac).
+# bin/fluttairbar links to bundle/fluttairbar, which finds its lib/ and data/
+# beside it; the command line is fluttairbar-cli's own release.
+release = '''set -eu; [ "$TARGET" = linux-x86_64 ] && [ "$(uname -sm)" = "Linux x86_64" ] || exit 0; flutter pub get >/dev/null; flutter build linux --release >/dev/null; mkdir -p "$OUT/bundle"; cp -R build/linux/x64/release/bundle/. "$OUT/bundle/"; ln -s ../bundle/fluttairbar "$OUT/bin/fluttairbar"'''
+# The tray's libraries the bundle links (ldd: libayatana-appindicator3,
+# libayatana-indicator3, libayatana-ido3), which a release install adds
+# where missing. Arch's libayatana-appindicator does not pull in the other
+# two (2026-12-07).
+needs = { pacman = ["libayatana-appindicator", "libayatana-indicator", "ayatana-ido"], apt = ["libayatana-appindicator3-1", "libayatana-indicator3-7", "libayatana-ido3-0.4-0"] }
+# Restarts the tray app in the running graphical session (X11 and Wayland).
+restart = '''uid=$(id -u); pattern="^($TOOL_TARGET|$TOOL_BINARY)( |$)"; pid=$(pgrep -u "$uid" -f "$pattern" | head -n 1); if [ -n "$pid" ]; then session=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | grep -E '^(DISPLAY|WAYLAND_DISPLAY|XDG_SESSION_TYPE|XDG_CURRENT_DESKTOP|HYPRLAND_INSTANCE_SIGNATURE|XAUTHORITY)=' | tr '\n' ' '); pkill -u "$uid" -f "$pattern"; sleep 1; [ -n "$session" ] || session="DISPLAY=:0"; env $session XDG_RUNTIME_DIR=/run/user/$uid DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$uid/bus setsid -f "$TOOL_BINARY" --background >/dev/null 2>&1 < /dev/null; sleep 2; pgrep -u "$uid" -f "$pattern" >/dev/null && echo "restarted"; fi'''
+
+# Its command line alone. Building it needs the Flutter SDK (the README); a
+# Linux device without one installs the release, which needs neither.
+[[bridge.tool]]
+name = "fluttairbar-cli"
+binary = "~/.local/bin/fluttairbar-cli"
+repo = "{checkouts}/fluttAIrbar"
+watch = "lib tool pubspec.yaml pubspec.lock"
+update = '''set -eu; command -v flutter >/dev/null 2>&1 || { echo 'building fluttairbar-cli needs the Flutter SDK here; a Linux device can install the release instead: lmice tools install fluttairbar-cli' >&2; exit 2; }; flutter pub get >/dev/null; mkdir -p "$(dirname "$TOOL_BINARY")"; dart compile exe tool/fluttairbar_cli.dart -o "$TOOL_BINARY.new" >/dev/null; if [ -e "$TOOL_BINARY" ] && [ ! -L "$TOOL_BINARY" ]; then cp -p "$TOOL_BINARY" "$TOOL_BINARY.bak-$(date +%Y%m%d)"; fi; mv -f "$TOOL_BINARY.new" "$TOOL_BINARY"'''
+# Dart compiles for the release host's own platform only.
+release = '''set -eu; [ "$TARGET" = "$(uname -s | tr A-Z a-z)-$(uname -m)" ] || exit 0; flutter pub get >/dev/null; dart compile exe tool/fluttairbar_cli.dart -o "$OUT/bin/fluttairbar-cli" >/dev/null'''

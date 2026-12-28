@@ -1,0 +1,5 @@
+Changes since 2026-11-05 00:00 UTC, with "FLEET":
+AGO  pc1        lmice fleet exec pc2 -- uptime [claude]
+AGO  pc1        lmice fleet exec pc2 -- uptime [claude]
+AGO  pc1        lmice fleet exec pc2 -- uptime [claude]
+AGO  pc1        lmice fleet exec pc2 -- uptime [claude]

@@ -1,0 +1,9 @@
+{
+  "schema_version": "linuxmice.browsers.stage.v1",
+  "device": "box1",
+  "extension": "level-meter",
+  "version": "2.6",
+  "path": "/home/NAME/.local/share/linuxmice/extensions/level-meter",
+  "result": "planned",
+  "detail": "would copy level-meter 2.6 from ~/src/level-meter"
+}

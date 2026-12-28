@@ -1,0 +1,17 @@
+{
+  "schema_version": "linuxmice.response.v1",
+  "component": "linuxmice.hub",
+  "operation": "component.status",
+  "outcome": "success",
+  "data": {
+    "schema_version": "linuxmice.component-status.v1",
+    "id": "example.notes",
+    "state": "healthy",
+    "checked": true,
+    "latency_ms": 4,
+    "detail": "declared HTTP endpoint returned 200"
+  },
+  "warnings": [],
+  "error": null,
+  "correlation_id": "lm-linuxmicehub-example0001"
+}

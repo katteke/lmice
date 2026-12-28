@@ -1,0 +1,32 @@
+# lmice's own projects, with an honest status:
+#
+#   core     lmice itself depends on it
+#   alive    in use, maintained, optional for lmice
+#   parked   works or half-works, not in use; kept for later, not deployed
+#   retired  replaced by something else; leftovers on devices can be tidied
+#
+# An owner's other projects are listed the same way in projects/projects.toml
+# in the fleet folder, which `lmice projects` reads beside this file (one there with
+# an id from here replaces it). `binaries` and `units` are what `lmice
+# projects` looks for on each device (`user:` units run under systemd
+# --user, `system:` units system-wide).
+
+[[project]]
+id = "linuxmice"
+name = "lmice"
+repo = "linuxmice"
+status = "core"
+summary = "the fleet CLI: leave/back/sync, health, upkeep, tools, agents, apps"
+binaries = ["lmice"]
+units = ["user:lmice-agents.service"]
+linuxmice = "itself"
+
+[[project]]
+id = "micedale"
+name = "micedale (the lmice GUI)"
+repo = "linuxmice"
+status = "core"
+summary = "the lmice GUI: every lmice view and action in a browser, behind the device's micedale token (Go, standard library only)"
+binaries = ["micedale"]
+units = ["user:micedale.service"]
+linuxmice = "folder micedale/; lmice signin; lmice tools"

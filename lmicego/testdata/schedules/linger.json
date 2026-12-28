@@ -1,0 +1,45 @@
+{
+  "schema_version": "linuxmice.schedules.v1",
+  "device": "box1",
+  "status": "warn",
+  "detail": "4 schedule(s), 3 on, 1 failed last time; they stop when this account's last login ends, as systemd's linger is off: lmice schedules on NAME turns it on (loginctl enable-linger, no root for one's own account)",
+  "schedules": [
+    {
+      "name": "attention",
+      "about": "check what needs you every 30 minutes and notify",
+      "on": true,
+      "next": "Sat 2026-12-12 09:30:00 UTC",
+      "last": "Sat 2026-12-12 09:00:00 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "custom",
+      "about": "Something else   with a bar",
+      "on": true,
+      "next": "",
+      "last": "",
+      "last_result": "",
+      "switchable": false
+    },
+    {
+      "name": "fleet",
+      "about": "capture and commit the fleet nightly",
+      "on": false,
+      "next": "",
+      "last": "",
+      "last_result": "",
+      "switchable": true
+    },
+    {
+      "name": "tests",
+      "about": "run the repositories' tests nightly",
+      "on": true,
+      "next": "Sun 2026-12-13 04:35:00 UTC",
+      "last": "Sat 2026-12-12 04:38:11 UTC",
+      "last_result": "failed",
+      "switchable": true
+    }
+  ],
+  "linger_off": true
+}

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lmice:spec:application-adapter:v1:response",
+  "title": "LinuxMice application adapter response v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "application_id",
+    "operation",
+    "state",
+    "message",
+    "handoff",
+    "warnings"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "linuxmice.application-adapter-response.v1"
+    },
+    "application_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+    },
+    "operation": {
+      "enum": ["status", "apply", "update", "open", "remove"]
+    },
+    "state": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64,
+      "pattern": "^[a-z0-9._-]+$"
+    },
+    "message": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000,
+      "pattern": "^[^\\r\\n\\u0000]+$"
+    },
+    "handoff": {
+      "type": ["string", "null"],
+      "maxLength": 2000,
+      "pattern": "^[^\\r\\n\\u0000]+$"
+    },
+    "warnings": {
+      "type": "array",
+      "maxItems": 32,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500,
+        "pattern": "^[^\\r\\n\\u0000]+$"
+      }
+    }
+  }
+}

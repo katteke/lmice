@@ -1,0 +1,53 @@
+schema_version = "linuxmice.component.v1"
+id = "cisco-talos.clamav"
+display_name = "ClamAV"
+version = "1.5.4"
+summary = "Cisco Talos's GPLv2 malware scanner from the distribution's packages: lmice malware runs clamscan daily as the person, sandboxed to the folders where files arrive."
+component_type = "application"
+standalone = true
+platforms = ["debian", "ubuntu"]
+documentation = "https://docs.clamav.net/"
+
+# From the distribution's archive only: sudo apt-get install
+# --no-install-recommends clamav clamav-freshclam (with clamav-base and
+# libclamav12; Ubuntu ships it in main and updates it through its security
+# pocket). No clamd: no resident scanner holding the signatures in memory.
+# The package's own updater, clamav-freshclam.service (freshclam as the
+# clamav account), keeps the signatures in /var/lib/clamav current.
+[installation]
+package = "clamav"
+service = "clamav-freshclam.service"
+
+[capabilities]
+provides = ["malware.scan"]
+requires = []
+optional = []
+
+# What `lmice malware run` (lmicego/malware.go) runs, as the person, from a
+# systemd user timer with no network, a private /tmp, a read-only system and
+# a home that holds only the folders it scans.
+[interfaces]
+mode = "command"
+commands = [
+  "/usr/bin/clamscan --recursive --infected --stdout --cross-fs=no --follow-dir-symlinks=0 --follow-file-symlinks=0 --alert-exceeds-max=yes FOLDER...",
+]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+# No file leaves the machine: nothing is uploaded or submitted for analysis.
+ownership = "Signatures in /var/lib/clamav (the clamav account); each scan's record in ~/.local/state/linuxmice/malware (the person's, owner only)."
+backup_responsibility = "None: freshclam downloads the signatures again; the record is a trial's log."
+
+[health]
+kind = "command"
+read_only = true
+timeout_ms = 3000
+
+[health.command]
+executable = "/usr/bin/clamscan"
+args = ["--version"]

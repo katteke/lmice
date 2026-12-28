@@ -1,0 +1,9 @@
+Package: linuxmice-all
+Version: @VERSION@
+Section: metapackages
+Priority: optional
+Architecture: all
+Maintainer: Katteke <support@lmice.net>
+Depends: linuxmice-base (= @VERSION@), linuxmice-gui (= @VERSION@), linuxmice-identity (= @VERSION@), linuxmice-provider-plugroot (= @VERSION@)
+Description: LinuxMice complete dogfood bundle meta-package
+ Installs the independently packaged LinuxMice pilot services and provider declaration.

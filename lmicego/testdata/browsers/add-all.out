@@ -1,0 +1,18 @@
+level-meter on box1: planned (would copy level-meter 2.6 from ~/src/level-meter)
+  brave "Personal": already. level-meter 2.5 is in Brave "Personal" (lmice's copy is older than the source: lmice browsers update)
+  brave "Work": already. level-meter 2.6 is in Brave "Work" (loaded from /home/NAME/src/level-meter)
+  brave "Ten": planned. would open brave://extensions/ in Brave "Ten"
+    - turn on Developer mode (top right of the extensions page)
+    - press Load unpacked and choose /home/NAME/.local/share/linuxmice/extensions/level-meter
+    - check: lmice browsers --device box1 shows level-meter as installed in "Ten"
+  brave "Guest Profile": planned. would open brave://extensions/ in Brave "Guest Profile"
+    - turn on Developer mode (top right of the extensions page)
+    - press Load unpacked and choose /home/NAME/.local/share/linuxmice/extensions/level-meter
+    - check: lmice browsers --device box1 shows level-meter as installed in "Guest Profile"
+  chrome "Person 1": planned. would open chrome://extensions/ in Google Chrome "Person 1"
+    - turn on Developer mode (top right of the extensions page)
+    - press Load unpacked and choose /home/NAME/.local/share/linuxmice/extensions/level-meter
+    - check: lmice browsers --device box1 shows level-meter as installed in "Person 1"
+  firefox "default-release": already. level-meter 2.6 is in Firefox "default-release"
+  librewolf "default": already. level-meter 2.4 is in LibreWolf "default"
+

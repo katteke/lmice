@@ -1,0 +1,63 @@
+{
+  "schema_version": "linuxmice.windows.v1",
+  "device": "pc1",
+  "windows": "Microsoft Windows 11 Pro",
+  "build": "26100",
+  "machine": "Example Computers Inc. Laptop 15 G2",
+  "uptime_hours": 52,
+  "restart_pending": true,
+  "defender_on": true,
+  "defender_signature_age_days": 0,
+  "firewall_off": [
+    "Public"
+  ],
+  "disk_c_bytes": 510000000000,
+  "disk_c_free_bytes": 40000000000,
+  "memory_bytes": 17000000000,
+  "memory_free_bytes": 6000000000,
+  "wsl": false,
+  "wsl_memory_bytes": null,
+  "cpu_load_percent": 7,
+  "battery_percent": 81,
+  "on_power": true,
+  "heaviest": [
+    [
+      "MsMpEng",
+      400000000
+    ],
+    [
+      "explorer",
+      200000000
+    ]
+  ],
+  "startup_programs": [
+    "SecurityHealth",
+    "OneDrive"
+  ],
+  "tasks": [
+    [
+      "LinuxMice WSL",
+      "Ready"
+    ]
+  ],
+  "fast_startup": true,
+  "gpus": [
+    {
+      "name": "NVIDIA GeForce RTX 3070 Laptop GPU",
+      "driver": "610.88",
+      "temperature_c": 86,
+      "watts": 14.32,
+      "power_state": "P8",
+      "busy_percent": 3,
+      "memory_used_mb": 120,
+      "memory_total_mb": 8192
+    }
+  ],
+  "notes": [
+    "Windows waits for a restart to finish updates",
+    "Windows Firewall is off for: Public",
+    "C: is more than 90% full",
+    "Fast Startup is on: after Shut down, startup tasks may not run; Restart always runs them",
+    "NVIDIA GeForce RTX 3070 Laptop GPU is at 86 C"
+  ]
+}

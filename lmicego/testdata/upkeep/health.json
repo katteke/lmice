@@ -1,0 +1,50 @@
+{
+  "schema_version": "linuxmice.health.v1",
+  "device": "pc1",
+  "status": "warn",
+  "detail": "/ is 91% full (4.2 GB free); load <high> & rising",
+  "os": "Linux",
+  "lmice": "2026.12.01-0123456789",
+  "lmice_committed": 1796000000,
+  "wsl": false,
+  "reboot_pending": {
+    "since": "2026-12-01",
+    "waiting_seconds": 3600,
+    "packages": [
+      "libc6"
+    ],
+    "note": "dropped"
+  },
+  "findings": [
+    {
+      "severity": "warn",
+      "code": "disk-filling",
+      "detail": "/ is 91% full (4.2 GB free)",
+      "extra": "dropped"
+    },
+    {
+      "severity": "info",
+      "code": "keyring",
+      "detail": "the keyring stays locked",
+      "fix": "type the password once"
+    }
+  ],
+  "zeta": {
+    "b": 2,
+    "a": [
+      1,
+      2.5,
+      null,
+      "x"
+    ],
+    "c": {
+      "z": true,
+      "y": "\u00dcn\u00efcode"
+    }
+  },
+  "cores": 4,
+  "cpu_percent": 12.5,
+  "arch": "x86_64",
+  "battery": null,
+  "notes": []
+}

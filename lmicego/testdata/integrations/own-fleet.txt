@@ -1,0 +1,33 @@
+box:
+    aaplain       active         the aaplain purpose
+                               plain is fine
+    abdetail      active         the abdetail purpose
+                               url=https://x/
+                               for AI agents: ask abdetail
+    acdetailfail  unhealthy      the acdetailfail purpose
+                               status command failed -> run acdetailfail status
+    adbroken      unhealthy      the adbroken purpose
+                               browser: not ready -> fix adbroken
+    aejson        active         the aejson purpose
+                               3 samples
+    afjsonfail    unhealthy      the afjsonfail purpose
+                               answers -> run HOME/.local/bin/afjsonfail
+    agslow        unhealthy      the agslow purpose
+                               probe timed out after 300ms -> run HOME/.local/bin/agslow health
+    ahnoprog      unhealthy      the ahnoprog purpose
+                               /usr/bin/lmice-no-such-health-program is not on this device -> run /usr/bin/lmice-no-such-health-program x
+    akoff         disabled       the akoff purpose
+                               turned off for lmice on this device -> lmice integrations enable akoff
+    almissing     not-installed  the almissing purpose
+                               almissing is not on this device -> set up almissing
+    amstderr      unhealthy      the amstderr purpose
+                               only-stderr -> run amstderr status
+    annoprobe     active         the annoprobe purpose
+    aolong        active         the aolong purpose
+                               0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000…
+    apnotjson     active         the apnotjson purpose
+                               [1,2]
+    aqnoexec      not-installed  the aqnoexec purpose
+                               aqnoexec is not on this device -> set up aqnoexec
+    arbadexec     unhealthy      the arbadexec purpose
+                               start bounded command: Exec format error (os error 8) -> run arbadexec status

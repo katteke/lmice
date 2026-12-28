@@ -1,0 +1,8 @@
+dev3: 1 to add, 0 to confirm first, 2 can't be added (the setup of gone1)
+  setup file hub1:~/.local/share/linuxmice/setups/gone1.toml (arch); dev3 is arch
+  packages  2 of 4 in place
+    unavailable: foo-bin - no package of this name in the official repositories (Arch's, Omarchy's): not installed (lmice installs nothing from the AUR, ADR 0143); use the vendor's signed release, a container, a verified Flathub app, or drop it; or add a [rename.arch] entry
+    unavailable: python-rich - only in the chaotic-aur repository, which is neither Arch's nor Omarchy's: not installed (ADR 0143)
+  files     0 of 1 in place
+    missing: ~/.tmux.conf - copied from gone1
+  Add them: lmice setup apply --device dev3 --like gone1

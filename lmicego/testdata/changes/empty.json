@@ -1,0 +1,11 @@
+{
+  "schema_version": "linuxmice.changes.v1",
+  "devices": [
+    {
+      "device": "pc1",
+      "status": "empty",
+      "detail": "0 recent record(s)"
+    }
+  ],
+  "changes": []
+}

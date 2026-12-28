@@ -1,0 +1,2 @@
+confirmed in the copy on hub1 (dev1 is not reachable)
+  [rename.arch] "python3-requests" = "python-requests"

@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.tmp
+__pycache__/
+target/
+dist/
+private/

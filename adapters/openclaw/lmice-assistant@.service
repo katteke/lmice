@@ -1,0 +1,19 @@
+[Unit]
+Description=Restricted assistant tools for one local connection
+
+[Service]
+User=@USER@
+Environment=PATH=@HOME@/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=XDG_RUNTIME_DIR=/run/user/@UID@
+Environment=LMICE_ASSISTANT_PROJECT=@PROJECT@
+WorkingDirectory=@HOME@
+ExecStart=@HOME@/.local/bin/lmice mcp assistant
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+UMask=0077

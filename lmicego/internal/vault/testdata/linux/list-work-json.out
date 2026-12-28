@@ -1,0 +1,95 @@
+{
+  "schema_version": "linuxmice.vault.v2",
+  "ready": true,
+  "detail": "2 secret(s) in 3 vaults",
+  "vaults": [
+    "personal",
+    "business",
+    "work"
+  ],
+  "entries": [
+    {
+      "vault": "work",
+      "name": "mail",
+      "kind": "login",
+      "user": "alice@example.com",
+      "domains": [
+        "mail.example.com",
+        "example.com"
+      ],
+      "added": "2026-01-02",
+      "changed": "2026-01-02",
+      "targets": [],
+      "ask": true,
+      "has_totp": true,
+      "agents_may": [
+        "fill",
+        "code",
+        "http"
+      ],
+      "agents_use": true
+    },
+    {
+      "vault": "work",
+      "name": "note1",
+      "kind": "note",
+      "user": "",
+      "domains": [],
+      "added": "2026-01-02",
+      "changed": "2026-01-02",
+      "targets": [],
+      "uses": [
+        "none"
+      ],
+      "agents_may": [],
+      "agents_use": false
+    }
+  ],
+  "requests": [
+    {
+      "id": "a2",
+      "secret": "business/stripe",
+      "purpose": "use business/stripe for http,run",
+      "via": "a program",
+      "at": 1700000000,
+      "answer": "",
+      "kind": "uses",
+      "change": "http,run",
+      "expires": 4102444800
+    },
+    {
+      "id": "a3",
+      "secret": "business/shop-test",
+      "purpose": "use business/shop-test for run,http",
+      "via": "Claude",
+      "at": 1700000100,
+      "answer": "",
+      "kind": "uses",
+      "change": "run,http",
+      "expires": 4102444800
+    },
+    {
+      "id": "a1",
+      "secret": "work/mail",
+      "purpose": "GET https://mail.example.com/inbox",
+      "via": "Claude",
+      "at": 1700000500,
+      "answer": "",
+      "expires": 4102444800
+    }
+  ],
+  "agents": {
+    "business": "use",
+    "personal": "use",
+    "work": "ask"
+  },
+  "test_keys": {
+    "business": "allow",
+    "personal": "ask",
+    "work": "allow-except-live"
+  },
+  "protected": [
+    "personal"
+  ],
+  "agents_vault": "business"
+}

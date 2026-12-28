@@ -1,0 +1,160 @@
+<!-- The style block closes, the display-mode script, the header, the menu (data-tab), main, dialogs; the page script opens. -->
+  </style>
+  <script>
+    // Display mode: auto (night 21:00-07:00), night (dim, no glow or
+    // blinking) or normal. Kept per browser; set before first paint.
+    (() => {
+      const key = "lmice-mode", root = document.documentElement;
+      const read = () => { try { return localStorage.getItem(key) || "auto"; } catch { return "auto"; } };
+      const apply = () => {
+        const setting = read(), hour = new Date().getHours();
+        root.dataset.mode = setting === "auto" ? (hour >= 21 || hour < 7 ? "night" : "normal") : setting;
+        const button = document.getElementById("modeToggle");
+        if (button) button.textContent = { auto: "◐ Auto", night: "☾ Night", normal: "☀ Normal" }[setting] || "◐ Auto";
+      };
+      apply();
+      setInterval(apply, 10 * 60 * 1000);
+      document.addEventListener("DOMContentLoaded", () => {
+        apply();
+        document.getElementById("modeToggle")?.addEventListener("click", () => {
+          const next = { auto: "night", night: "normal", normal: "auto" }[read()] || "auto";
+          try { localStorage.setItem(key, next); } catch {}
+          apply();
+        });
+      });
+    })();
+  </script>
+</head>
+<body>
+  <header>
+    <h1>lmice<small>MAGI SYSTEM · ALL DEVICES</small></h1>
+    <span class="muted"><button type="button" class="mode-toggle" onclick="linuxmiceSize(-0.1)" title="Smaller text" aria-label="Smaller text">A−</button> <button type="button" class="mode-toggle" onclick="linuxmiceSize(0.1)" title="Larger text" aria-label="Larger text">A+</button> <button id="modeToggle" class="mode-toggle" type="button" title="Display mode: auto (night after 21:00), night, normal">◐ Auto</button></span>
+  </header>
+  <div class="shell">
+  <nav class="tabs" id="tabs" aria-label="Pages">
+    <div class="nav-search" role="search">
+      <input id="search" type="search" placeholder="Search  ( / )" aria-label="Search pages, services and devices, and this page's rows" aria-controls="finds" autocomplete="off" spellcheck="false">
+      <button type="button" id="navToggle" aria-controls="pagelist" aria-expanded="false">Pages</button>
+      <div class="finds" id="finds" hidden aria-live="polite"></div>
+    </div>
+    <div class="pagelist" id="pagelist">
+    <button data-tab="attention" class="active" type="button">Attention <span class="count" id="attentionCount" hidden></span></button>
+    <button data-tab="start" type="button" id="startTab" hidden>Start a fleet</button>
+    <button data-tab="devices" type="button">Devices</button>
+    <button data-tab="voice" type="button">Voice</button>
+    <button data-tab="services" type="button">Services</button>
+    <button data-tab="backups" type="button">Backups</button>
+    <button data-tab="net" type="button">Network</button>
+    <button data-tab="vault" type="button">Vault</button>
+    <details class="more" id="morePages">
+    <summary>More pages</summary>
+    <div class="more-list">
+    <details class="page-group">
+      <summary>Machine settings</summary>
+      <button data-tab="setup" type="button">Setup</button>
+      <button data-tab="hardware" type="button">Hardware</button>
+      <button data-tab="compare" type="button">Compare</button>
+      <button data-tab="inventory" type="button">Inventory</button>
+      <button data-tab="display" type="button">Display</button>
+      <button data-tab="ports" type="button">Ports</button>
+      <button data-tab="windows" type="button">Windows</button>
+      <button data-tab="debloat" type="button">Debloat</button>
+      <button data-tab="ios" type="button">iOS apps</button>
+    </details>
+    <details class="page-group">
+      <summary>Software</summary>
+      <button data-tab="tools" type="button">Tools</button>
+      <button data-tab="upkeep" type="button">Upkeep</button>
+      <button data-tab="apps" type="button">Apps</button>
+      <button data-tab="browsers" type="button">Browsers</button>
+      <button data-tab="remove" type="button">Remove a program</button>
+      <button data-tab="modules" type="button">Modules</button>
+    </details>
+    <details class="page-group">
+      <summary>Network &amp; security</summary>
+      <button data-tab="vpn" type="button">VPN</button>
+      <button data-tab="tailnet" type="button">Tailscale</button>
+      <button data-tab="lan" type="button">LAN</button>
+      <button data-tab="router" type="button">Router</button>
+      <button data-tab="https" type="button">HTTPS</button>
+      <button data-tab="cve" type="button">Advisories</button>
+      <button data-tab="guard" type="button">Guard</button>
+    </details>
+    <details class="page-group">
+      <summary>Files &amp; recovery</summary>
+      <button data-tab="files" type="button">Files</button>
+      <button data-tab="flows" type="button">Flows</button>
+      <button data-tab="move" type="button">Sync &amp; move</button>
+      <button data-tab="handover" type="button">Handover</button>
+      <button data-tab="rescue" type="button">Recovery</button>
+    </details>
+    <details class="page-group">
+      <summary>Development</summary>
+      <button data-tab="repos" type="button">Repositories</button>
+      <button data-tab="folders" type="button">Folders</button>
+      <button data-tab="checkouts" type="button">Checkouts</button>
+      <button data-tab="projects" type="button">Projects</button>
+      <button data-tab="agents" type="button">Agents</button>
+      <button data-tab="skills" type="button">Skills</button>
+      <button data-tab="github" type="button">GitHub copies</button>
+    </details>
+    <details class="page-group">
+      <summary>Hosting</summary>
+      <button data-tab="selfhost" type="button">Self-hosting</button>
+      <button data-tab="servers" type="button">Servers</button>
+      <button data-tab="pages" type="button">Pages</button>
+      <button data-tab="tests" type="button">Tests</button>
+      <button data-tab="integrations" type="button">Integrations</button>
+      <button data-tab="schedules" type="button">Schedules</button>
+    </details>
+    <details class="page-group">
+      <summary>Access &amp; settings</summary>
+      <button data-tab="org" type="button">Organization</button>
+      <button data-tab="identity" type="button">Sign-in</button>
+      <button data-tab="fleetfile" type="button">Fleet file</button>
+    </details>
+    </div>
+    </details>
+    </div>
+  </nav>
+  <main>
+    <div id="standbyBanner" hidden></div>
+    <div id="capsNotice" hidden></div>
+    <div id="jobsStrip" class="jobs-strip" role="status" aria-live="polite" hidden></div>
+    <div class="page-head"><h2 id="pageTitle">Attention</h2><p id="pageLead"></p></div>
+    <div class="toolbar" id="toolbar">
+      <select id="verdict" aria-label="Verdict"><option value="!same" selected>Needs a look (not same)</option></select>
+      <select id="hostDevice" aria-label="Device" style="display:none"></select>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div id="view"></div>
+    <div class="meta command" id="meta">loading…</div>
+  </main>
+  </div>
+
+  <dialog id="diffDialog">
+    <div class="head">
+      <strong id="diffTitle">Diff</strong>
+      <span class="toolbar" style="margin:0">
+        <select id="diffA" aria-label="First device"></select>
+        <select id="diffB" aria-label="Second device"></select>
+        <label class="muted"><input id="diffPatch" type="checkbox"> show changes (--patch)</label>
+        <button id="diffRun" type="button">Compare</button>
+        <button id="diffClose" type="button">Close</button>
+      </span>
+    </div>
+    <div class="body" id="diffBody"></div>
+  </dialog>
+
+  <dialog id="confirmDialog">
+    <div class="head"><strong>Run this change?</strong></div>
+    <div class="body">
+      <p>This runs on <span id="confirmNode"></span> exactly as if you typed it:</p>
+      <pre class="mono panel" id="confirmCommand"></pre>
+      <p class="muted" id="confirmNote"></p>
+      <div class="toolbar"><button class="danger" id="confirmYes" type="button">Run it</button><button id="confirmNo" type="button">Cancel</button></div>
+    </div>
+  </dialog>
+
+  <script>

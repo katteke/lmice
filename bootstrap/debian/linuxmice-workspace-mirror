@@ -1,0 +1,485 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+PROGRAM="linuxmice-workspace-mirror"
+MANIFEST="${LINUXMICE_WORKSPACE_MIRROR_MANIFEST:-}"
+COMMAND=""
+YES=0
+POSITIONAL=()
+REQUESTED_MODE=""
+CONTROL_ROOT="${LINUXMICE_WORKSPACE_MIRROR_CONTROL_ROOT:-$HOME/.local/state/linuxmice/workspace-mirrors}"
+CONTROL_FILE=""
+
+SCHEMA_SEEN=0
+MIRROR_ID=""
+DESCRIPTION=""
+MODE=""
+SOURCE_LABEL=""
+DESTINATION=""
+SYNC_SCRIPT=""
+LOG_FILE=""
+SCHEDULER=""
+SCHEDULE=""
+DELETION_POLICY=""
+DESIRED_STATE=""
+
+LAST_RESULT="unknown"
+LAST_AT=""
+LAST_SUCCESS_AT=""
+
+usage() {
+  cat <<'EOF'
+Usage: linuxmice-workspace-mirror --manifest PATH COMMAND [OPTIONS]
+
+Commands:
+  plan       Validate and display the declared mirror; read-only.
+  status     Inspect scheduler and last-run state; read-only.
+  run        Execute the declared local sync adapter (requires --yes).
+  set-mode   Select pull, push, mirror, or paused operation.
+
+Options:
+  --manifest PATH  Workspace-mirror descriptor (or
+                   LINUXMICE_WORKSPACE_MIRROR_MANIFEST).
+  --yes             Approve execution of the declared sync adapter.
+  -h, --help       Show this help.
+
+`set-mode MODE` displays the proposed control-state change. Add `--yes` to
+apply it. A pull descriptor permits pull/paused, a push descriptor permits
+push/paused, and a mirror descriptor permits all four runtime modes.
+
+The adapter observes and runs an application-owned script. It does not create
+cron/systemd schedules, resolve file conflicts, commit Git changes, or infer
+backup retention.
+EOF
+}
+
+fail() {
+  printf '%s: %s\n' "$PROGRAM" "$*" >&2
+  exit 1
+}
+
+requires_approval() {
+  if (( ! YES )); then
+    printf '%s: run changes the declared destination; retry with --yes\n' "$PROGRAM" >&2
+    exit 3
+  fi
+}
+
+trim() {
+  local value="$1"
+  value="${value#"${value%%[![:space:]]*}"}"
+  value="${value%"${value##*[![:space:]]}"}"
+  printf '%s\n' "$value"
+}
+
+expand_home() {
+  case "$1" in
+    \~) printf '%s\n' "$HOME" ;;
+    \~/*) printf '%s/%s\n' "$HOME" "${1:2}" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+parse_cli() {
+  while (($#)); do
+    case "$1" in
+      --manifest)
+        (($# >= 2)) || fail "--manifest requires a path"
+        MANIFEST="$2"
+        shift
+        ;;
+      -y | --yes)
+        YES=1
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      --)
+        shift
+        POSITIONAL+=("$@")
+        break
+        ;;
+      --*)
+        fail "unknown option: $1"
+        ;;
+      plan|status|run|set-mode|help)
+        if [[ -n "$COMMAND" ]]; then
+          POSITIONAL+=("$1")
+        else
+          COMMAND="$1"
+        fi
+        ;;
+      *)
+        [[ -n "$COMMAND" ]] || fail "unknown command: $1"
+        POSITIONAL+=("$1")
+        ;;
+    esac
+    shift
+  done
+  COMMAND="${COMMAND:-plan}"
+  if [[ "$COMMAND" == "set-mode" ]]; then
+    [[ "${#POSITIONAL[@]}" -eq 1 ]] || fail "set-mode requires exactly one mode"
+    REQUESTED_MODE="${POSITIONAL[0]}"
+  else
+    [[ "${#POSITIONAL[@]}" -eq 0 ]] || fail "unexpected positional argument: ${POSITIONAL[*]}"
+  fi
+  [[ -n "$MANIFEST" ]] || fail "--manifest is required"
+}
+
+parse_manifest() {
+  local file="$1" line line_number=0 key value
+  [[ -f "$file" && ! -L "$file" ]] ||
+    fail "mirror descriptor is missing or a symlink: $file"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    ((line_number += 1))
+    line="$(trim "$line")"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    key="${line%%[[:space:]]*}"
+    value="${line#"$key"}"
+    value="$(trim "$value")"
+    [[ -n "$value" ]] || fail "$file:$line_number: missing value for $key"
+    case "$key" in
+      schema)
+        [[ "$value" == "1" && "$SCHEMA_SEEN" == 0 ]] ||
+          fail "$file:$line_number: schema 1 is required exactly once"
+        SCHEMA_SEEN=1
+        ;;
+      id)
+        [[ -z "$MIRROR_ID" ]] || fail "$file:$line_number: duplicate id"
+        MIRROR_ID="$value"
+        ;;
+      description)
+        [[ -z "$DESCRIPTION" ]] || fail "$file:$line_number: duplicate description"
+        DESCRIPTION="$value"
+        ;;
+      mode)
+        [[ -z "$MODE" ]] || fail "$file:$line_number: duplicate mode"
+        MODE="$value"
+        ;;
+      source-label)
+        [[ -z "$SOURCE_LABEL" ]] || fail "$file:$line_number: duplicate source-label"
+        SOURCE_LABEL="$value"
+        ;;
+      destination)
+        [[ -z "$DESTINATION" ]] || fail "$file:$line_number: duplicate destination"
+        DESTINATION="$(expand_home "$value")"
+        ;;
+      sync-script)
+        [[ -z "$SYNC_SCRIPT" ]] || fail "$file:$line_number: duplicate sync-script"
+        SYNC_SCRIPT="$(expand_home "$value")"
+        ;;
+      log-file)
+        [[ -z "$LOG_FILE" ]] || fail "$file:$line_number: duplicate log-file"
+        LOG_FILE="$(expand_home "$value")"
+        ;;
+      scheduler)
+        [[ -z "$SCHEDULER" ]] || fail "$file:$line_number: duplicate scheduler"
+        SCHEDULER="$value"
+        ;;
+      schedule)
+        [[ -z "$SCHEDULE" ]] || fail "$file:$line_number: duplicate schedule"
+        SCHEDULE="$value"
+        ;;
+      deletion-policy)
+        [[ -z "$DELETION_POLICY" ]] ||
+          fail "$file:$line_number: duplicate deletion-policy"
+        DELETION_POLICY="$value"
+        ;;
+      desired-state)
+        [[ -z "$DESIRED_STATE" ]] || fail "$file:$line_number: duplicate desired-state"
+        DESIRED_STATE="$value"
+        ;;
+      *)
+        fail "$file:$line_number: unknown descriptor field $key"
+        ;;
+    esac
+  done <"$file"
+}
+
+validate_path_below_home() {
+  local label="$1" path="$2" home_root resolved
+  [[ "$path" == /* && "$path" != *[[:space:]]* && "$path" != *$'\r'* && "$path" != *$'\n'* ]] ||
+    fail "$label must be an absolute path without whitespace/control characters: $path"
+  home_root="$(realpath -m -- "$HOME")"
+  resolved="$(realpath -m -- "$path")"
+  [[ "$resolved" == "$home_root/"* && "$resolved" != "$home_root" ]] ||
+    fail "$label must remain below HOME: $path"
+}
+
+validate_script() {
+  local mode
+  validate_path_below_home "sync-script" "$SYNC_SCRIPT"
+  [[ -f "$SYNC_SCRIPT" && ! -L "$SYNC_SCRIPT" && -x "$SYNC_SCRIPT" ]] ||
+    fail "sync-script is missing, linked, or not executable: $SYNC_SCRIPT"
+  mode="$(stat -c '%a' "$SYNC_SCRIPT")"
+  [[ "$mode" =~ ^[0-7]+$ ]] || fail "cannot inspect sync-script mode: $SYNC_SCRIPT"
+  if (( 0$mode & 0022 )); then
+    fail "sync-script is group/world-writable: $SYNC_SCRIPT"
+  fi
+}
+
+validate_configuration() {
+  local mode
+  [[ "$SCHEMA_SEEN" == 1 ]] || fail "descriptor schema 1 is required"
+  [[ "$MIRROR_ID" =~ ^[a-z0-9][a-z0-9-]*$ ]] || fail "invalid mirror id: $MIRROR_ID"
+  [[ -n "$DESCRIPTION" && "$DESCRIPTION" != *[$'\r\n%']* ]] ||
+    fail "description is missing or contains forbidden characters"
+  [[ -n "$MODE" && "$MODE" =~ ^(pull|push|mirror)$ ]] ||
+    fail "mode must be pull, push, or mirror"
+  [[ -n "$SOURCE_LABEL" && "$SOURCE_LABEL" != *[$'\r\n']* ]] ||
+    fail "source-label is missing or contains a newline"
+  [[ -n "$DESTINATION" && -n "$SYNC_SCRIPT" && -n "$LOG_FILE" ]] ||
+    fail "descriptor requires destination, sync-script, and log-file"
+  validate_path_below_home "destination" "$DESTINATION"
+  if [[ -e "$DESTINATION" && -L "$DESTINATION" ]]; then
+    fail "destination is a symlink: $DESTINATION"
+  fi
+  validate_script
+  validate_path_below_home "log-file" "$LOG_FILE"
+  if [[ -e "$LOG_FILE" && -L "$LOG_FILE" ]]; then
+    fail "log-file is a symlink: $LOG_FILE"
+  fi
+  [[ "$SCHEDULER" == "cron" || "$SCHEDULER" == "systemd-user" || "$SCHEDULER" == "task-scheduler" || "$SCHEDULER" == "manual" ]] ||
+    fail "scheduler must be cron, systemd-user, task-scheduler, or manual"
+  [[ "$SCHEDULE" =~ ^[A-Za-z0-9._-]+$ ]] || fail "schedule must be a simple label"
+  [[ "$DELETION_POLICY" == "backup" || "$DELETION_POLICY" == "none" || "$DELETION_POLICY" == "forbid" ]] ||
+    fail "deletion-policy must be backup, none, or forbid"
+  [[ "$DESIRED_STATE" == "enabled" || "$DESIRED_STATE" == "disabled" || "$DESIRED_STATE" == "manual" ]] ||
+    fail "desired-state must be enabled, disabled, or manual"
+
+  validate_path_below_home "workspace-mirror control root" "$CONTROL_ROOT"
+  [[ ! -L "$CONTROL_ROOT" ]] ||
+    fail "workspace-mirror control root is a symlink: $CONTROL_ROOT"
+  CONTROL_FILE="$CONTROL_ROOT/$MIRROR_ID/mode"
+}
+
+load_configuration() {
+  parse_manifest "$MANIFEST"
+  validate_configuration
+}
+
+mode_allowed() {
+  local candidate="$1"
+  case "$MODE" in
+    pull) [[ "$candidate" == "pull" || "$candidate" == "paused" ]] ;;
+    push) [[ "$candidate" == "push" || "$candidate" == "paused" ]] ;;
+    mirror) [[ "$candidate" =~ ^(pull|push|mirror|paused)$ ]] ;;
+  esac
+}
+
+active_mode() {
+  local selected="$MODE"
+  if [[ -e "$CONTROL_FILE" ]]; then
+    [[ -f "$CONTROL_FILE" && ! -L "$CONTROL_FILE" ]] ||
+      fail "mode control is linked or not a regular file: $CONTROL_FILE"
+    IFS= read -r selected <"$CONTROL_FILE" || true
+    selected="$(trim "$selected")"
+    [[ "$selected" =~ ^(pull|push|mirror|paused)$ ]] ||
+      fail "mode control contains an invalid mode: $CONTROL_FILE"
+    mode_allowed "$selected" ||
+      fail "mode control $selected is not permitted by declared mode $MODE"
+  fi
+  printf '%s\n' "$selected"
+}
+
+print_direction() {
+  case "$1" in
+    pull) printf '%s -> local destination\n' "$SOURCE_LABEL" ;;
+    push) printf 'local destination -> %s\n' "$SOURCE_LABEL" ;;
+    mirror) printf 'local destination <-> %s\n' "$SOURCE_LABEL" ;;
+    paused) printf 'paused; no file transfer\n' ;;
+  esac
+}
+
+cron_configured() {
+  local entries
+  command -v crontab >/dev/null 2>&1 || return 1
+  entries="$(crontab -l 2>/dev/null)" || return 1
+  grep -F -- "$SYNC_SCRIPT" <<<"$entries" >/dev/null ||
+    grep -F -- "$MANIFEST" <<<"$entries" | grep -F -- "$PROGRAM" >/dev/null
+}
+
+systemd_timer_configured() {
+  command -v systemctl >/dev/null 2>&1 || return 1
+  systemctl --user is-enabled "$MIRROR_ID.timer" >/dev/null 2>&1
+}
+
+scheduler_state() {
+  case "$SCHEDULER" in
+    cron)
+      if cron_configured; then
+        printf 'configured\n'
+      else
+        printf 'not-configured\n'
+      fi
+      ;;
+    systemd-user)
+      if systemd_timer_configured; then
+        printf 'configured\n'
+      else
+        printf 'not-configured\n'
+      fi
+      ;;
+    task-scheduler) printf 'unsupported-on-this-host\n' ;;
+    manual) printf 'manual\n' ;;
+  esac
+}
+
+read_log_state() {
+  LAST_RESULT="no-log"
+  LAST_AT=""
+  LAST_SUCCESS_AT=""
+  [[ -f "$LOG_FILE" && ! -L "$LOG_FILE" ]] || return 0
+
+  local line timestamp
+  line="$(tail -n 200 -- "$LOG_FILE" | tail -n 1)"
+  if [[ "$line" == *' ok' ]]; then
+    LAST_RESULT="ok"
+  elif [[ "$line" == *'skip:'* ]]; then
+    LAST_RESULT="skipped"
+  elif [[ "$line" == *'error:'* ]]; then
+    LAST_RESULT="error"
+  else
+    LAST_RESULT="unknown"
+  fi
+  timestamp="$(awk 'NF >= 2 { print $1 " " $2; exit }' <<<"$line")"
+  LAST_AT="$timestamp"
+  LAST_SUCCESS_AT="$(awk '/ ok$| ok / { print $1 " " $2 }' "$LOG_FILE" | tail -n 1)"
+}
+
+print_scheduler() {
+  local state
+  state="$(scheduler_state)"
+  printf 'Scheduler: %s (%s; %s)\n' "$SCHEDULER" "$SCHEDULE" "$state"
+}
+
+plan() {
+  local selected
+  load_configuration
+  selected="$(active_mode)"
+  printf 'LinuxMice workspace-mirror plan\n'
+  printf 'Mirror: %s\n' "$MIRROR_ID"
+  printf 'Description: %s\n' "$DESCRIPTION"
+  printf 'Mode: %s\n' "$selected"
+  printf 'Declared mode: %s\n' "$MODE"
+  printf 'Direction: '
+  print_direction "$selected"
+  printf 'Source label: %s\n' "$SOURCE_LABEL"
+  printf 'Destination: %s\n' "$DESTINATION"
+  printf 'Sync adapter: %s\n' "$SYNC_SCRIPT"
+  printf 'Log: %s\n' "$LOG_FILE"
+  print_scheduler
+  printf 'Deletion policy: %s\n' "$DELETION_POLICY"
+  printf 'Desired state: %s\n' "$DESIRED_STATE"
+  printf 'Mutations: none\n'
+}
+
+status() {
+  local scheduler selected
+  load_configuration
+  selected="$(active_mode)"
+  read_log_state
+  scheduler="$(scheduler_state)"
+  printf 'LinuxMice workspace-mirror status\n'
+  printf 'Mirror: %s\n' "$MIRROR_ID"
+  printf 'Mode: %s\n' "$selected"
+  printf 'Declared mode: %s\n' "$MODE"
+  printf 'Direction: '
+  print_direction "$selected"
+  printf 'Source label: %s\n' "$SOURCE_LABEL"
+  printf 'Destination: %s (%s)\n' "$DESTINATION" \
+    "$(if [[ -d "$DESTINATION" && ! -L "$DESTINATION" ]]; then printf present; else printf absent; fi)"
+  print_scheduler
+  printf 'Last result: %s%s\n' "$LAST_RESULT" \
+    "${LAST_AT:+ at $LAST_AT}"
+  printf 'Last successful run: %s\n' "${LAST_SUCCESS_AT:-not recorded}"
+  printf 'Deletion policy: %s\n' "$DELETION_POLICY"
+  if [[ "$DESIRED_STATE" == "enabled" && "$scheduler" == "not-configured" ]]; then
+    printf 'Health: scheduler is not configured\n'
+    exit 4
+  fi
+  if [[ "$LAST_RESULT" == "error" ]]; then
+    printf 'Health: last run reported an error\n'
+    exit 4
+  fi
+  printf 'Health: declared mirror is trackable\n'
+}
+
+run_mirror() {
+  local selected
+  requires_approval
+  load_configuration
+  mkdir -p -- "$(dirname -- "$LOG_FILE")"
+  selected="$(active_mode)"
+  if [[ "$selected" == "paused" ]]; then
+    printf '%s skip: workspace mirror paused by operator\n' \
+      "$(date '+%Y-%m-%d %H:%M:%S')" >>"$LOG_FILE"
+    printf 'Workspace mirror %s is paused; no file transfer ran.\n' "$MIRROR_ID"
+    return 0
+  fi
+  export LINUXMICE_WORKSPACE_MIRROR_ID="$MIRROR_ID"
+  export LINUXMICE_WORKSPACE_MIRROR_MODE="$selected"
+  export LINUXMICE_WORKSPACE_MIRROR_DESTINATION="$DESTINATION"
+  export LINUXMICE_WORKSPACE_MIRROR_LOG_FILE="$LOG_FILE"
+  export LINUXMICE_WORKSPACE_MIRROR_DELETION_POLICY="$DELETION_POLICY"
+  "$SYNC_SCRIPT"
+  printf 'Ran workspace mirror %s.\n' "$MIRROR_ID"
+}
+
+set_mode() {
+  local current control_directory audit_file temporary timestamp
+  load_configuration
+  [[ "$REQUESTED_MODE" =~ ^(pull|push|mirror|paused)$ ]] ||
+    fail "mode must be pull, push, mirror, or paused"
+  mode_allowed "$REQUESTED_MODE" ||
+    fail "declared $MODE mirror does not permit runtime mode $REQUESTED_MODE"
+  current="$(active_mode)"
+
+  printf 'LinuxMice workspace-mirror mode plan\n'
+  printf 'Mirror: %s\n' "$MIRROR_ID"
+  printf 'Current mode: %s\n' "$current"
+  printf 'Requested mode: %s\n' "$REQUESTED_MODE"
+  printf 'Requested direction: '
+  print_direction "$REQUESTED_MODE"
+  printf 'Control state: %s\n' "$CONTROL_FILE"
+  if (( ! YES )); then
+    printf 'Mutations: write LinuxMice-owned mode control; retry with --yes to apply\n'
+    exit 3
+  fi
+
+  umask 077
+  control_directory="$(dirname -- "$CONTROL_FILE")"
+  mkdir -p -- "$control_directory"
+  [[ ! -L "$control_directory" ]] ||
+    fail "mode control directory is a symlink: $control_directory"
+  if [[ -e "$CONTROL_FILE" && -L "$CONTROL_FILE" ]]; then
+    fail "mode control is a symlink: $CONTROL_FILE"
+  fi
+  audit_file="$control_directory/audit.log"
+  [[ ! -L "$audit_file" ]] || fail "mode audit log is a symlink: $audit_file"
+  temporary="$(mktemp "$control_directory/.mode.XXXXXX")"
+  printf '%s\n' "$REQUESTED_MODE" >"$temporary"
+  chmod 600 "$temporary"
+  mv -- "$temporary" "$CONTROL_FILE"
+
+  timestamp="$(date '+%Y-%m-%d %H:%M:%S')"
+  printf '%s action=set-mode from=%s to=%s\n' \
+    "$timestamp" "$current" "$REQUESTED_MODE" >>"$audit_file"
+  chmod 600 "$audit_file"
+  printf 'Applied workspace mirror %s mode: %s.\n' "$MIRROR_ID" "$REQUESTED_MODE"
+}
+
+main() {
+  parse_cli "$@"
+  case "$COMMAND" in
+    plan) plan ;;
+    status) status ;;
+    run) run_mirror ;;
+    set-mode) set_mode ;;
+    help) usage ;;
+    *) fail "unknown command: $COMMAND" ;;
+  esac
+}
+
+main "$@"

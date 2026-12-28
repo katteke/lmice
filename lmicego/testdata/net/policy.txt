@@ -1,0 +1,1 @@
+hub hub1: box1 may open SSH to members; everything else between members is denied (2 lmice net rules)

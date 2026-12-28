@@ -1,0 +1,17 @@
+clamav malware.go
+clamav malware_other.go
+clamav mcp.go
+clamav modules.go
+ntfy attentionfleet.go
+ntfy watch.go
+rustdesk attentionsources.go
+rustdesk desktop.go
+rustdesk drill.go
+rustdesk events.go
+rustdesk jobs.go
+rustdesk open.go
+rustdesk restarts.go
+rustdesk server.go
+rustdesk servicesfleet.go
+rustdesk tweaksfile.go
+rustdesk windowstweaks.go

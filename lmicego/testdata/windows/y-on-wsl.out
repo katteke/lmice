@@ -1,0 +1,1 @@
+box-wsl: Windows' SSH server is on (from the fleet's networks only, keys only) with 2 fleet key(s); its Windows user is alice. Add it as plain Windows: lmice fleet add NAME=alice@ITS-WINDOWS-TAILNET-ADDRESS

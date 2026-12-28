@@ -1,0 +1,55 @@
+schema_version = "linuxmice.component.v1"
+id = "twin.gatus"
+display_name = "Gatus"
+version = "5.38.0+main.5890e28d"
+summary = "Always-on checks, alerts and a status page (Gatus, Apache-2.0) on a Linux host with Docker: loopback only behind the host's HTTPS front, its page behind an OpenID Connect sign-in, its checks a folder of the owner's YAML files."
+component_type = "application"
+standalone = true
+platforms = ["linux"]
+documentation = "https://github.com/TwiN/gatus"
+
+# Everything lmice needs is data and one script in adapters/gatus/ (ADR
+# 0114: no product in lmice's code): compose.yaml holds the settings every
+# host shares, gatusctl writes a host's own values, copies the owner's checks
+# in, starts it and answers health. What it checks is the owner's, in the
+# owner's repository.
+[installation]
+package = "gatus"
+
+[capabilities]
+provides = ["status.checks"]
+requires = []
+optional = ["identity.access"]
+
+[interfaces]
+mode = "loopback-http"
+commands = []
+endpoints = ["http://127.0.0.1:8451/health"]
+
+[authentication]
+required = ["oidc"]
+optional = []
+provides = []
+
+[data]
+ownership = "Gatus keeps each check's recent results and events in its data folder (data.db, SQLite); a lost folder starts a new history, nothing else is lost."
+backup_responsibility = "none: the checks are the owner's files in the owner's repository, the secrets are made again (the sign-in client's secret rotated, a push token issued)"
+
+[health]
+kind = "http"
+read_only = true
+timeout_ms = 3000
+
+[health.http]
+url = "http://127.0.0.1:8451/health"
+expected_status = 200
+
+[bridge]
+command = "gatusctl"
+off = "the always-on checks and the status page"
+install = "adapters/gatus/gatusctl install DIR --url https://NAME[:PORT] --checks FOLDER --issuer URL --client-id ID -y, run on the host from lmice's checkout (adapters/gatus/README.md)"
+update = "a reviewed change to the image pin in adapters/gatus/compose.yaml (14 days old), then adapters/gatus/gatusctl install -y on each host that runs it"
+setup = "adapters/gatus/gatusctl install DIR --url https://NAME[:PORT] --checks FOLDER --issuer URL --client-id ID -n, then -y; the sign-in client registered with the callback URL/authorization-code/callback and its secret written into DIR/.env as GATUS_OIDC_CLIENT_SECRET; the HTTPS front it prints"
+repair = "gatusctl status; docker logs gatus; gatusctl install -y"
+purpose = "notice on its own when a site or one of its features stops answering, alert by how much it matters, and show the history as a status page"
+agent = "`gatusctl status --format json` on the host; a change to what is checked is the owner's checks folder, then `adapters/gatus/gatusctl install -y` there"

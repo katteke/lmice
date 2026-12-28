@@ -1,0 +1,14 @@
+[Unit]
+Description=Private assistant connection to selected lmice tools
+
+[Socket]
+ListenStream=/run/lmice-assistant.sock
+SocketUser=root
+SocketGroup=lmassist
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

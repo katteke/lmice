@@ -1,0 +1,65 @@
+schema_version = "linuxmice.component.v1"
+id = "openclaw-foundation.openclaw"
+display_name = "OpenClaw"
+version = "2026.9.36"
+summary = "A personal assistant: OpenClaw's gateway on the fleet's controller under an account of its own, tailnet only, a model provider's sign-in; prepared, not installed."
+component_type = "application"
+standalone = true
+platforms = ["linux"]
+documentation = "https://docs.openclaw.ai/"
+
+# Prepared, not installed. Everything lmice needs is data and
+# scripts in adapters/openclaw/ (ADR 0114: no product in lmice's code):
+# `adapters/openclaw/install.sh plan` says what it would do, `stage` builds
+# the pinned release as the person's account, and every root step is
+# printed for the person to run. The release is the npm package's
+# extended-stable line at the newest version at least 14 days old
+# (2026.9.36, published 2026-10-29; 2026.9.37 of 2026-11-10 from
+# 2026-11-24), checked against npm's sha512 before anything runs.
+[installation]
+package = "openclaw"
+service = "lmice-openclaw.service"
+
+[capabilities]
+provides = ["assistant.personal"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "command"
+commands = ["/usr/local/bin/openclaw-status"]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "OpenClaw owns its state and memory under /var/lib/lmassist (its account, 0700); lmice never reads the memory, only the unit's state."
+backup_responsibility = "A nightly `openclaw backup create --verify` as its account, taken by Plugroot's encrypted export (adapters/openclaw/export-snippet.sh)."
+
+# The status line lmice shows (Integrations, Attention): the unit's state,
+# the version, its memory in use and the age of the newest backup, read
+# without the assistant's token or memory.
+[health]
+kind = "command"
+read_only = true
+timeout_ms = 3000
+
+[health.command]
+executable = "/usr/local/bin/openclaw-status"
+args = ["status"]
+
+# Shown on the Integrations page of every device; installed only on
+# the controller. Its status program reads only what the system tells anyone:
+# systemd's view of the unit and the backup folder's newest file.
+[bridge]
+command = "openclaw-status"
+off = "the personal assistant"
+install = "adapters/openclaw/install.sh plan (on the controller; the root steps it prints are the person's)"
+update = "a reviewed change to the pin in adapters/openclaw/install.sh (14 days old), then its stage and root-install"
+setup = "adapters/openclaw/install.sh plan, then stage, then the root steps it prints, then the sign-in and the phone app's pairing (adapters/openclaw/README.md)"
+broken_when = "stale"
+repair = "systemctl status lmice-openclaw.service; journalctl -u lmice-openclaw.service -n 50"
+purpose = "a personal assistant (OpenClaw): its phone and desktop apps talk to the gateway over the tailnet; it drafts, its person sends"

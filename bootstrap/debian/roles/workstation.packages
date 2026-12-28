@@ -1,0 +1,24 @@
+# Mint 22 (noble) / Debian 13 (trixie) + Cinnamon workstation baseline
+task-cinnamon-desktop
+cinnamon-desktop-environment
+lightdm
+network-manager
+network-manager-gnome
+pipewire-audio
+wireplumber
+blueman
+fonts-noto
+fonts-noto-color-emoji
+flatpak
+ffmpeg
+vlc
+file-roller
+nemo
+libreoffice
+timeshift
+jq
+xdg-utils
+openssh-client
+openssh-server
+unattended-upgrades
+ufw

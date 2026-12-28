@@ -1,0 +1,26 @@
+[2026-10-01T09:00:00+0000] [PACMAN] Running 'pacman -r /mnt -Sy --cachedir=/mnt/var/cache/pacman/pkg --noconfirm base linux linux-firmware'
+[2026-10-01T09:00:05+0000] [ALPM] transaction started
+[2026-10-01T09:00:06+0000] [ALPM] installed base (3-2)
+[2026-10-01T09:00:07+0000] [ALPM] installed linux (7.2.10.arch1-1)
+[2026-10-01T09:00:08+0000] [ALPM] transaction completed
+[2026-11-02T10:15:00+0100] [PACMAN] Running 'pacman -S --needed --noconfirm nginx extra/jq'
+[2026-11-02T10:15:01+0100] [ALPM] transaction started
+[2026-11-02T10:15:02+0100] [ALPM] installed nginx (1.28.0-1)
+[2026-11-02T10:15:02+0100] [ALPM-SCRIPTLET] a scriptlet's line
+[2026-11-02T10:15:03+0100] [ALPM] installed jq (1.8.1-1)
+[2026-11-02T10:15:04+0100] [ALPM] transaction completed
+[2026-11-03T08:00:00+0100] [PACMAN] Running 'pacman -Syu'
+[2026-11-03T08:00:10+0100] [ALPM] transaction started
+[2026-11-03T08:00:11+0100] [ALPM] upgraded linux (7.2.10.arch1-1 -> 7.2.14.arch1-1)
+[2026-11-03T08:00:12+0100] [ALPM] upgraded openssh (10.1p1-1 -> 10.2p1-1)
+[2026-11-03T08:00:13+0100] [ALPM] removed oldthing (1.0-1)
+[2026-11-03T08:00:14+0100] [ALPM] transaction completed
+[2026-11-04T12:00:00+0100] [PACMAN] Running 'pacman -U /tmp/build/tool-1.0-1-x86_64.pkg.tar.zst'
+[2026-11-04T12:00:01+0100] [ALPM] transaction started
+[2026-11-04T12:00:02+0100] [ALPM] installed tool (1.0-1)
+[2026-11-04T12:00:03+0100] [ALPM] transaction completed
+[2026-11-05T12:00:00+0100] [PACMAN] Running 'pacman -Rns tool'
+[2026-11-05 12:01] [PACMAN] Running 'pacman -S htop'
+[2026-11-05 12:01] [ALPM] transaction started
+[2026-11-05 12:01] [ALPM] installed htop (3.4.1-1)
+[2026-11-05 12:01] [ALPM] transaction completed

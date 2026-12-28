@@ -1,0 +1,22 @@
+dev1: 13 added, 0 failed, 14 already there (its own setup)
+  setup file dev1:~/.config/linuxmice/setup.toml (debian); dev1 is debian
+  packages  5 of 14 in place
+    added: wireguard-tools, libfoo-dev, golang-go, htop, newtool
+    unavailable: nosuchpkg, twinpkg, code - not in the package sources here; add a [rename.debian] entry, skip it, or add its source
+    skipped: 1 listed under skip
+  languages 1 of 2 in place
+    added: node
+  runtimes  1 of 3 in place
+    added: node@24.2.0, uv@0.5.1
+  shell     1 of 2 in place
+    added: shims
+  flatpaks  1 of 2 in place
+    added: org.example.Other
+  repos     1 of 2 in place
+    added: other
+  tools     1 of 1 in place
+  programs  1 of 3 in place
+    added: tool1 - from its vendor's release https://example.org/dl/tool1-0.3.tar.gz, checked against its published sha256 and its vendor's signature
+    unavailable: tool2 - no checkable source (its vendor: https://example.org/tool2): put its vendor's release file in url and the sha256 its vendor published in sha256, or install it by hand; never installed unchecked
+  files     1 of 2 in place
+    unavailable: ~/.config/mise/config.toml - missing here and no other device to copy from (use --like DEVICE)

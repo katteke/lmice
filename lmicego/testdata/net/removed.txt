@@ -1,0 +1,1 @@
+box2 removed from lmice's network; its lines are kept, commented out, in the hub's file

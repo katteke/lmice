@@ -1,0 +1,25 @@
+set -eu
+c=/etc/wireguard/lmice0.conf
+sudo -n wg show lmice0 public-key >/dev/null 2>&1 || { echo "error=lmice0 is not running on the hub; nothing was changed"; exit 4; }
+mask() {
+  sudo -n cat "$1" | while IFS= read -r line || [ -n "$line" ]; do
+    case "$(printf '%s' "$line" | tr 'A-Z' 'a-z' | tr -d ' \t')" in
+      privatekey=*|presharedkey=*) printf '%s= (hidden %s)\n' "${line%%=*}" "$(printf '%s\n' "${line#*=}" | tr -d ' \t' | sha256sum | cut -c1-16)" ;;
+      *) printf '%s\n' "$line" ;;
+    esac
+  done
+}
+[ "$(mask "$c" | sha256sum | cut -c1-64)" = '7607b8e9efb405343b7766ddb9ef53a0c0830b012b48a86dda57d1d17382ae49' ] || { echo "error=the hub's file changed while lmice read it; nothing was changed, run it again"; exit 5; }
+p=''
+f=
+t=$(sudo -n mktemp "/etc/wireguard/.lmice0.XXXXXX")
+trap 'sudo -n rm -f "$t" ${f:+"$f"}' EXIT
+sudo -n cat "$c" | P="$p" awk -v C=',12,13,14,15,16,' -v D=',,' -v A=',,' -v R='# removed 2026-12-11: ' '{ k = "," NR ","
+  if (index(D, k)) next
+  if (index(C, k)) { l = tolower($0); gsub(/[ \t]/, "", l); if (l ~ /^(privatekey|presharedkey)=/) sub(/=.*/, "= (dropped)"); print R $0 } else print
+  if (index(A, k)) print "PresharedKey = " ENVIRON["P"] }' | sudo -n tee "$t" >/dev/null
+[ "$(sudo -n cat "$t" | wc -l)" -eq 21 ] || { echo "error=the hub's new file came out wrong, so the file was left as it was"; exit 5; }
+sudo -n cp -p "$c" "$c.bak-$(date +%Y%m%d-%H%M%S)"
+sudo -n cp "$t" "$c"
+sudo -n wg set lmice0 peer 'BOX2keyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' remove
+echo edited=1

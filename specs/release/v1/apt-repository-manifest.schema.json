@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lmice:spec:release:v1:apt-repository-manifest",
+  "title": "LinuxMice APT repository manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "suite", "component", "architecture", "source_date_epoch", "signature", "packages"],
+  "properties": {
+    "schema_version": { "const": "linuxmice.apt-repository-manifest.v1" },
+    "suite": { "type": "string", "minLength": 1 },
+    "component": { "type": "string", "minLength": 1 },
+    "architecture": { "type": "string", "minLength": 1 },
+    "source_date_epoch": { "type": "integer", "minimum": 0 },
+    "signature": { "enum": ["unsigned", "signed"] },
+    "packages": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["file", "name", "version", "architecture", "digest"],
+        "properties": {
+          "file": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1 },
+          "architecture": { "type": "string", "minLength": 1 },
+          "digest": { "$ref": "#/$defs/digest" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

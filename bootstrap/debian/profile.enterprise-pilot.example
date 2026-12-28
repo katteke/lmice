@@ -1,0 +1,34 @@
+# LinuxMice managed-workplace pilot profile.
+# Synthetic example only: copy to ignored private state and edit after the
+# customer's compatibility review. Never add credentials, tokens, or customer
+# data to a tracked profile.
+schema 1
+
+# This is the low-risk workstation baseline for the first pilot. Add laptop
+# only when the endpoint really has a battery.
+role workstation
+
+# Keep source checkouts explicit; an organization profile may change this root
+# without changing the product contract.
+repo-root ~/workspaces
+
+# These are ordinary desktop affordances, not evidence that a provider is
+# configured or that LinuxMice supplies an office suite.
+pin nemo.desktop
+pin org.gnome.Terminal.desktop
+pin libreoffice-writer.desktop
+pin vlc.desktop
+
+# Make the managed workstation visually predictable while leaving optional
+# application and service selection outside the generic base.
+panel-height 64
+group-windows false
+window-title-display application
+panel-icon-size 32
+
+# Keep command discovery deterministic without importing vendor shell setup.
+shell-path ~/.local/bin
+
+# Add only reviewed, non-secret continuity paths after the backup procedure is
+# tested. For example:
+# data ~/Documents/organization-data

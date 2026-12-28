@@ -1,0 +1,125 @@
+{
+  "schema_version": "linuxmice.schedules.v1",
+  "device": "box1",
+  "status": "ok",
+  "detail": "13 schedule(s), 13 on",
+  "schedules": [
+    {
+      "name": "attention",
+      "about": "check what needs you every 30 minutes and notify",
+      "on": true,
+      "next": "",
+      "last": "Fri 2026-12-11 14:26:10 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "backups",
+      "about": "pull backups from other machines daily",
+      "on": true,
+      "next": "Sat 2026-12-12 10:38:00 UTC",
+      "last": "Fri 2026-12-11 10:38:58 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "checkouts",
+      "about": "pull the fleet file's checkouts on this device every hour, fast-forward only",
+      "on": true,
+      "next": "Fri 2026-12-11 15:05:31 UTC",
+      "last": "Fri 2026-12-11 14:05:58 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "clean",
+      "about": "check the disk every 5 minutes; when it is critical, clear rebuildable build output",
+      "on": true,
+      "next": "",
+      "last": "Fri 2026-12-11 14:33:11 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "conversations",
+      "about": "keep Claude and Codex conversation history on both devices, nightly",
+      "on": true,
+      "next": "Sat 2026-12-12 03:17:22 UTC",
+      "last": "Fri 2026-12-11 03:12:36 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "fleet",
+      "about": "capture and commit the fleet nightly",
+      "on": true,
+      "next": "Sat 2026-12-12 03:49:41 UTC",
+      "last": "Fri 2026-12-11 03:42:22 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "github",
+      "about": "copy your GitHub repositories nightly",
+      "on": true,
+      "next": "Sat 2026-12-12 02:46:10 UTC",
+      "last": "Fri 2026-12-11 02:32:28 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "heat",
+      "about": "note the CPU's temperature and what used the CPU, every minute",
+      "on": true,
+      "next": "",
+      "last": "Fri 2026-12-11 14:32:59 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "https",
+      "about": "renew HTTPS certificates daily",
+      "on": true,
+      "next": "Sat 2026-12-12 05:24:02 UTC",
+      "last": "Fri 2026-12-11 05:11:39 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "malware",
+      "about": "scan the folders where files arrive for known malware, daily",
+      "on": true,
+      "next": "Sat 2026-12-12 01:43:07 UTC",
+      "last": "Fri 2026-12-11 01:32:09 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "pages",
+      "about": "copy the pages the fleet file declares to this machine, daily",
+      "on": true,
+      "next": "Sat 2026-12-12 06:34:15 UTC",
+      "last": "Fri 2026-12-11 06:34:58 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "tests",
+      "about": "run the repositories' tests nightly",
+      "on": true,
+      "next": "Sat 2026-12-12 04:35:00 UTC",
+      "last": "Fri 2026-12-11 04:38:11 UTC",
+      "last_result": "success",
+      "switchable": true
+    },
+    {
+      "name": "tools",
+      "about": "install newer releases of lmice and every tool installed from one, daily and after a restart",
+      "on": true,
+      "next": "Sat 2026-12-12 05:41:25 UTC",
+      "last": "Fri 2026-12-11 05:49:40 UTC",
+      "last_result": "success",
+      "switchable": true
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+# Vaultwarden (an unofficial Bitwarden-compatible server, AGPL-3.0) for
+# Bitwarden's own apps, set up the same way on every host by vaultwardenctl
+# (README.md beside this file). Every host value comes from the .env file
+# that `vaultwardenctl install` writes beside this copy: the address people
+# type in their apps (VAULTWARDEN_DOMAIN, https), the loopback port, the data
+# folder, the container's name and the account it runs as. It listens only
+# on 127.0.0.1; an HTTPS front (Tailscale Serve, Caddy) offers it. Sign-ups
+# are off from the first start: an account exists only through
+# `vaultwardenctl invite ADDRESS`. No ADMIN_TOKEN, so the admin page is off.
+# The image is pinned by digest and moves only by a reviewed change to this
+# file (the 14-day rule). Why each setting: README.md beside this file.
+name: ${VAULTWARDEN_NAME:-vaultwarden}
+services:
+  vaultwarden:
+    image: vaultwarden/server:1.37.5@sha256:4fe17f415f90087377d37c755e0ea3cf189dcc6794e49cdd2a9adbb4937d9e1f
+    container_name: ${VAULTWARDEN_NAME:-vaultwarden}
+    user: "${PUID:?set PUID in .env}:${PGID:?set PGID in .env}"
+    restart: unless-stopped
+    environment:
+      DOMAIN: "${VAULTWARDEN_DOMAIN:?set VAULTWARDEN_DOMAIN in .env}"
+      ROCKET_PORT: "8080"
+      SIGNUPS_ALLOWED: "false"
+      INVITATIONS_ALLOWED: "false"
+      # Organizations (shared vaults) stay off unless the host's .env says
+      # otherwise, after reading the licence notes in README.md.
+      ORG_CREATION_USERS: "${VAULTWARDEN_ORG_CREATION_USERS:-none}"
+      EMERGENCY_ACCESS_ALLOWED: "false"
+      SENDS_ALLOWED: "false"
+      PASSWORD_HINTS_ALLOWED: "false"
+      SHOW_PASSWORD_HINT: "false"
+      DISABLE_ICON_DOWNLOAD: "true"
+      ICON_CACHE_TTL: "0"
+      ENABLE_WEBSOCKET: "true"
+      PUSH_ENABLED: "false"
+      # An HTTPS front on the host passes the client's address in
+      # X-Forwarded-For; the request reaches the container from Docker's
+      # gateway (172.16.0.0/12), the only proxy trusted for that header, so
+      # the login rate limit and the logs see the device, not the gateway.
+      IP_HEADER: "X-Forwarded-For"
+      IP_HEADER_TRUSTED_PROXIES: "172.16.0.0/12"
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - ${VAULTWARDEN_DATA:?set VAULTWARDEN_DATA in .env}:/data
+    ports:
+      - "127.0.0.1:${VAULTWARDEN_PORT:-8449}:8080/tcp"
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 256m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

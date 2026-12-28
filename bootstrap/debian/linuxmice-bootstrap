@@ -1,0 +1,1994 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+COMMAND="${1:-}"
+PROFILE="${2:-}"
+APPLY=0
+PHASE="all"
+OS_ID=""
+OS_CODENAME=""
+OS_LABEL="unknown"
+DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+MANAGED_FILE_MARKER="# Managed by LinuxMice; edit the workstation profile instead."
+MANAGED_PATH_MARKER="# Managed by LinuxMice: generated path ownership v1."
+PANEL_OWNERSHIP_MARKER="# Managed by LinuxMice: grouped-window-list field ownership v1."
+
+usage() {
+  cat <<'EOF'
+Usage:
+  linuxmice-bootstrap plan <profile>
+  linuxmice-bootstrap doctor <profile>
+  linuxmice-bootstrap apply <profile> --yes [--phase system|tools|desktop|repos|components]
+  linuxmice-bootstrap inventory
+  linuxmice-bootstrap data-check <profile>
+  linuxmice-bootstrap data-sync <profile> <destination> --yes
+  linuxmice-bootstrap data-restore <profile> <local-backup-directory> [--yes]
+
+Profiles are line-oriented and declarative. See profile.example.
+Apply is additive: it never purges packages, deletes repositories, overwrites
+dirty worktrees, restores secrets, or enables application services.
+Supported systems: Linux Mint 22.x (noble base) and Debian 13 (trixie).
+EOF
+}
+
+# detect_os - load OS identity from /etc/os-release (overridable for tests).
+detect_os() {
+  local os_release="${LINUXMICE_OS_RELEASE_FILE:-/etc/os-release}"
+  # shellcheck source=/dev/null
+  . "$os_release"
+  OS_LABEL="${PRETTY_NAME:-unknown}"
+  case "${ID:-}" in
+    linuxmint)
+      OS_ID="mint"
+      OS_CODENAME="${UBUNTU_CODENAME:-}"
+      ;;
+    debian)
+      OS_ID="debian"
+      OS_CODENAME="${VERSION_CODENAME:-}"
+      ;;
+    *)
+      OS_ID="${ID:-}"
+      OS_CODENAME="${VERSION_CODENAME:-}"
+      ;;
+  esac
+}
+
+# os_supported - 0 when this machine is a supported bootstrap target.
+os_supported() {
+  [[ "$OS_ID" == "mint" && "$OS_CODENAME" == "noble" ]] ||
+    [[ "$OS_ID" == "debian" && "$OS_CODENAME" == "trixie" ]]
+}
+
+fail() {
+  printf 'linuxmice-bootstrap: %s\n' "$*" >&2
+  exit 1
+}
+
+log() {
+  printf '==> %s\n' "$*"
+}
+
+shell_join() {
+  printf '%q ' "$@"
+  printf '\n'
+}
+
+run() {
+  if (( APPLY )); then
+    "$@"
+  else
+    printf 'PLAN '
+    shell_join "$@"
+  fi
+}
+
+write_managed_file() {
+  local path="$1" marker="$2" mode="$3" parent temporary
+  parent="$(dirname -- "$path")"
+  mkdir -p -- "$parent"
+  [[ ! -L "$path" ]] || fail "refusing to replace symlink: $path"
+  temporary="$(mktemp "$parent/.linuxmice-write.XXXXXX")"
+  cat >"$temporary"
+  chmod "$mode" "$temporary"
+  if [[ -e "$path" ]]; then
+    [[ -f "$path" ]] || {
+      rm -f -- "$temporary"
+      fail "refusing to replace non-file path: $path"
+    }
+    if ! grep -Fqx -- "$marker" "$path" && ! cmp -s -- "$temporary" "$path"; then
+      rm -f -- "$temporary"
+      fail "refusing to replace unmanaged file: $path"
+    fi
+  fi
+  mv -f -- "$temporary" "$path"
+}
+
+managed_path_marker() {
+  printf '%s.linuxmice\n' "$1"
+}
+
+managed_path_is_owned() {
+  local path="$1" marker
+  marker="$(managed_path_marker "$path")"
+  [[ -f "$marker" && ! -L "$marker" ]] || return 1
+  grep -Fqx -- "$MANAGED_PATH_MARKER" "$marker" &&
+    grep -Fqx -- "path=$path" "$marker"
+}
+
+mark_managed_path() {
+  local path="$1" marker
+  marker="$(managed_path_marker "$path")"
+  if [[ -e "$marker" || -L "$marker" ]]; then
+    managed_path_is_owned "$path" || fail "refusing to replace unmanaged ownership marker: $marker"
+    return
+  fi
+  {
+    printf '%s\n' "$MANAGED_PATH_MARKER"
+    printf 'path=%s\n' "$path"
+  } | write_managed_file "$marker" "$MANAGED_PATH_MARKER" 0644
+}
+
+install_managed_copy() {
+  local source="$1" path="$2" mode="$3"
+  if (( ! APPLY )); then
+    run install -m "$mode" "$source" "$path"
+    return
+  fi
+  [[ -f "$source" && ! -L "$source" ]] || fail "managed source file missing: $source"
+  mkdir -p -- "$(dirname -- "$path")"
+  if [[ -e "$path" || -L "$path" ]]; then
+    [[ ! -L "$path" && -f "$path" ]] ||
+      fail "refusing to replace non-file path: $path"
+    if ! managed_path_is_owned "$path"; then
+      cmp -s -- "$source" "$path" ||
+        fail "refusing to replace unmanaged file: $path"
+      mark_managed_path "$path"
+      return
+    fi
+  fi
+  install -m "$mode" "$source" "$path"
+  mark_managed_path "$path"
+}
+
+ensure_managed_directory() {
+  local path="$1" marker contents
+  marker="$(managed_path_marker "$path")"
+  [[ ! -L "$path" ]] || fail "refusing to use symlink as managed directory: $path"
+  if [[ -e "$path" && ! -d "$path" ]]; then
+    fail "refusing to use non-directory managed path: $path"
+  fi
+  mkdir -p -- "$path"
+  if [[ -e "$marker" || -L "$marker" ]]; then
+    managed_path_is_owned "$path" ||
+      fail "refusing to use unmanaged directory marker: $marker"
+    return
+  fi
+  contents="$(find "$path" -mindepth 1 -maxdepth 1 -print -quit 2>/dev/null || true)"
+  [[ -z "$contents" ]] ||
+    fail "refusing to reconcile unmanaged directory: $path"
+  mark_managed_path "$path"
+}
+
+ensure_managed_symlink() {
+  local link="$1" target current expected
+  if [[ -L "$link" ]]; then
+    current="$(readlink -f -- "$link" 2>/dev/null || true)"
+    expected="$(readlink -f -- "$target" 2>/dev/null || true)"
+    [[ -n "$current" && "$current" == "$expected" ]] ||
+      fail "refusing to replace unmanaged symlink: $link"
+    return
+  fi
+  [[ ! -e "$link" ]] || fail "refusing to replace non-symlink path: $link"
+  mkdir -p -- "$(dirname -- "$link")"
+  ln -s -- "$target" "$link"
+}
+
+expand_home() {
+  local value="$1"
+  case "$value" in
+    \~) printf '%s\n' "$HOME" ;;
+    \~/*) printf '%s/%s\n' "$HOME" "${value:2}" ;;
+    *) printf '%s\n' "$value" ;;
+  esac
+}
+
+declare -a ROLES=()
+declare -a REPOSITORIES=()
+declare -a REPO_SOURCES=()
+declare -a EXTERNALS=()
+declare -a COMPONENTS=()
+declare -a DATA_PATHS=()
+declare -a PINS=()
+declare -a AUTOSTARTS=()
+declare -a DISABLED_AUTOSTARTS=()
+declare -a SHELL_PATHS=()
+declare -a MISE_COMMANDS=(
+  node npm npx
+  python python3 pip pip3
+  go gofmt
+  bun bunx
+  cargo cargo-clippy cargo-fmt rustc rustdoc rustfmt clippy-driver rustup
+  flutter dart uv
+)
+PANEL_HEIGHT=""
+GROUP_WINDOWS=""
+WINDOW_TITLE_DISPLAY=""
+PANEL_ICON_SIZE=""
+GTK_THEME=""
+GTK_ICON_THEME=""
+# Where `repo owner/name` (GitHub) checkouts go; a profile's `repo-root` changes it.
+REPO_ROOT="$HOME/Documents/github"
+# The Forgejo that `repo forgejo/owner/name` clones from, set by a profile's
+# `forgejo-url` (for example ssh://git@forgejo.example.org:2222); none by default.
+FORGEJO_URL=""
+FLUTTER_VERSION="3.44.8"
+SCHEMA_SEEN=0
+
+validate_home_path() {
+  local path="$1" normalized_home normalized relative cursor component
+  [[ "$path" == "$HOME/"* ]] || fail "declared data must stay below the current home: $path"
+  normalized_home="$(realpath -m -- "$HOME")"
+  normalized="$(realpath -m -- "$path")"
+  [[ "$normalized" == "$normalized_home/"* ]] ||
+    fail "declared data resolves outside the current home: $path"
+  relative="${path#"$HOME/"}"
+  cursor="$HOME"
+  IFS='/' read -r -a components <<<"$relative"
+  for component in "${components[@]}"; do
+    [[ -n "$component" && "$component" != "." ]] || continue
+    [[ "$component" != ".." ]] || fail "declared data must not contain '..': $path"
+    cursor="$cursor/$component"
+    [[ ! -L "$cursor" ]] || fail "declared data must not traverse a symbolic link: $cursor"
+  done
+}
+
+validate_backup_source() {
+  local backup_root="$1" source="$2" normalized relative cursor component
+  normalized="$(realpath -m -- "$source")"
+  [[ "$normalized" == "$backup_root/"* ]] ||
+    fail "declared backup path resolves outside the backup root: $source"
+  relative="${source#"$backup_root/"}"
+  cursor="$backup_root"
+  IFS='/' read -r -a components <<<"$relative"
+  for component in "${components[@]}"; do
+    [[ -n "$component" && "$component" != "." ]] || continue
+    [[ "$component" != ".." ]] || fail "declared backup path must not contain '..': $source"
+    cursor="$cursor/$component"
+    [[ ! -L "$cursor" ]] || fail "declared backup path must not traverse a symbolic link: $cursor"
+  done
+}
+
+validate_local_destination() {
+  local path="$1" absolute cursor component
+  case "$path" in
+    /*) absolute="$path" ;;
+    *) absolute="$PWD/$path" ;;
+  esac
+  cursor="/"
+  IFS='/' read -r -a components <<<"${absolute#/}"
+  for component in "${components[@]}"; do
+    [[ -n "$component" && "$component" != "." ]] || continue
+    [[ "$component" != ".." ]] || fail "local backup destination must not contain '..': $path"
+    cursor="${cursor%/}/$component"
+    [[ ! -L "$cursor" ]] || fail "local backup destination must not traverse a symbolic link: $cursor"
+  done
+}
+
+# repo_source <value> - resolve a `repo` directive's source; bare owner/name
+# means GitHub (backward compatible).
+repo_source() {
+  case "$1" in
+    github/*|gitlab/*|forgejo/*) printf '%s\n' "${1%%/*}" ;;
+    *) printf '%s\n' "github" ;;
+  esac
+}
+
+# repo_slug <value> - owner/name part of a `repo` directive.
+repo_slug() {
+  case "$1" in
+    github/*|gitlab/*|forgejo/*) printf '%s\n' "${1#*/}" ;;
+    *) printf '%s\n' "$1" ;;
+  esac
+}
+
+# repo_destination <value> - local checkout path for a `repo` directive.
+repo_destination() {
+  local source slug
+  source="$(repo_source "$1")"
+  slug="$(repo_slug "$1")"
+  case "$source" in
+    github) printf '%s/%s\n' "$REPO_ROOT" "${slug##*/}" ;;
+    *) printf '%s/%s/%s\n' "$HOME/Documents" "$source" "${slug##*/}" ;;
+  esac
+}
+
+parse_profile() {
+  local file="$1" line directive value extra item line_number=0 height_decimal
+  [[ -f "$file" ]] || fail "profile not found: $file"
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    ((line_number += 1))
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    read -r directive value extra <<<"$line"
+    [[ -z "${extra:-}" ]] || fail "$file:$line_number: unexpected extra fields"
+    case "$directive" in
+      schema)
+        (( SCHEMA_SEEN == 0 )) || fail "$file:$line_number: duplicate schema"
+        [[ "$value" == "1" ]] || fail "$file:$line_number: unsupported schema $value"
+        SCHEMA_SEEN=1
+        ;;
+      role)
+        [[ "$value" =~ ^[a-z0-9-]+$ ]] || fail "$file:$line_number: invalid role"
+        [[ -f "$ROOT/roles/$value.packages" ]] || fail "$file:$line_number: unknown role $value"
+        ROLES+=("$value")
+        ;;
+      repo-root)
+        REPO_ROOT="$value"
+        ;;
+      forgejo-url)
+        [[ "$value" =~ ^(ssh|https)://([A-Za-z0-9._-]+@)?[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._-]+)*$ ]] ||
+          fail "$file:$line_number: forgejo-url is ssh://git@HOST[:PORT] or https://HOST[/PATH]: $value"
+        FORGEJO_URL="$value"
+        ;;
+      repo)
+        [[ "$value" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
+          [[ "$value" =~ ^(github|gitlab|forgejo)/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] ||
+          fail "$file:$line_number: repositories must use owner/name or source/owner/name"
+        REPOSITORIES+=("$value")
+        REPO_SOURCES+=("$(repo_source "$value")")
+        ;;
+      external)
+        case "$value" in
+          brave|tailscale|mise|opencode|pi|codex|hermes) EXTERNALS+=("$value") ;;
+          *) fail "$file:$line_number: unknown external $value" ;;
+        esac
+        ;;
+      component)
+        [[ "$value" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] ||
+          fail "$file:$line_number: a component is a tool's plain name: $value"
+        COMPONENTS+=("$value")
+        ;;
+      data)
+        DATA_PATHS+=("$value")
+        ;;
+      pin)
+        # Any installed application by its launcher's file name; apply
+        # refuses one whose launcher is missing.
+        [[ "$value" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,100}\.desktop$ ]] ||
+          fail "$file:$line_number: a pin is a launcher's file name such as nemo.desktop: $value"
+        PINS+=("$value")
+        ;;
+      panel-height)
+        [[ "$value" =~ ^[0-9]+$ ]] ||
+          fail "$file:$line_number: panel-height must be a decimal pixel value"
+        height_decimal=$((10#$value))
+        if (( height_decimal < 20 || height_decimal > 200 )); then
+          fail "$file:$line_number: panel-height must be between 20 and 200 pixels"
+        fi
+        PANEL_HEIGHT="$height_decimal"
+        ;;
+      group-windows)
+        [[ "$value" == "true" || "$value" == "false" ]] ||
+          fail "$file:$line_number: group-windows must be true or false"
+        GROUP_WINDOWS="$value"
+        ;;
+      window-title-display)
+        case "$value" in
+          none|application|window|focused-window) WINDOW_TITLE_DISPLAY="$value" ;;
+          *) fail "$file:$line_number: window-title-display must be none, application, window, or focused-window" ;;
+        esac
+        ;;
+      panel-icon-size)
+        case "$value" in
+          auto|16|22|24|32|48) PANEL_ICON_SIZE="$value" ;;
+          *) fail "$file:$line_number: panel-icon-size must be auto, 16, 22, 24, 32, or 48" ;;
+        esac
+        ;;
+      autostart)
+        case "$value" in
+          fluttairbar.desktop) AUTOSTARTS+=("$value") ;;
+          *) fail "$file:$line_number: unknown autostart $value" ;;
+        esac
+        ;;
+      autostart-disabled)
+        case "$value" in
+          fluttairbar.desktop) DISABLED_AUTOSTARTS+=("$value") ;;
+          *) fail "$file:$line_number: unknown autostart-disabled $value" ;;
+        esac
+        ;;
+      shell-path)
+        case "$value" in
+          '~/.local/bin'|'~/.bun/bin'|'~/.grok/bin') SHELL_PATHS+=("$value") ;;
+          *) fail "$file:$line_number: unknown shell-path $value" ;;
+        esac
+        ;;
+      gtk-theme)
+        case "$value" in
+          Mint-Y|Adwaita) GTK_THEME="$value" ;;
+          *) fail "$file:$line_number: unknown gtk-theme $value" ;;
+        esac
+        ;;
+      gtk-icon-theme)
+        case "$value" in
+          Mint-Y|Adwaita) GTK_ICON_THEME="$value" ;;
+          *) fail "$file:$line_number: unknown gtk-icon-theme $value" ;;
+        esac
+        ;;
+      *)
+        fail "$file:$line_number: unknown directive $directive"
+        ;;
+    esac
+  done <"$file"
+  (( SCHEMA_SEEN == 1 )) || fail "$file: schema 1 is required"
+  ((${#ROLES[@]} > 0)) || fail "$file: at least one role is required"
+  REPO_ROOT="$(expand_home "$REPO_ROOT")"
+  for item in "${REPO_SOURCES[@]}"; do
+    [[ "$item" != "forgejo" || -n "$FORGEJO_URL" ]] ||
+      fail "$file: forgejo repositories need 'forgejo-url URL' (for example ssh://git@forgejo.example.org:2222)"
+  done
+  for item in "${AUTOSTARTS[@]}"; do
+    for extra in "${DISABLED_AUTOSTARTS[@]}"; do
+      [[ "$item" != "$extra" ]] ||
+        fail "$file: autostart and autostart-disabled conflict for $item"
+    done
+  done
+  for item in "${DATA_PATHS[@]}"; do
+    validate_home_path "$(expand_home "$item")"
+  done
+  if { has_external opencode || has_external pi || has_external codex; } &&
+    ! has_external mise; then
+    fail "$file: agent tools require 'external mise'"
+  fi
+}
+
+require_supported() {
+  detect_os
+  os_supported ||
+    fail "apply supports Linux Mint 22.x (noble) or Debian 13 (trixie); detected ${OS_LABEL}"
+}
+
+profile_plan() {
+  local role repo item destination
+  printf 'Profile: %s\n' "$PROFILE"
+  printf 'Repository root: %s\n' "$REPO_ROOT"
+  [[ -z "$FORGEJO_URL" ]] || printf 'Forgejo: %s\n' "$FORGEJO_URL"
+  printf 'Roles: %s\n' "${ROLES[*]}"
+  printf 'External sources: %s\n' "${EXTERNALS[*]:-(none)}"
+  printf 'Components: %s\n' "${COMPONENTS[*]:-(none)}"
+  printf 'Pinned applications: %s\n' "${PINS[*]:-(none)}"
+  if terminal_launcher_is_pinned; then
+    printf 'Terminal launcher override: %s\n' \
+      "$DATA_HOME/applications/org.gnome.Terminal.desktop"
+  fi
+  printf 'Panel height: %s\n' "${PANEL_HEIGHT:-unchanged}"
+  printf 'Group windows: %s\n' "${GROUP_WINDOWS:-unchanged}"
+  printf 'Window title display: %s\n' "${WINDOW_TITLE_DISPLAY:-unchanged}"
+  printf 'Panel icon size: %s\n' "${PANEL_ICON_SIZE:-unchanged}"
+  printf 'Autostart applications: %s\n' "${AUTOSTARTS[*]:-(none)}"
+  printf 'Disabled autostart applications: %s\n' "${DISABLED_AUTOSTARTS[*]:-(none)}"
+  printf 'Shell PATH additions: %s\n' "${SHELL_PATHS[*]:-(none)}"
+  printf 'GTK theme: %s\n' "${GTK_THEME:-unchanged}"
+  printf 'GTK icon theme: %s\n' "${GTK_ICON_THEME:-unchanged}"
+  printf 'Repositories (%d):\n' "${#REPOSITORIES[@]}"
+  for repo in "${REPOSITORIES[@]}"; do
+    destination="$(repo_destination "$repo")"
+    printf '  %s -> %s\n' "$repo" "$destination"
+  done
+  if ((${#DATA_PATHS[@]})); then
+    printf 'Off-repository data requiring backup/restore:\n'
+    for item in "${DATA_PATHS[@]}"; do
+      printf '  %s\n' "$item"
+    done
+  fi
+}
+
+package_list() {
+  local role package
+  for role in "${ROLES[@]}"; do
+    while IFS= read -r package || [[ -n "$package" ]]; do
+      package="${package%%#*}"
+      package="${package//[[:space:]]/}"
+      [[ -n "$package" ]] && printf '%s\n' "$package"
+    done <"$ROOT/roles/$role.packages"
+  done | sort -u
+}
+
+install_system() {
+  local -a packages=()
+  mapfile -t packages < <(package_list)
+  log "Reconciling ${#packages[@]} role packages"
+  run sudo env DEBIAN_FRONTEND=noninteractive apt-get update
+  run sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y "${packages[@]}"
+}
+
+install_external_file() {
+  local url="$1" path="$2" mode="${3:-0644}" temporary
+  if (( ! APPLY )); then
+    run sudo curl -fsSLo "$path" "$url"
+    return
+  fi
+  if sudo test -e "$path" || sudo test -L "$path"; then
+    sudo test -f "$path" && ! sudo test -L "$path" ||
+      fail "refusing to use non-regular external repository path: $path"
+    log "Keeping existing external repository file: $path"
+    return
+  fi
+  temporary="$(mktemp)"
+  if ! curl -fsSLo "$temporary" "$url"; then
+    rm -f -- "$temporary"
+    fail "could not download external repository file: $url"
+  fi
+  if ! run sudo install -m "$mode" "$temporary" "$path"; then
+    rm -f -- "$temporary"
+    fail "could not install external repository file: $path"
+  fi
+  rm -f -- "$temporary"
+}
+
+install_brave() {
+  log "Configuring Brave's official APT repository (Brave Origin)"
+  run sudo install -d -m 0755 /usr/share/keyrings /etc/apt/sources.list.d
+  install_external_file \
+    https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg \
+    /usr/share/keyrings/brave-browser-archive-keyring.gpg
+  install_external_file \
+    https://brave-browser-apt-release.s3.brave.com/brave-browser.sources \
+    /etc/apt/sources.list.d/brave-browser-release.sources
+  run sudo env DEBIAN_FRONTEND=noninteractive apt-get update
+  run sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y brave-origin
+  log "Brave Origin is the official minimalist Brave build, free on Linux"
+}
+
+install_tailscale() {
+  local distro codename
+  detect_os
+  case "$OS_ID" in
+    mint) distro="ubuntu"; codename="noble" ;;
+    debian) distro="debian"; codename="trixie" ;;
+    *) fail "Tailscale external is not supported on ${OS_LABEL}" ;;
+  esac
+  log "Configuring Tailscale's official $distro $codename repository"
+  run sudo install -d -m 0755 /usr/share/keyrings /etc/apt/sources.list.d
+  install_external_file \
+    "https://pkgs.tailscale.com/stable/$distro/$codename.noarmor.gpg" \
+    /usr/share/keyrings/tailscale-archive-keyring.gpg
+  install_external_file \
+    "https://pkgs.tailscale.com/stable/$distro/$codename.tailscale-keyring.list" \
+    /etc/apt/sources.list.d/tailscale.list
+  run sudo env DEBIAN_FRONTEND=noninteractive apt-get update
+  run sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y tailscale
+  log "Tailscale installed; authentication remains an explicit operator step: sudo tailscale up"
+}
+
+install_mise() {
+  if command -v mise >/dev/null 2>&1; then
+    log "Using the installed mise package"
+    return
+  fi
+  log "Installing mise through its extrepo-managed repository"
+  run sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y extrepo
+  run sudo extrepo enable mise
+  run sudo env DEBIAN_FRONTEND=noninteractive apt-get update
+  run sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y mise
+}
+
+has_external() {
+  local wanted="$1" item
+  for item in "${EXTERNALS[@]}"; do
+    [[ "$item" == "$wanted" ]] && return 0
+  done
+  return 1
+}
+
+is_required_mise_command() {
+  case "$1" in
+    node|npm|npx|python|python3|pip|pip3|go|gofmt|bun|bunx|\
+    cargo|rustc|rustdoc|rustfmt|flutter|dart|uv)
+      return 0
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+}
+
+ensure_mise_command_link() {
+  local link="$1" target="$2" current expected
+  [[ -x "$target" ]] || fail "mise-managed command is not executable: $target"
+  if [[ -L "$link" ]]; then
+    current="$(readlink -f -- "$link" 2>/dev/null || true)"
+    expected="$(readlink -f -- "$target" 2>/dev/null || true)"
+    [[ -n "$current" && "$current" == "$expected" ]] ||
+      fail "refusing to replace unmanaged toolchain command link: $link"
+  elif [[ -e "$link" ]]; then
+    fail "refusing to replace non-symlink toolchain command path: $link"
+  else
+    mkdir -p -- "$(dirname -- "$link")"
+    ln -s -- "$target" "$link"
+  fi
+  mark_managed_path "$link"
+}
+
+install_mise_commands() {
+  local managed_config="$1" command target link
+  log "Exposing the managed toolchain through ~/.local/bin"
+  for command in "${MISE_COMMANDS[@]}"; do
+    target="$(env MISE_LOCKED=1 MISE_CONFIG_FILE="$managed_config" mise which "$command" 2>/dev/null || true)"
+    # Clippy, Cargo aliases, rustup, and other helper names vary slightly by
+    # mise backend. Declared primary tools are required; optional helpers are
+    # linked when available.
+    if [[ -z "$target" || ! -x "$target" ]]; then
+      is_required_mise_command "$command" || continue
+      fail "declared managed toolchain did not provide $command"
+    fi
+    link="$HOME/.local/bin/$command"
+    ensure_mise_command_link "$link" "$target"
+  done
+}
+
+install_hermes() {
+  if command_available hermes; then
+    log "Using the existing vendor-managed Hermes Agent installation"
+    return
+  fi
+  fail "external hermes is declared but Hermes Agent is not installed; install it from the official Hermes distribution, then rerun LinuxMice"
+}
+
+install_tools() {
+  local item config_dir="$CONFIG_HOME/mise" managed_config="$CONFIG_HOME/mise/linuxmice.toml"
+  local agent_status=0
+  local -a agent_tools=()
+  for item in "${EXTERNALS[@]}"; do
+    case "$item" in
+      brave) install_brave ;;
+      tailscale) install_tailscale ;;
+      mise) install_mise ;;
+      opencode|pi|codex) agent_tools+=("$item") ;;
+      hermes) install_hermes ;;
+    esac
+  done
+  if has_external mise; then
+    log "Installing the declared development runtimes"
+    run mkdir -p "$config_dir"
+    if (( APPLY )); then
+      {
+        printf '%s\n' "$MANAGED_FILE_MARKER"
+        cat "$ROOT/mise.toml"
+      } | write_managed_file "$managed_config" "$MANAGED_FILE_MARKER" 0644
+    else
+      printf 'PLAN install -m 0644 %q %q\n' "$ROOT/mise.toml" "$managed_config"
+    fi
+    if (( APPLY )); then
+      install_managed_copy "$ROOT/mise.lock" "$config_dir/mise.lock" 0644
+    else
+      printf 'PLAN install -m 0644 %q %q\n' "$ROOT/mise.lock" "$config_dir/mise.lock"
+    fi
+    run env MISE_CONFIG_FILE="$managed_config" mise trust "$managed_config"
+    run env MISE_CONFIG_FILE="$managed_config" mise install --locked
+    if (( APPLY )); then
+      # mise may enrich a global lockfile with equivalent platform aliases
+      # while installing. Restore the reviewed repository lock as the
+      # authoritative managed copy before exposing commands.
+      install_managed_copy "$ROOT/mise.lock" "$config_dir/mise.lock" 0644
+      install_mise_commands "$managed_config"
+      # Resolving each command can also cause mise to normalize aliases in a
+      # global lockfile. Keep the final managed state byte-for-byte aligned
+      # with the reviewed repository lock.
+      install_managed_copy "$ROOT/mise.lock" "$config_dir/mise.lock" 0644
+    else
+      printf 'PLAN create or verify managed toolchain command links under %q\n' "$HOME/.local/bin"
+    fi
+  fi
+  if ((${#agent_tools[@]})); then
+    log "Installing isolated agent harnesses: ${agent_tools[*]}"
+    if (( APPLY )); then
+      if "$ROOT/../agents/linuxmice-agent-tools" apply --yes "${agent_tools[@]}"; then
+        :
+      else
+        agent_status=$?
+      fi
+    else
+      run "$ROOT/../agents/linuxmice-agent-tools" apply --yes "${agent_tools[@]}"
+    fi
+  fi
+  if (( APPLY )) && has_external mise; then
+    # Agent preparation may invoke mise for its own runtime and enrich the
+    # shared global lockfile. Restore the reviewed LinuxMice lock even when an
+    # unrelated agent package is correctly rejected by its age gate.
+    install_managed_copy "$ROOT/mise.lock" "$CONFIG_HOME/mise/mise.lock" 0644
+  fi
+  if (( agent_status != 0 )); then
+    return "$agent_status"
+  fi
+}
+
+command_available() {
+  command -v "$1" >/dev/null 2>&1 || [[ -x "$HOME/.local/bin/$1" ]]
+}
+
+doctor_mise_commands() {
+  local managed_config="$CONFIG_HOME/mise/linuxmice.toml" command target link current expected
+  if [[ ! -f "$managed_config" ]]; then
+    printf 'MISSING managed mise config %s\n' "$managed_config"
+    return 1
+  fi
+  if [[ ! -f "$CONFIG_HOME/mise/mise.lock" ]]; then
+    printf 'MISSING managed mise lockfile %s\n' "$CONFIG_HOME/mise/mise.lock"
+    return 1
+  fi
+  if ! cmp -s <(tail -n +2 "$managed_config") "$ROOT/mise.toml"; then
+    printf 'DRIFT managed mise config %s\n' "$managed_config"
+    return 1
+  fi
+  if ! cmp -s "$CONFIG_HOME/mise/mise.lock" "$ROOT/mise.lock"; then
+    printf 'DRIFT managed mise lockfile %s\n' "$CONFIG_HOME/mise/mise.lock"
+    return 1
+  fi
+  for command in "${MISE_COMMANDS[@]}"; do
+    target="$(env MISE_LOCKED=1 MISE_CONFIG_FILE="$managed_config" mise which "$command" 2>/dev/null || true)"
+    link="$HOME/.local/bin/$command"
+    if [[ -z "$target" || ! -x "$target" ]]; then
+      is_required_mise_command "$command" || continue
+      printf 'MISSING managed toolchain command %s\n' "$command"
+      return 1
+    fi
+    if [[ ! -L "$link" ]]; then
+      printf 'MISSING managed toolchain command link %s\n' "$link"
+      return 1
+    fi
+    current="$(readlink -f -- "$link" 2>/dev/null || true)"
+    expected="$(readlink -f -- "$target" 2>/dev/null || true)"
+    if [[ -z "$current" || "$current" != "$expected" ]]; then
+      printf 'WRONG managed toolchain command link %s -> %s (expected %s)\n' \
+        "$link" "$current" "$expected"
+      return 1
+    fi
+    printf 'OK managed toolchain %s (%s)\n' "$command" "$target"
+  done
+}
+
+role_healthy() {
+  local role="$1" package
+  while IFS= read -r package || [[ -n "$package" ]]; do
+    package="${package%%#*}"
+    package="${package//[[:space:]]/}"
+    [[ -z "$package" ]] && continue
+    dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'ok installed' || return 1
+  done <"$ROOT/roles/$role.packages"
+}
+
+desktop_file_path() {
+  local id="$1" path
+  for path in \
+    "$DATA_HOME/applications/$id" \
+    "$DATA_HOME/flatpak/exports/share/applications/$id" \
+    "/usr/local/share/applications/$id" \
+    "/usr/share/applications/$id" \
+    "/var/lib/flatpak/exports/share/applications/$id"; do
+    if [[ -f "$path" ]]; then
+      printf '%s\n' "$path"
+      return 0
+    fi
+  done
+  return 1
+}
+
+desktop_file_exists() {
+  desktop_file_path "$1" >/dev/null
+}
+
+terminal_launcher_is_pinned() {
+  local item
+  for item in "${PINS[@]}"; do
+    [[ "$item" == "org.gnome.Terminal.desktop" ]] && return 0
+  done
+  return 1
+}
+
+install_terminal_launcher() {
+  local launcher="$DATA_HOME/applications/org.gnome.Terminal.desktop"
+  if (( ! APPLY )); then
+    printf 'PLAN write managed GNOME Terminal launcher override to %q\n' "$launcher"
+    return
+  fi
+  write_managed_file "$launcher" "$MANAGED_FILE_MARKER" 0644 <<'EOF'
+# Managed by LinuxMice; edit the workstation profile instead.
+[Desktop Entry]
+Name=Terminal
+Comment=Use the command line
+Keywords=shell;prompt;command;commandline;cmd;
+TryExec=/usr/bin/gnome-terminal
+Exec=/usr/bin/env --unset=GNOME_TERMINAL_SCREEN --unset=GNOME_TERMINAL_SERVICE /usr/bin/gnome-terminal
+Icon=org.gnome.Terminal
+Type=Application
+Categories=GNOME;GTK;System;TerminalEmulator;
+StartupNotify=false
+StartupWMClass=Gnome-terminal
+SingleMainWindow=false
+OnlyShowIn=GNOME;Unity;X-Cinnamon;
+Actions=new-window;preferences;
+X-ExecArg=--
+X-Ubuntu-Gettext-Domain=gnome-terminal
+
+[Desktop Action new-window]
+Name=New Window
+Exec=/usr/bin/env --unset=GNOME_TERMINAL_SCREEN --unset=GNOME_TERMINAL_SERVICE /usr/bin/gnome-terminal --window
+
+[Desktop Action preferences]
+Name=Preferences
+Exec=/usr/bin/gnome-terminal --preferences
+EOF
+  if command -v desktop-file-validate >/dev/null 2>&1; then
+    desktop-file-validate "$launcher"
+  fi
+  if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database "$DATA_HOME/applications"
+  fi
+}
+
+desktop_exec_quote() {
+  local value="$1"
+  value="${value//\\/\\\\}"
+  value="${value//%/%%}"
+  value="${value//\"/\\\"}"
+  value="${value//\`/\\\`}"
+  value="${value//\$/\\\$}"
+  printf '"%s"' "$value"
+}
+
+prepare_desktop_session() {
+  local runtime
+  runtime="/run/user/$(id -u)"
+  if [[ -S "$runtime/bus" ]]; then
+    export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-$runtime}"
+    export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$runtime/bus}"
+  fi
+}
+
+merged_favorite_apps() {
+  local current list item
+  current="$(gsettings get org.cinnamon favorite-apps 2>/dev/null)" || return 1
+  case "$current" in
+    "@as []") list="" ;;
+    \[*\]) list="${current:1:${#current}-2}" ;;
+    *) return 1 ;;
+  esac
+  for item in "${PINS[@]}"; do
+    if ! grep -Fq -- "'$item'" <<<"$list"; then
+      [[ -z "$list" ]] || list+=", "
+      list+="'$item'"
+    fi
+  done
+  printf '[%s]\n' "$list"
+}
+
+panel_config_is_safe() {
+  local config="$1" marker
+  [[ -f "$config" && ! -L "$config" ]] ||
+    fail "refusing to modify non-regular Cinnamon panel configuration: $config"
+  marker="${config}.linuxmice"
+  if [[ -e "$marker" || -L "$marker" ]]; then
+    panel_config_is_owned "$config" ||
+      fail "refusing to use unmanaged Cinnamon panel ownership marker: $marker"
+  fi
+}
+
+panel_config_is_owned() {
+  local config="$1" marker
+  marker="${config}.linuxmice"
+  [[ -f "$marker" && ! -L "$marker" ]] || return 1
+  grep -Fqx -- "$PANEL_OWNERSHIP_MARKER" "$marker" &&
+    grep -Fqx -- "path=$config" "$marker"
+}
+
+mark_panel_config() {
+  local config="$1" marker
+  marker="${config}.linuxmice"
+  if [[ -e "$marker" || -L "$marker" ]]; then
+    panel_config_is_owned "$config" ||
+      fail "refusing to replace unmanaged Cinnamon panel ownership marker: $marker"
+    return
+  fi
+  {
+    printf '%s\n' "$PANEL_OWNERSHIP_MARKER"
+    printf 'path=%s\n' "$config"
+    printf 'fields=pinned-apps,group-apps,title-display\n'
+  } | write_managed_file "$marker" "$PANEL_OWNERSHIP_MARKER" 0644
+}
+
+apply_desktop() {
+  local item list="" first=1 config tmp original ids_json index current_heights panel_id title_value
+  local icon_size current_sizes updated_sizes
+  local set_pins=false set_group=false set_title=false
+  local -a panel_ids=()
+  local -a panel_configs=() staged_configs=() original_configs=()
+  if terminal_launcher_is_pinned; then
+    if (( APPLY )); then
+      desktop_file_exists "org.gnome.Terminal.desktop" ||
+        fail "pinned application launcher missing: org.gnome.Terminal.desktop"
+    fi
+    install_terminal_launcher
+  fi
+  if (( ! APPLY )); then
+    [[ -z "$PANEL_HEIGHT" ]] ||
+      printf 'PLAN gsettings set org.cinnamon panels-height to %s pixels\n' "$PANEL_HEIGHT"
+    ((${#PINS[@]} == 0)) || {
+      printf 'PLAN gsettings set org.cinnamon favorite-apps (%d entries)\n' "${#PINS[@]}"
+      printf 'PLAN merge pinned apps into grouped-window-list configs\n'
+    }
+    [[ -z "$GROUP_WINDOWS" ]] || {
+      printf 'PLAN set Cinnamon grouped-window-list group-apps to %s\n' "$GROUP_WINDOWS"
+      printf 'PLAN persist panel settings without reloading the live Cinnamon shell\n'
+    }
+    [[ -z "$WINDOW_TITLE_DISPLAY" ]] || {
+      printf 'PLAN set Cinnamon grouped-window-list title-display to %s\n' "$WINDOW_TITLE_DISPLAY"
+      printf 'PLAN persist panel settings without reloading the live Cinnamon shell\n'
+    }
+    [[ -z "$PANEL_ICON_SIZE" ]] ||
+      printf 'PLAN set Cinnamon panel full-color icons to %s pixels\n' "$PANEL_ICON_SIZE"
+    for item in "${AUTOSTARTS[@]}"; do
+      printf 'PLAN enable desktop autostart %s\n' "$item"
+    done
+    for item in "${DISABLED_AUTOSTARTS[@]}"; do
+      printf 'PLAN disable desktop autostart %s\n' "$item"
+    done
+    if ((${#SHELL_PATHS[@]})); then
+      printf 'PLAN write managed shell PATH additions to ~/.profile.d/linuxmice.sh\n'
+    fi
+    [[ -z "$GTK_THEME" ]] ||
+      printf 'PLAN set GTK 3 and GTK 4 theme to %s\n' "$GTK_THEME"
+    [[ -z "$GTK_ICON_THEME" ]] ||
+      printf 'PLAN set GTK 3 and GTK 4 icon theme to %s\n' "$GTK_ICON_THEME"
+    return
+  fi
+  prepare_desktop_session
+  if [[ -n "$PANEL_HEIGHT" ]]; then
+    command -v gsettings >/dev/null 2>&1 || fail "gsettings missing; run phase system first"
+    current_heights="$(gsettings get org.cinnamon panels-height 2>/dev/null || true)"
+    while IFS= read -r panel_id; do
+      [[ -n "$panel_id" ]] && panel_ids+=("$panel_id")
+    done < <(grep -oE '[0-9]+:[0-9]+' <<<"$current_heights" | cut -d: -f1 | sort -nu)
+    ((${#panel_ids[@]} > 0)) || panel_ids=(1)
+    list=""
+    first=1
+    for panel_id in "${panel_ids[@]}"; do
+      if (( ! first )); then list+=", "; fi
+      list+="'$panel_id:$PANEL_HEIGHT'"
+      first=0
+    done
+    log "Setting Cinnamon panel height to $PANEL_HEIGHT pixels"
+    gsettings set org.cinnamon panels-height "[$list]" ||
+      fail "could not update Cinnamon panel height"
+  fi
+  if ((${#PINS[@]})) || [[ -n "$GROUP_WINDOWS" ]] || [[ -n "$WINDOW_TITLE_DISPLAY" ]]; then
+    command -v gsettings >/dev/null 2>&1 || fail "gsettings missing; run phase system first"
+    command -v jq >/dev/null 2>&1 || fail "jq missing; run phase system first"
+    for item in "${PINS[@]}"; do
+      desktop_file_exists "$item" || fail "pinned application launcher missing: $item"
+    done
+    while IFS= read -r config; do
+      jq -e 'type == "object" and
+        ((."pinned-apps" | type) == "object" or
+         (."group-apps" | type) == "object" or
+         (."title-display" | type) == "object")' "$config" >/dev/null 2>&1 || continue
+      if ((${#PINS[@]})) &&
+        ! jq -e '(."pinned-apps".value | type) == "array"' "$config" >/dev/null 2>&1; then
+        continue
+      fi
+      panel_config_is_safe "$config"
+      panel_configs+=("$config")
+    done < <(find "$CONFIG_HOME/cinnamon/spices/grouped-window-list@cinnamon.org" \
+      -maxdepth 1 -name '*.json' 2>/dev/null)
+    ((${#panel_configs[@]} > 0)) || fail "Cinnamon grouped-window-list configuration missing"
+    if ((${#PINS[@]})); then
+      ids_json="$(printf '%s\n' "${PINS[@]}" | jq -R . | jq -s .)"
+      set_pins=true
+    else
+      ids_json='[]'
+    fi
+    [[ -z "$GROUP_WINDOWS" ]] || set_group=true
+    if [[ -n "$WINDOW_TITLE_DISPLAY" ]]; then
+      case "$WINDOW_TITLE_DISPLAY" in
+        none) title_value=1 ;;
+        application) title_value=2 ;;
+        window) title_value=3 ;;
+        focused-window) title_value=4 ;;
+      esac
+      set_title=true
+    else
+      title_value=3
+    fi
+    for config in "${panel_configs[@]}"; do
+      tmp="$(mktemp "${config}.linuxmice.XXXXXX")"
+      original="$(mktemp "${config}.linuxmice-original.XXXXXX")"
+      cp -p -- "$config" "$original"
+      if ! jq --argjson ids "$ids_json" --argjson group "${GROUP_WINDOWS:-false}" \
+        --argjson title "$title_value" --argjson set_pins "$set_pins" \
+        --argjson set_group "$set_group" --argjson set_title "$set_title" \
+        'if $set_pins then
+           ."pinned-apps".value = (
+             ((."pinned-apps".value // []) + $ids) |
+             reduce .[] as $id ([]; if index($id) == null then . + [$id] else . end)
+           )
+         else . end |
+         if $set_group then
+           ."group-apps" = ((."group-apps" // {
+             "type": "checkbox",
+             "default": true,
+              "description": "Group windows by application"
+            }) | .value = $group)
+          else . end |
+          if $set_title then
+            ."title-display" = ((."title-display" // {
+              "type": "combobox",
+              "default": 3,
+              "description": "Button label"
+            }) | .value = $title)
+          else . end' \
+        "$config" >"$tmp"; then
+        rm -f -- "${staged_configs[@]}" "${original_configs[@]}" "$tmp" "$original"
+        fail "could not prepare Cinnamon panel configuration: $config"
+      fi
+      staged_configs+=("$tmp")
+      original_configs+=("$original")
+    done
+    if ((${#PINS[@]})); then
+      log "Pinning ${#PINS[@]} applications in Cinnamon favorites and panel"
+      list="$(merged_favorite_apps)" || {
+        rm -f -- "${staged_configs[@]}" "${original_configs[@]}"
+        fail "could not read Cinnamon favorites"
+      }
+      if ! gsettings set org.cinnamon favorite-apps "$list"; then
+        rm -f -- "${staged_configs[@]}" "${original_configs[@]}"
+        fail "could not update Cinnamon favorites"
+      fi
+    fi
+    if [[ -n "$GROUP_WINDOWS" ]]; then
+      log "Setting Cinnamon window grouping to $GROUP_WINDOWS"
+    fi
+    if [[ -n "$WINDOW_TITLE_DISPLAY" ]]; then
+      log "Setting Cinnamon window button labels to $WINDOW_TITLE_DISPLAY"
+    fi
+    for index in "${!panel_configs[@]}"; do
+      if ! cmp -s -- "${original_configs[$index]}" "${panel_configs[$index]}"; then
+        rm -f -- "${staged_configs[@]}" "${original_configs[@]}"
+        fail "Cinnamon panel configuration changed during apply: ${panel_configs[$index]}"
+      fi
+      mv -- "${staged_configs[$index]}" "${panel_configs[$index]}"
+      rm -f -- "${original_configs[$index]}"
+      mark_panel_config "${panel_configs[$index]}"
+    done
+    printf 'NOTE Cinnamon panel settings were persisted without reloading the live shell; they apply at the next Cinnamon session start or deliberate operator restart.\n'
+  elif ((${#PINS[@]} == 0)); then
+    log "No pinned applications declared"
+  fi
+  for item in "${AUTOSTARTS[@]}"; do
+    case "$item" in
+      fluttairbar.desktop)
+        [[ -x "$HOME/.local/bin/fluttairbar" ]] || fail "fluttairbar component missing; run phase components first"
+        log "Enabling fluttAIrbar tray autostart"
+        write_managed_file "$CONFIG_HOME/autostart/fluttairbar.desktop" \
+          "$MANAGED_FILE_MARKER" 0644 <<EOF
+$MANAGED_FILE_MARKER
+[Desktop Entry]
+Type=Application
+Name=fluttAIrbar
+Comment=Show Codex and Cursor usage in the system tray
+Exec=$(desktop_exec_quote "$HOME/.local/bin/fluttairbar") --background
+Icon=fluttairbar
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+EOF
+        if command -v desktop-file-validate >/dev/null 2>&1; then
+          desktop-file-validate "$CONFIG_HOME/autostart/fluttairbar.desktop"
+        fi
+        ;;
+    esac
+  done
+  for item in "${DISABLED_AUTOSTARTS[@]}"; do
+    case "$item" in
+      fluttairbar.desktop)
+        log "Disabling fluttAIrbar tray autostart"
+        write_managed_file "$CONFIG_HOME/autostart/$item" \
+          "$MANAGED_FILE_MARKER" 0644 <<EOF
+$MANAGED_FILE_MARKER
+[Desktop Entry]
+Type=Application
+Name=fluttAIrbar
+Comment=Disable fluttAIrbar tray autostart without changing the installed application
+Hidden=true
+X-GNOME-Autostart-enabled=false
+EOF
+        ;;
+    esac
+  done
+
+  if ((${#SHELL_PATHS[@]})); then
+    log "Writing managed shell PATH additions"
+    {
+      printf '%s\n' "$MANAGED_FILE_MARKER"
+      printf 'case ":$PATH:" in\n'
+      for item in "${SHELL_PATHS[@]}"; do
+        printf '  *":%s:"*) ;;\n' "$(expand_home "$item")"
+      done
+      printf '  *) export PATH='
+      first=1
+      for item in "${SHELL_PATHS[@]}"; do
+        (( first )) || printf ':'
+        printf '%s' "$item"
+        first=0
+      done
+      printf ':$PATH ;;\nesac\n'
+    } | write_managed_file "$CONFIG_HOME/profile.d/linuxmice.sh" \
+      "$MANAGED_FILE_MARKER" 0644
+  fi
+
+  if [[ -n "$GTK_THEME" || -n "$GTK_ICON_THEME" ]]; then
+    command -v gsettings >/dev/null 2>&1 || fail "gsettings missing; run phase system first"
+  fi
+  if [[ -n "$PANEL_ICON_SIZE" ]]; then
+    log "Setting Cinnamon panel full-color icons to $PANEL_ICON_SIZE pixels"
+    command -v jq >/dev/null 2>&1 || fail "jq missing; run phase system first"
+    current_sizes="$(gsettings get org.cinnamon panel-zone-icon-sizes 2>/dev/null || true)"
+    [[ -n "$current_sizes" ]] ||
+      fail "could not read Cinnamon panel zone icon sizes"
+    [[ "$current_sizes" == \'*\' ]] ||
+      fail "Cinnamon panel zone icon sizes are not a string value"
+    current_sizes="${current_sizes:1:${#current_sizes}-2}"
+    case "$PANEL_ICON_SIZE" in
+      auto) icon_size=0 ;;
+      *) icon_size="$PANEL_ICON_SIZE" ;;
+    esac
+    updated_sizes="$(jq -c --argjson size "$icon_size" \
+      'map(if .panelId == 1 then (.left = $size | .center = $size) else . end)' \
+      <<<"$current_sizes")" ||
+      fail "could not prepare Cinnamon panel zone icon sizes"
+    if ! gsettings set org.cinnamon panel-zone-icon-sizes "$updated_sizes"; then
+      fail "could not update Cinnamon panel zone icon sizes"
+    fi
+  fi
+  if [[ -n "$GTK_THEME" ]]; then
+    log "Setting GTK theme to $GTK_THEME"
+    gsettings set org.gnome.desktop.interface gtk-theme "$GTK_THEME" ||
+      fail "could not update GTK theme"
+  fi
+  if [[ -n "$GTK_ICON_THEME" ]]; then
+    log "Setting GTK icon theme to $GTK_ICON_THEME"
+    gsettings set org.gnome.desktop.interface icon-theme "$GTK_ICON_THEME" ||
+      fail "could not update GTK icon theme"
+  fi
+}
+
+clone_repositories() {
+  local repo source slug destination has_github=0
+  for source in "${REPO_SOURCES[@]}"; do
+    [[ "$source" == "github" ]] && has_github=1
+  done
+  run mkdir -p "$REPO_ROOT" "$HOME/Documents/gitlab" "$HOME/Documents/forgejo"
+  if (( APPLY && has_github )) &&
+    ! gh auth status --hostname github.com >/dev/null 2>&1; then
+    fail "GitHub authentication is required before repository restore; run: gh auth login"
+  fi
+  for repo in "${REPOSITORIES[@]}"; do
+    source="$(repo_source "$repo")"
+    slug="$(repo_slug "$repo")"
+    destination="$(repo_destination "$repo")"
+    if [[ -d "$destination/.git" ]]; then
+      log "Keeping existing checkout: $destination"
+      continue
+    fi
+    [[ ! -e "$destination" ]] ||
+      fail "refusing to replace non-repository path: $destination"
+    case "$source" in
+      github) run gh repo clone "$slug" "$destination" ;;
+      gitlab) run git clone "git@gitlab.com:$slug.git" "$destination" ;;
+      forgejo) run git clone "$FORGEJO_URL/$slug.git" "$destination" ;;
+    esac
+  done
+}
+
+# lmice_command - the lmice that installs tools from releases, if any.
+lmice_command() {
+  if command -v lmice >/dev/null 2>&1; then
+    command -v lmice
+  elif [[ -x "$HOME/.local/bin/lmice" ]]; then
+    printf '%s\n' "$HOME/.local/bin/lmice"
+  else
+    return 1
+  fi
+}
+
+# install_components - each component is a tool's plain name: its signed
+# release through lmice when lmice releases it (devices install releases,
+# they never build), else the checkout's own install.sh, else it is skipped
+# with the reason. Services and secrets stay with each project's own
+# deployment.
+install_components() {
+  local component repo lmice=""
+  lmice="$(lmice_command)" || lmice=""
+  for component in "${COMPONENTS[@]}"; do
+    repo="$REPO_ROOT/$component"
+    if [[ -n "$lmice" ]] && "$lmice" tools install "$component" -n >/dev/null 2>&1; then
+      run "$lmice" --yes tools install "$component"
+    elif [[ -x "$repo/install.sh" ]]; then
+      run "$repo/install.sh"
+    elif [[ -z "$lmice" ]]; then
+      log "SKIP component $component: lmice is not installed here (its install line first), and $repo has no install.sh"
+    else
+      log "SKIP component $component: lmice has no release of it and $repo has no install.sh; its own documentation says how to deploy it"
+    fi
+  done
+}
+
+pin_in_panel() {
+  local id="$1" config
+  command -v jq >/dev/null 2>&1 || return 1
+  while IFS= read -r config; do
+    if jq -e --arg id "$id" '."pinned-apps".value | index($id) != null' \
+      "$config" >/dev/null 2>&1; then
+      return 0
+    fi
+  done < <(find "$CONFIG_HOME/cinnamon/spices/grouped-window-list@cinnamon.org" \
+    -maxdepth 1 -name '*.json' 2>/dev/null)
+  return 1
+}
+
+# component_healthy - a component's command is installed here.
+component_healthy() {
+  [[ -x "$HOME/.local/bin/$1" ]] || command_available "$1"
+}
+
+panel_height_healthy() {
+  local expected="$1" heights count=0 item
+  heights="$(gsettings get org.cinnamon panels-height 2>/dev/null || true)"
+  while IFS= read -r item; do
+    [[ -n "$item" ]] || continue
+    ((count += 1))
+    [[ "${item##*:}" == "$expected" ]] || return 1
+  done < <(grep -oE '[0-9]+:[0-9]+' <<<"$heights")
+  (( count > 0 ))
+}
+
+group_windows_healthy() {
+  local expected="$1" config count=0
+  while IFS= read -r config; do
+    jq -e --argjson expected "$expected" '."group-apps".value == $expected' \
+      "$config" >/dev/null 2>&1 || return 1
+    ((count += 1))
+  done < <(find "$CONFIG_HOME/cinnamon/spices/grouped-window-list@cinnamon.org" \
+    -maxdepth 1 -name '*.json' 2>/dev/null)
+  (( count > 0 ))
+}
+
+window_title_display_healthy() {
+  local expected="$1" config count=0 title
+  case "$expected" in
+    none) title=1 ;;
+    application) title=2 ;;
+    window) title=3 ;;
+    focused-window) title=4 ;;
+    *) return 1 ;;
+  esac
+  while IFS= read -r config; do
+    jq -e --argjson expected "$title" '."title-display".value == $expected' \
+      "$config" >/dev/null 2>&1 || return 1
+    ((count += 1))
+  done < <(find "$CONFIG_HOME/cinnamon/spices/grouped-window-list@cinnamon.org" \
+    -maxdepth 1 -name '*.json' 2>/dev/null)
+  (( count > 0 ))
+}
+
+panel_icon_size_healthy() {
+  local expected="$1" sizes current=""
+  sizes="$(gsettings get org.cinnamon panel-zone-icon-sizes 2>/dev/null)" || return 1
+  [[ "$sizes" == \'*\' ]] || return 1
+  sizes="${sizes:1:${#sizes}-2}"
+  while IFS= read -r value; do
+    [[ -n "$value" ]] || continue
+    if [[ "$expected" == "auto" ]]; then
+      [[ "$value" == "0" ]] || return 1
+    else
+      [[ "$value" == "$expected" ]] || return 1
+    fi
+    current=yes
+  done < <(jq -r '.[] | select(.panelId == 1) | .left, .center' <<<"$sizes")
+  [[ -n "$current" ]]
+}
+
+current_panel_icon_size() {
+  local sizes values
+  sizes="$(gsettings get org.cinnamon panel-zone-icon-sizes 2>/dev/null)" || return 1
+  [[ "$sizes" == \'*\' ]] || return 1
+  sizes="${sizes:1:${#sizes}-2}"
+  values="$(jq -r '.[] | select(.panelId == 1) | .left, .center' <<<"$sizes" | sort -u)"
+  [[ -n "$values" && "$values" != *$'\n'* ]] || return 1
+  case "$values" in
+    0) printf 'auto\n' ;;
+    16|22|24|32|48) printf '%s\n' "$values" ;;
+    *) return 1 ;;
+  esac
+}
+
+shell_path_healthy() {
+  local item expected
+  [[ -f "$CONFIG_HOME/profile.d/linuxmice.sh" ]] || return 1
+  grep -Fqx -- "$MANAGED_FILE_MARKER" "$CONFIG_HOME/profile.d/linuxmice.sh" || return 1
+  for item in "${SHELL_PATHS[@]}"; do
+    expected="$(expand_home "$item")"
+    [[ -d "$expected" ]] || return 1
+    grep -Fqx "  *\":$expected:\"*) ;;" "$CONFIG_HOME/profile.d/linuxmice.sh" || return 1
+  done
+}
+
+gtk_theme_healthy() {
+  local value
+  value="$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null || true)" &&
+    [[ "$value" == "'$1'" ]]
+}
+
+gtk_icon_theme_healthy() {
+  local value
+  value="$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null || true)" &&
+    [[ "$value" == "'$1'" ]]
+}
+
+current_shell_paths() {
+  local item expected home="${HOME%/}"
+  for item in ~/.local/bin ~/.bun/bin ~/.grok/bin; do
+    expected="$(expand_home "$item")"
+    if grep -Fq "  *\":$expected:\"*) ;;" \
+      "$CONFIG_HOME/profile.d/linuxmice.sh" 2>/dev/null; then
+      [[ "$expected" == "$home/"* ]] &&
+        printf '~/%s\n' "${expected#"$home"/}" ||
+        printf '%s\n' "$expected"
+    fi
+  done
+}
+
+current_gtk_setting() {
+  local key="$1" value
+  value="$(gsettings get org.gnome.desktop.interface "$key" 2>/dev/null)" &&
+    printf '%s\n' "${value//\'/}"
+}
+
+current_panel_height() {
+  local heights values
+  heights="$(gsettings get org.cinnamon panels-height 2>/dev/null || true)"
+  values="$(grep -oE '[0-9]+:[0-9]+' <<<"$heights" | cut -d: -f2 | sort -u)"
+  [[ -n "$values" && "$values" != *$'\n'* ]] && printf '%s\n' "$values"
+}
+
+current_group_windows() {
+  local config value current=""
+  while IFS= read -r config; do
+    value="$(jq -r '."group-apps".value | select(type == "boolean")' "$config" 2>/dev/null)"
+    [[ -n "$value" ]] || return 1
+    [[ -z "$current" || "$current" == "$value" ]] || return 1
+    current="$value"
+  done < <(find "$CONFIG_HOME/cinnamon/spices/grouped-window-list@cinnamon.org" \
+    -maxdepth 1 -name '*.json' 2>/dev/null)
+  [[ -n "$current" ]] && printf '%s\n' "$current"
+}
+
+current_window_title_display() {
+  local config value current=""
+  while IFS= read -r config; do
+    value="$(jq -r '."title-display".value | select(type == "number")' "$config" 2>/dev/null)"
+    case "$value" in
+      1) value=none ;;
+      2) value=application ;;
+      3) value=window ;;
+      4) value=focused-window ;;
+      *) return 1 ;;
+    esac
+    [[ -z "$current" || "$current" == "$value" ]] || return 1
+    current="$value"
+  done < <(find "$CONFIG_HOME/cinnamon/spices/grouped-window-list@cinnamon.org" \
+    -maxdepth 1 -name '*.json' 2>/dev/null)
+  [[ -n "$current" ]] && printf '%s\n' "$current"
+}
+
+autostart_healthy() {
+  local item="$1" file="$CONFIG_HOME/autostart/$1" expected_exec
+  [[ -s "$file" ]] || return 1
+  grep -Fqx -- "$MANAGED_FILE_MARKER" "$file" || return 1
+  case "$item" in
+    fluttairbar.desktop)
+      expected_exec="Exec=$(desktop_exec_quote "$HOME/.local/bin/fluttairbar") --background"
+      [[ -x "$HOME/.local/opt/fluttairbar/fluttairbar" ]] &&
+        [[ "$(readlink -f "$HOME/.local/bin/fluttairbar")" == "$HOME/.local/opt/fluttairbar/fluttairbar" ]] &&
+        grep -Fqx "$expected_exec" "$file" &&
+        grep -Fqx 'X-GNOME-Autostart-enabled=true' "$file" &&
+        ! grep -Eq '^Hidden=(true|1|yes)$' "$file"
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+autostart_disabled_healthy() {
+  local item="$1" file="$CONFIG_HOME/autostart/$1"
+  [[ -s "$file" ]] || return 1
+  case "$item" in
+    fluttairbar.desktop)
+      grep -Fqx -- "$MANAGED_FILE_MARKER" "$file" &&
+        grep -Fqx 'Hidden=true' "$file" &&
+        grep -Fqx 'X-GNOME-Autostart-enabled=false' "$file"
+      ;;
+    *) return 1 ;;
+  esac
+}
+
+terminal_launcher_healthy() {
+  local launcher="$DATA_HOME/applications/org.gnome.Terminal.desktop"
+  [[ -s "$launcher" ]] &&
+    grep -Fqx -- "$MANAGED_FILE_MARKER" "$launcher" &&
+    grep -Fqx 'TryExec=/usr/bin/gnome-terminal' "$launcher" &&
+    grep -Fqx 'Exec=/usr/bin/env --unset=GNOME_TERMINAL_SCREEN --unset=GNOME_TERMINAL_SERVICE /usr/bin/gnome-terminal' "$launcher" &&
+    grep -Fqx 'StartupNotify=false' "$launcher" &&
+    grep -Fqx 'Exec=/usr/bin/env --unset=GNOME_TERMINAL_SCREEN --unset=GNOME_TERMINAL_SERVICE /usr/bin/gnome-terminal --window' "$launcher"
+}
+
+doctor() {
+  local failed=0 role package repo destination command_name item favorites declared path gtk_value
+  detect_os
+  printf '%-22s %s\n' "Operating system" "${OS_LABEL}"
+  os_supported || failed=1
+  for role in "${ROLES[@]}"; do
+    while IFS= read -r package || [[ -n "$package" ]]; do
+      package="${package%%#*}"
+      package="${package//[[:space:]]/}"
+      [[ -z "$package" ]] && continue
+      if ! dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q 'ok installed'; then
+        printf 'MISSING package %s (%s)\n' "$package" "$role"
+        failed=1
+      fi
+    done <"$ROOT/roles/$role.packages"
+  done
+  for command_name in git gh; do
+    command -v "$command_name" >/dev/null 2>&1 ||
+      { printf 'MISSING command %s\n' "$command_name"; failed=1; }
+  done
+  for item in "${EXTERNALS[@]}"; do
+    case "$item" in
+      brave) command_name="brave-origin-stable" ;;
+      tailscale) command_name="tailscale" ;;
+      mise) command_name="mise" ;;
+      opencode) command_name="opencode" ;;
+      pi) command_name="pi" ;;
+      codex) command_name="codex" ;;
+      hermes) command_name="hermes" ;;
+    esac
+    command_available "$command_name" ||
+      { printf 'MISSING external %s (%s)\n' "$item" "$command_name"; failed=1; }
+  done
+  if has_external mise && ! doctor_mise_commands; then
+    failed=1
+  fi
+  for item in "${COMPONENTS[@]}"; do
+    if component_healthy "$item"; then
+      printf 'OK component %s\n' "$item"
+    else
+      printf 'MISSING component %s\n' "$item"
+      failed=1
+    fi
+  done
+  for repo in "${REPOSITORIES[@]}"; do
+    destination="$(repo_destination "$repo")"
+    [[ -d "$destination/.git" ]] || { printf 'MISSING repo %s\n' "$repo"; failed=1; }
+  done
+  if ((${#DATA_PATHS[@]})); then
+    for declared in "${DATA_PATHS[@]}"; do
+      path="$(expand_home "$declared")"
+      validate_home_path "$path"
+      if [[ -e "$path" ]]; then
+        printf 'OK data path %s\n' "$declared"
+      else
+        printf 'MISSING data path %s\n' "$declared"
+        failed=1
+      fi
+    done
+    printf 'NOTE declared data presence does not prove backup retention or application consistency\n'
+  fi
+  if ((${#PINS[@]})); then
+    prepare_desktop_session
+    if command -v gsettings >/dev/null 2>&1; then
+      favorites="$(gsettings get org.cinnamon favorite-apps 2>/dev/null || true)"
+      for item in "${PINS[@]}"; do
+        if ! desktop_file_exists "$item"; then
+          printf 'MISSING launcher %s\n' "$item"
+          failed=1
+        elif [[ "$favorites" != *"$item"* ]]; then
+          printf 'MISSING pin %s in Cinnamon favorites\n' "$item"
+          failed=1
+        elif ! pin_in_panel "$item"; then
+          printf 'MISSING pin %s in Cinnamon panel\n' "$item"
+          failed=1
+        else
+          printf 'OK pin %s\n' "$item"
+        fi
+      done
+    else
+      printf 'MISSING gsettings; pinned applications not checked\n'
+      failed=1
+    fi
+  fi
+  if terminal_launcher_is_pinned; then
+    if terminal_launcher_healthy; then
+      printf 'OK terminal launcher startup handoff\n'
+    else
+      printf 'MISSING terminal launcher startup handoff\n'
+      failed=1
+    fi
+  fi
+  if [[ -n "$PANEL_HEIGHT" ]]; then
+    if panel_height_healthy "$PANEL_HEIGHT"; then
+      printf 'OK panel height %s\n' "$PANEL_HEIGHT"
+    else
+      printf 'MISSING panel height %s\n' "$PANEL_HEIGHT"
+      failed=1
+    fi
+  fi
+  if [[ -n "$GROUP_WINDOWS" ]]; then
+    if group_windows_healthy "$GROUP_WINDOWS"; then
+      printf 'OK group windows %s\n' "$GROUP_WINDOWS"
+    else
+      printf 'MISSING group windows %s\n' "$GROUP_WINDOWS"
+      failed=1
+    fi
+  fi
+  if [[ -n "$WINDOW_TITLE_DISPLAY" ]]; then
+    if window_title_display_healthy "$WINDOW_TITLE_DISPLAY"; then
+      printf 'OK window title display %s\n' "$WINDOW_TITLE_DISPLAY"
+    else
+      printf 'MISSING window title display %s\n' "$WINDOW_TITLE_DISPLAY"
+      failed=1
+    fi
+  fi
+  if [[ -n "$PANEL_ICON_SIZE" ]]; then
+    if panel_icon_size_healthy "$PANEL_ICON_SIZE"; then
+      printf 'OK panel icon size %s\n' "$PANEL_ICON_SIZE"
+    else
+      printf 'MISSING panel icon size %s\n' "$PANEL_ICON_SIZE"
+      failed=1
+    fi
+  fi
+  for item in "${AUTOSTARTS[@]}"; do
+    if autostart_healthy "$item"; then
+      printf 'OK autostart %s\n' "$item"
+    else
+      printf 'MISSING autostart %s\n' "$item"
+      failed=1
+    fi
+  done
+  for item in "${DISABLED_AUTOSTARTS[@]}"; do
+    if autostart_disabled_healthy "$item"; then
+      printf 'OK disabled autostart %s\n' "$item"
+    else
+      printf 'MISSING disabled autostart %s\n' "$item"
+      failed=1
+    fi
+  done
+  if ((${#SHELL_PATHS[@]})) && ! shell_path_healthy; then
+    printf 'MISSING shell PATH additions\n'
+    failed=1
+  fi
+  [[ -z "$GTK_THEME" ]] || {
+    if gtk_theme_healthy "$GTK_THEME"; then
+      printf 'OK GTK theme %s\n' "$GTK_THEME"
+    else
+      printf 'MISSING GTK theme %s\n' "$GTK_THEME"
+      failed=1
+    fi
+  }
+  [[ -z "$GTK_ICON_THEME" ]] || {
+    if gtk_icon_theme_healthy "$GTK_ICON_THEME"; then
+      printf 'OK GTK icon theme %s\n' "$GTK_ICON_THEME"
+    else
+      printf 'MISSING GTK icon theme %s\n' "$GTK_ICON_THEME"
+      failed=1
+    fi
+  }
+  (( failed == 0 ))
+}
+
+data_check() {
+  local declared path failed=0
+  for declared in "${DATA_PATHS[@]}"; do
+    path="$(expand_home "$declared")"
+    validate_home_path "$path"
+    if [[ -e "$path" ]]; then
+      du -sh "$path"
+    else
+      printf 'MISSING %s\n' "$path"
+      failed=1
+    fi
+  done
+  (( failed == 0 ))
+}
+
+data_sync() {
+  local destination="$1" declared path relative normalized_destination source_path destination_parent backup_fd
+  local -a sources=()
+  [[ -n "$destination" ]] || fail "data-sync requires a destination"
+  ((${#DATA_PATHS[@]} > 0)) || fail "profile has no data paths"
+  for declared in "${DATA_PATHS[@]}"; do
+    path="$(expand_home "$declared")"
+    validate_home_path "$path"
+    [[ -e "$path" ]] || fail "declared data path is missing: $path"
+    if [[ -d "$path" && -n "$(find "$path" -type l -print -quit)" ]]; then
+      fail "declared data contains symbolic links and needs a narrower reviewed boundary: $path"
+    fi
+    relative="./${path#"$HOME/"}"
+    sources+=("$relative")
+  done
+  if [[ "$destination" != *:* ]]; then
+    validate_local_destination "$destination"
+    normalized_destination="$(realpath -m -- "$destination")"
+    for declared in "${DATA_PATHS[@]}"; do
+      path="$(expand_home "$declared")"
+      source_path="$(realpath -m -- "$path")"
+      if [[ "$normalized_destination" == "$source_path" ||
+        "$normalized_destination" == "$source_path/"* ||
+        "$source_path" == "$normalized_destination/"* ]]; then
+        fail "local backup destination overlaps declared data: $destination"
+      fi
+    done
+    if (( APPLY )); then
+      [[ ! -e "$normalized_destination" && ! -L "$normalized_destination" ]] ||
+        fail "local backup destination must be a new path: $destination"
+      destination_parent="$(dirname -- "$normalized_destination")"
+      [[ -d "$destination_parent" ]] ||
+        fail "local backup destination parent does not exist: $destination_parent"
+      mkdir -m 0700 -- "$normalized_destination"
+      exec {backup_fd}<"$normalized_destination"
+      destination="/proc/$$/fd/$backup_fd/"
+    else
+      destination="$normalized_destination/"
+    fi
+  fi
+  log "Copying ${#sources[@]} declared paths without deletion"
+  if (( APPLY )); then
+    (
+      cd "$HOME"
+      rsync -aR --human-readable --info=progress2 "${sources[@]}" "$destination"
+    )
+  else
+    printf 'PLAN rsync -aR --human-readable --info=progress2 <declared paths> %q\n' "$destination"
+  fi
+  log "Verify the destination independently before erasing any source device."
+}
+
+SECURE_DIR_FD=""
+SECURE_DIR_MISSING=0
+
+secure_open_home_directory() {
+  local relative="$1" create="$2" remaining component current_fd next_fd expected actual candidate
+  SECURE_DIR_FD=""
+  SECURE_DIR_MISSING=0
+  exec {current_fd}<"$HOME"
+  expected="$(realpath -e -- "$HOME")"
+  actual="$(readlink -f -- "/proc/$$/fd/$current_fd")"
+  [[ "$actual" == "$expected" ]] || fail "current home changed during restore"
+  remaining="$relative"
+  while [[ -n "$remaining" ]]; do
+    if [[ "$remaining" == */* ]]; then
+      component="${remaining%%/*}"
+      remaining="${remaining#*/}"
+    else
+      component="$remaining"
+      remaining=""
+    fi
+    [[ -n "$component" && "$component" != "." && "$component" != ".." ]] ||
+      fail "invalid restore path component"
+    expected="$expected/$component"
+    candidate="/proc/$$/fd/$current_fd/$component"
+    if [[ ! -e "$candidate" && ! -L "$candidate" ]]; then
+      if (( ! create )); then
+        exec {current_fd}<&-
+        SECURE_DIR_MISSING=1
+        return 0
+      fi
+      mkdir -m 0700 -- "$candidate"
+    fi
+    [[ ! -L "$candidate" ]] || fail "restore target must not traverse a symbolic link"
+    exec {next_fd}<"$candidate"
+    [[ -d "/proc/$$/fd/$next_fd" ]] || fail "restore target directory changed type"
+    actual="$(readlink -f -- "/proc/$$/fd/$next_fd")"
+    [[ "$actual" == "$expected" ]] || fail "restore target resolved outside its declared path"
+    exec {current_fd}<&-
+    current_fd="$next_fd"
+  done
+  SECURE_DIR_FD="$current_fd"
+}
+
+restore_relative_path() {
+  local backup_root="$1" source="$2"
+  printf '%s\n' "${source#"$backup_root/"}"
+}
+
+restore_preflight_file() {
+  local backup_root="$1" source="$2" relative parent name target
+  relative="$(restore_relative_path "$backup_root" "$source")"
+  parent="${relative%/*}"
+  name="${relative##*/}"
+  [[ "$parent" != "$relative" ]] || parent=""
+  secure_open_home_directory "$parent" 0
+  (( SECURE_DIR_MISSING )) && return 0
+  target="/proc/$$/fd/$SECURE_DIR_FD/$name"
+  [[ ! -L "$target" ]] || fail "restore target must not be a symbolic link"
+  if [[ -e "$target" ]]; then
+    [[ -f "$target" ]] || fail "restore type conflict at an existing target"
+    cmp -s -- "$source" "$target" || ((RESTORE_CONFLICTS += 1))
+  fi
+  exec {SECURE_DIR_FD}<&-
+}
+
+restore_apply_file() {
+  local backup_root="$1" source="$2" relative parent name target temporary
+  relative="$(restore_relative_path "$backup_root" "$source")"
+  parent="${relative%/*}"
+  name="${relative##*/}"
+  [[ "$parent" != "$relative" ]] || parent=""
+  secure_open_home_directory "$parent" 1
+  target="/proc/$$/fd/$SECURE_DIR_FD/$name"
+  [[ ! -L "$target" ]] || fail "restore target became a symbolic link"
+  if [[ -e "$target" ]]; then
+    if [[ ! -f "$target" ]] || ! cmp -s -- "$source" "$target"; then
+      fail "restore target changed after conflict preflight"
+    fi
+    exec {SECURE_DIR_FD}<&-
+    return 0
+  fi
+  temporary="$(mktemp "/proc/$$/fd/$SECURE_DIR_FD/.linuxmice-restore.XXXXXX")"
+  cp -p -- "$source" "$temporary"
+  if ! ln -- "$temporary" "$target"; then
+    rm -f -- "$temporary"
+    fail "restore target appeared after conflict preflight"
+  fi
+  rm -f -- "$temporary"
+  exec {SECURE_DIR_FD}<&-
+}
+
+data_restore() {
+  local backup_root="$1" declared path relative source current normalized
+  local -a sources=()
+  [[ -d "$backup_root" ]] || fail "data-restore requires a local backup directory: $backup_root"
+  backup_root="$(cd "$backup_root" && pwd -P)"
+  ((${#DATA_PATHS[@]} > 0)) || fail "profile has no data paths"
+  for declared in "${DATA_PATHS[@]}"; do
+    path="$(expand_home "$declared")"
+    validate_home_path "$path"
+    relative="${path#"$HOME/"}"
+    source="$backup_root/$relative"
+    validate_backup_source "$backup_root" "$source"
+    [[ -e "$source" ]] || fail "declared backup path is missing: $source"
+    if [[ -d "$source" ]]; then
+      while IFS= read -r current; do
+        normalized="$(realpath -m -- "$current")"
+        [[ "$normalized" == "$source" || "$normalized" == "$source/"* ]] ||
+          fail "backup entry resolves outside its declared source: $current"
+        [[ ! -L "$current" ]] || fail "backup data must not contain symbolic links: $current"
+      done < <(find "$source" -mindepth 0 -print)
+    elif [[ -L "$source" ]]; then
+      fail "backup data must not be a symbolic link: $source"
+    fi
+    sources+=("./$relative")
+  done
+  RESTORE_CONFLICTS=0
+  for source in "${sources[@]}"; do
+    source="$backup_root/${source#./}"
+    if [[ -f "$source" ]]; then
+      restore_preflight_file "$backup_root" "$source"
+    else
+      while IFS= read -r -d '' current; do
+        relative="$(restore_relative_path "$backup_root" "$current")"
+        secure_open_home_directory "$relative" 0
+        if (( ! SECURE_DIR_MISSING )); then
+          exec {SECURE_DIR_FD}<&-
+        fi
+      done < <(find "$source" -type d -print0)
+      while IFS= read -r -d '' current; do
+        [[ -f "$current" ]] && restore_preflight_file "$backup_root" "$current"
+      done < <(find "$source" -type f -print0)
+    fi
+  done
+  (( RESTORE_CONFLICTS == 0 )) ||
+    fail "restore found $RESTORE_CONFLICTS existing files that differ; no target data was changed"
+  log "Restore preflight passed for ${#sources[@]} declared paths"
+  if (( APPLY )); then
+    for source in "${sources[@]}"; do
+      source="$backup_root/${source#./}"
+      if [[ -d "$source" ]]; then
+        while IFS= read -r -d '' current; do
+          relative="$(restore_relative_path "$backup_root" "$current")"
+          secure_open_home_directory "$relative" 1
+          exec {SECURE_DIR_FD}<&-
+        done < <(find "$source" -type d -print0)
+        while IFS= read -r -d '' current; do
+          restore_apply_file "$backup_root" "$current"
+        done < <(find "$source" -type f -print0)
+      else
+        restore_apply_file "$backup_root" "$source"
+      fi
+    done
+    log "Declared files restored additively. Re-establish authentication and verify applications."
+  else
+    log "Restore preflight complete; no files were changed."
+  fi
+}
+
+inventory() {
+  local directory remote slug source item link target favorites panel_height group_windows window_title_display role_count=0 relative shell_path gtk_value forgejo_url="" base
+  printf 'schema 1\n'
+  for item in workstation development laptop server; do
+    if role_healthy "$item"; then
+      printf 'role %s\n' "$item"
+      ((role_count += 1))
+    fi
+  done
+  (( role_count > 0 )) || fail "no complete supported role was observed; create the profile explicitly"
+  printf 'repo-root ~/Documents/github\n'
+  command_available mise && printf 'external mise\n'
+  command_available opencode && printf 'external opencode\n'
+  command_available pi && printf 'external pi\n'
+  command_available codex && printf 'external codex\n'
+  command_available hermes && printf 'external hermes\n'
+  command_available brave-origin-stable && printf 'external brave\n'
+  command_available tailscale && printf 'external tailscale\n'
+  for directory in "$HOME"/Documents/github/* "$HOME"/Documents/gitlab/* "$HOME"/Documents/forgejo/*; do
+    [[ -d "$directory/.git" ]] || continue
+    remote="$(git -C "$directory" remote get-url origin 2>/dev/null || true)"
+    source=""
+    case "$remote" in
+      https://github.com/*) slug="${remote#https://github.com/}"; source="github" ;;
+      git@github.com:*) slug="${remote#git@github.com:}"; source="github" ;;
+      git@gitlab.com:*) slug="${remote#git@gitlab.com:}"; source="gitlab" ;;
+      ssh://*|https://*)
+        # A checkout under ~/Documents/forgejo: its remote is the profile's
+        # forgejo-url followed by owner/name. One Forgejo per profile.
+        slug=""
+        if [[ "$directory" == "$HOME/Documents/forgejo/"* ]]; then
+          base="${remote%/*/*}"
+          if [[ "$base" =~ ^(ssh|https)://([A-Za-z0-9._-]+@)?[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._-]+)*$ ]] &&
+            [[ -z "$forgejo_url" || "$base" == "$forgejo_url" ]]; then
+            forgejo_url="$base"
+            slug="${remote#"$base"/}"
+            source="forgejo"
+            printf 'forgejo-url %s\n' "$forgejo_url"
+          fi
+        fi
+        ;;
+      *) slug="" ;;
+    esac
+    slug="${slug%.git}"
+    if [[ "$source" == "github" && "$slug" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+      printf 'repo %s\n' "$slug"
+    elif [[ -n "$source" && "$slug" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+      printf 'repo %s/%s\n' "$source" "$slug"
+    fi
+    if [[ -z "$source" ]] ||
+      [[ -n "$(git -C "$directory" status --porcelain 2>/dev/null)" ]]; then
+      relative="${directory#*Documents/}"
+      if [[ "$relative" =~ ^[A-Za-z0-9._/-]+$ ]]; then
+        printf 'data ~/Documents/%s\n' "$relative"
+      else
+        printf 'WARNING skipped one repository path that cannot be represented safely in a profile\n' >&2
+      fi
+    fi
+  done | sort -u
+  # The tools installed from releases: ~/.local/bin links into ~/.local/opt/NAME.
+  for link in "$HOME"/.local/bin/*; do
+    [[ -L "$link" ]] || continue
+    target="$(readlink "$link")"
+    case "$target" in
+      "$HOME"/.local/opt/*/*)
+        item="${target#"$HOME"/.local/opt/}"
+        item="${item%%/*}"
+        [[ "$item" =~ ^[a-z0-9][a-z0-9-]{0,40}$ ]] && printf 'component %s\n' "$item"
+        ;;
+    esac
+  done | sort -u
+  prepare_desktop_session
+  favorites="$(gsettings get org.cinnamon favorite-apps 2>/dev/null || true)"
+  # Every favorite that is also pinned in the panel and still installed.
+  while IFS= read -r item; do
+    [[ "$item" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,100}\.desktop$ ]] || continue
+    desktop_file_exists "$item" && pin_in_panel "$item" && printf 'pin %s\n' "$item"
+  done < <(grep -o '[A-Za-z0-9][A-Za-z0-9._-]*\.desktop' <<<"$favorites")
+  panel_height="$(current_panel_height || true)"
+  [[ -z "$panel_height" ]] || printf 'panel-height %s\n' "$panel_height"
+  group_windows="$(current_group_windows || true)"
+  [[ -z "$group_windows" ]] || printf 'group-windows %s\n' "$group_windows"
+  window_title_display="$(current_window_title_display || true)"
+  [[ -z "$window_title_display" ]] || printf 'window-title-display %s\n' "$window_title_display"
+  panel_icon_size="$(current_panel_icon_size || true)"
+  [[ -z "$panel_icon_size" ]] || printf 'panel-icon-size %s\n' "$panel_icon_size"
+  autostart_healthy fluttairbar.desktop && \
+    printf 'autostart fluttairbar.desktop\n'
+  autostart_disabled_healthy fluttairbar.desktop && \
+    printf 'autostart-disabled fluttairbar.desktop\n'
+  while IFS= read -r shell_path; do
+    printf 'shell-path %s\n' "$shell_path"
+  done < <(current_shell_paths)
+  gtk_value="$(current_gtk_setting gtk-theme)" && printf 'gtk-theme %s\n' "$gtk_value"
+  gtk_value="$(current_gtk_setting icon-theme)" && printf 'gtk-icon-theme %s\n' "$gtk_value"
+  printf '# Add ignored/non-Git data explicitly, for example:\n'
+  printf '# data ~/Documents/example-data\n'
+}
+
+[[ -n "$COMMAND" ]] || { usage; exit 2; }
+case "$COMMAND" in
+  inventory)
+    inventory
+    exit 0
+    ;;
+  plan|doctor|apply|data-check|data-sync|data-restore)
+    [[ -n "$PROFILE" ]] || fail "$COMMAND requires a profile"
+    if [[ "$COMMAND" == "data-sync" || "$COMMAND" == "data-restore" ]]; then
+      (($# >= 3)) || fail "$COMMAND requires a destination"
+      DESTINATION="$3"
+      shift 3
+    else
+      DESTINATION=""
+      shift 2
+    fi
+    while (($#)); do
+      case "$1" in
+        -y | --yes) APPLY=1 ;;
+          --phase)
+          shift
+          PHASE="${1:-}"
+          case "$PHASE" in system|tools|desktop|repos|components) ;; *) fail "invalid phase $PHASE" ;; esac
+          ;;
+        *) fail "unknown argument: $1" ;;
+      esac
+      shift
+    done
+    parse_profile "$PROFILE"
+    ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac
+
+case "$COMMAND" in
+  plan)
+    profile_plan
+    ;;
+  doctor)
+    doctor
+    ;;
+  data-check)
+    data_check
+    ;;
+  data-sync)
+    (( APPLY )) || fail "data-sync requires --yes"
+    data_sync "$DESTINATION"
+    ;;
+  data-restore)
+    data_restore "$DESTINATION"
+    ;;
+  apply)
+    (( APPLY )) || fail "apply requires --yes"
+    require_supported
+    case "$PHASE" in
+      all)
+        install_system
+        install_tools
+        clone_repositories
+        install_components
+        apply_desktop
+        ;;
+      system) install_system ;;
+      tools) install_tools ;;
+      desktop) apply_desktop ;;
+      repos) clone_repositories ;;
+      components) install_components ;;
+    esac
+    ;;
+esac

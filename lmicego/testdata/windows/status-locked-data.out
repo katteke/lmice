@@ -1,0 +1,14 @@
+pc2: Microsoft Windows 11 Pro (build 26100), Example Computers Inc. Laptop 15 G2, up 52 h
+  memory     5.6 GB of 15.8 GB free
+  C:         37.3 GB of 475.0 GB free
+  security   Defender on, firewall partly off, restart pending
+  battery    81%, on power
+  gpu        NVIDIA GeForce RTX 3070 Laptop GPU (driver 610.88): 86 C, 14 W, P8, 3% busy, 120/8192 MB
+  busy       CPU 7%; most memory: MsMpEng 0.4 GB, explorer 0.2 GB
+  startup    2 programs: SecurityHealth, OneDrive
+  task       \LinuxMice\LinuxMice WSL: Ready
+  ! Windows waits for a restart to finish updates
+  ! Windows Firewall is off for: Public
+  ! C: is more than 90% full
+  ! Fast Startup is on: after Shut down, startup tasks may not run; Restart always runs them
+  ! NVIDIA GeForce RTX 3070 Laptop GPU is at 86 C

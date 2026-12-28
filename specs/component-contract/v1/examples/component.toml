@@ -1,0 +1,41 @@
+schema_version = "linuxmice.component.v1"
+id = "example.notes"
+display_name = "Example Notes"
+version = "1.0.0"
+summary = "A standalone example that can optionally use LinuxMice identity."
+component_type = "application"
+standalone = true
+platforms = ["debian-13", "ubuntu-24.04"]
+documentation = "https://docs.example.test/example-notes/"
+
+[installation]
+package = "example-notes"
+service = "example-notes.service"
+
+[capabilities]
+provides = ["app.notes"]
+requires = []
+optional = ["identity.oidc"]
+
+[interfaces]
+mode = "loopback-http"
+commands = []
+endpoints = ["http://127.0.0.1:8080/health"]
+
+[authentication]
+required = ["local-account"]
+optional = ["oidc"]
+provides = []
+
+[data]
+ownership = "Example Notes owns its database and exposes only its public contract."
+backup_responsibility = "The Example Notes operator owns backup, restore, retention, and export."
+
+[health]
+kind = "http"
+read_only = true
+timeout_ms = 1000
+
+[health.http]
+url = "http://127.0.0.1:8080/health"
+expected_status = 200

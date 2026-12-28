@@ -1,0 +1,14 @@
+[Unit]
+Description=Verify an OpenClaw owner request
+
+[Service]
+User=lmassist
+Group=lmassist
+ExecStart=/usr/local/libexec/lmice-assistant-relay --verify-delegate
+StandardInput=socket
+StandardOutput=socket
+RuntimeMaxSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes

@@ -1,0 +1,2 @@
+{"product":"LinuxMice","id":"lm-1793005000-900","unix_seconds":1793005000,"component":"lmice","action":"root.install","outcome":"success","target":null,"dry_run":false,"details":{"command":"lmice root install -y","via":"terminal"}}
+{"product":"LinuxMice","id":"lm-1794440000-901","unix_seconds":1794440000,"component":"lmice","action":"services.restart","outcome":"success","target":"demo.service","dry_run":false,"details":{"command":"lmice services restart demo.service -y","via":"claude","prev":"18da790a8e670aeb"}}

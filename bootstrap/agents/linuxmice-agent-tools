@@ -1,0 +1,300 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROGRAM="$(basename "$0")"
+SCRIPT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+COMMAND="${1:-plan}"
+if (($#)); then
+  shift
+fi
+
+APPLY=0
+declare -a REQUESTED=()
+declare -A RESOLVED_VERSIONS=()
+ALLOW_FRESH=0
+MIN_AGE_DAYS="${LINUXMICE_AGENT_MIN_AGE_DAYS:-14}"
+TOOLS_ROOT="${LINUXMICE_AGENT_TOOLS_ROOT:-$HOME/.local/agent-tools}"
+BIN_ROOT="${LINUXMICE_USER_BIN_ROOT:-$HOME/.local/bin}"
+STATE_ROOT="${XDG_STATE_HOME:-$HOME/.local/state}/linuxmice"
+
+usage() {
+  cat <<'EOF'
+Usage:
+  linuxmice-agent-tools plan [opencode|pi|codex...]
+  linuxmice-agent-tools apply --yes [--allow-fresh] [opencode|pi|codex...]
+  linuxmice-agent-tools doctor [opencode|pi|codex...]
+
+With no tool names, OpenCode and Pi are selected. Codex can be selected
+explicitly. Installs are isolated
+below ~/.local/agent-tools and only managed symlinks are placed in
+~/.local/bin. Existing authentication and session history are preserved.
+
+Supply-chain gate: apply refuses npm packages published less than
+LINUXMICE_AGENT_MIN_AGE_DAYS (default 14) days ago. Pass --allow-fresh only
+after reviewing the package deliberately.
+EOF
+}
+
+fail() {
+  printf '%s: %s\n' "$PROGRAM" "$*" >&2
+  exit 1
+}
+
+select_tools() {
+  local item
+  if ((${#REQUESTED[@]} == 0)); then
+    REQUESTED=(opencode pi)
+  fi
+  for item in "${REQUESTED[@]}"; do
+    case "$item" in
+      opencode|pi|codex) ;;
+      *) fail "unknown agent tool: $item" ;;
+    esac
+  done
+}
+
+parse_args() {
+  while (($#)); do
+    case "$1" in
+      -y | --yes) APPLY=1 ;;
+      --allow-fresh) ALLOW_FRESH=1 ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      --*) fail "unknown option: $1" ;;
+      *) REQUESTED+=("$1") ;;
+    esac
+    shift
+  done
+  select_tools
+}
+
+npm_publish_epoch() {
+  local pkg="$1" version="$2"
+  "${NODE_RUNNER[@]}" npm view "$pkg" time --json 2>/dev/null |
+    node_run -e '
+      let data = "";
+      process.stdin.on("data", (chunk) => { data += chunk; });
+      process.stdin.on("end", () => {
+        try {
+          const times = JSON.parse(data);
+          const epoch = Date.parse(times[process.argv[1]] || "");
+          process.stdout.write(Number.isFinite(epoch) ? String(epoch) : "");
+        } catch (error) {
+          process.exitCode = 2;
+        }
+      });
+    ' "$version"
+}
+
+check_age_gate() {
+  local item pkg version epoch now days
+  for item in "${REQUESTED[@]}"; do
+    case "$item" in
+      opencode) pkg="opencode-ai" ;;
+      pi) pkg="@earendil-works/pi-coding-agent" ;;
+      codex) pkg="@openai/codex" ;;
+    esac
+    version="$("${NODE_RUNNER[@]}" npm view "$pkg" version 2>/dev/null)" ||
+      fail "cannot resolve latest $pkg from the npm registry"
+    RESOLVED_VERSIONS["$item"]="$version"
+    if (( MIN_AGE_DAYS == 0 )); then
+      log "OK $item: resolved exact package $pkg@$version (age gate disabled)"
+      continue
+    fi
+    epoch="$(npm_publish_epoch "$pkg" "$version")"
+    [[ "$epoch" =~ ^[0-9]+$ ]] ||
+      fail "cannot determine publish date of $pkg@$version; refusing unverified package"
+    now="$(( $(date +%s) * 1000 ))"
+    days="$(( (now - epoch) / 86400000 ))"
+    if (( days < MIN_AGE_DAYS )); then
+      if (( ALLOW_FRESH )); then
+        log "WARN $item: $pkg@$version is ${days}d old (gate ${MIN_AGE_DAYS}d); proceeding because --allow-fresh"
+      else
+        fail "$item: $pkg@$version was published ${days} day(s) ago; the npm age gate is ${MIN_AGE_DAYS} days. Retry later or pass --allow-fresh after reviewing the package."
+      fi
+    else
+      log "OK $item: $pkg@$version is ${days}d old (gate ${MIN_AGE_DAYS}d)"
+    fi
+  done
+}
+
+node_version_ok() {
+  local raw major minor
+  raw="$("$@" node --version 2>/dev/null)" || return 1
+  raw="${raw#v}"
+  IFS=. read -r major minor _ <<<"$raw"
+  [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ ]] || return 1
+  (( major > 22 || (major == 22 && minor >= 19) ))
+}
+
+declare -a NODE_RUNNER=()
+
+prepare_node() {
+  if command -v mise >/dev/null 2>&1; then
+    if (( APPLY )); then
+      mise install --locked node@24
+    fi
+    NODE_RUNNER=(mise exec --locked node@24 --)
+  elif node_version_ok env; then
+    NODE_RUNNER=(env)
+  else
+    fail "mise or Node.js 22.19+ is required"
+  fi
+}
+
+npm_run() {
+  "${NODE_RUNNER[@]}" npm "$@"
+}
+
+node_run() {
+  "${NODE_RUNNER[@]}" node "$@"
+}
+
+managed_link() {
+  local link="$1" target="$2" current=""
+  if [[ -L "$link" ]]; then
+    current="$(readlink "$link")"
+    case "$current" in
+      "$TOOLS_ROOT"/*) ;;
+      *) fail "refusing to replace unmanaged symlink: $link -> $current" ;;
+    esac
+  elif [[ -e "$link" ]]; then
+    fail "refusing to replace non-symlink path: $link"
+  fi
+  ln -sfn "$target" "$link"
+}
+
+write_minimal_configs() {
+  local opencode_dir="$HOME/.config/opencode"
+  local pi_dir="$HOME/.pi/agent"
+  mkdir -p "$opencode_dir" "$pi_dir"
+  chmod 700 "$opencode_dir" "$pi_dir"
+  node_run "$SCRIPT_ROOT/merge-agent-config.mjs"
+}
+
+install_opencode() {
+  local prefix="$TOOLS_ROOT/opencode" version="${RESOLVED_VERSIONS[opencode]:-}"
+  [[ -n "$version" ]] || fail "OpenCode version was not resolved by the age gate"
+  mkdir -p "$prefix"
+  npm_run install --global --prefix "$prefix" "opencode-ai@$version"
+  [[ -x "$prefix/bin/opencode" ]] ||
+    fail "OpenCode package did not create $prefix/bin/opencode"
+  managed_link "$BIN_ROOT/opencode" "$prefix/bin/opencode"
+}
+
+install_pi() {
+  local prefix="$TOOLS_ROOT/pi" version="${RESOLVED_VERSIONS[pi]:-}"
+  [[ -n "$version" ]] || fail "Pi version was not resolved by the age gate"
+  mkdir -p "$prefix"
+  npm_run install --global --prefix "$prefix" --ignore-scripts \
+    "@earendil-works/pi-coding-agent@$version"
+  [[ -x "$prefix/bin/pi" ]] || fail "Pi package did not create $prefix/bin/pi"
+  managed_link "$BIN_ROOT/pi" "$prefix/bin/pi"
+}
+
+install_codex() {
+  local prefix="$TOOLS_ROOT/codex" version="${RESOLVED_VERSIONS[codex]:-}"
+  [[ -n "$version" ]] || fail "Codex version was not resolved by the age gate"
+  mkdir -p "$prefix"
+  npm_run install --global --prefix "$prefix" "@openai/codex@$version"
+  [[ -x "$prefix/bin/codex" ]] ||
+    fail "Codex package did not create $prefix/bin/codex"
+  managed_link "$BIN_ROOT/codex" "$prefix/bin/codex"
+}
+
+package_version() {
+  local package_json="$1"
+  node_run -p "require(process.argv[1]).version" "$package_json"
+}
+
+write_inventory() {
+  local temporary item prefix package_json version kib
+  mkdir -p "$STATE_ROOT"
+  temporary="$(mktemp "$STATE_ROOT/agent-tools.XXXXXX")"
+  chmod 600 "$temporary"
+  printf 'tool\tversion\tinstalled_kib\tprefix\n' >"$temporary"
+  for item in "${REQUESTED[@]}"; do
+    prefix="$TOOLS_ROOT/$item"
+    case "$item" in
+      opencode) package_json="$prefix/lib/node_modules/opencode-ai/package.json" ;;
+      pi) package_json="$prefix/lib/node_modules/@earendil-works/pi-coding-agent/package.json" ;;
+      codex) package_json="$prefix/lib/node_modules/@openai/codex/package.json" ;;
+    esac
+    version="$(package_version "$package_json")"
+    kib="$(du -sk "$prefix" | awk '{print $1}')"
+    printf '%s\t%s\t%s\t%s\n' "$item" "$version" "$kib" "$prefix" >>"$temporary"
+  done
+  mv "$temporary" "$STATE_ROOT/agent-tools.tsv"
+}
+
+plan() {
+  local item
+  printf 'Agent tools root: %s\n' "$TOOLS_ROOT"
+  printf 'Command links:    %s\n' "$BIN_ROOT"
+  printf 'Inventory:        %s/agent-tools.tsv\n' "$STATE_ROOT"
+  printf 'Npm age gate:     %d days (checked at apply)\n' "$MIN_AGE_DAYS"
+  for item in "${REQUESTED[@]}"; do
+    case "$item" in
+      opencode) printf 'Install latest:   opencode-ai -> opencode\n' ;;
+      pi) printf 'Install latest:   @earendil-works/pi-coding-agent -> pi\n' ;;
+      codex) printf 'Install latest:   @openai/codex -> codex\n' ;;
+    esac
+  done
+  printf 'Auth:             operator login on each device; never copied\n'
+  printf 'Sessions:         preserved in each harness standard data directory\n'
+}
+
+apply() {
+  (( APPLY )) || fail "apply requires --yes"
+  (( EUID != 0 )) || fail "run as the target user, not root"
+  prepare_node
+  check_age_gate
+  mkdir -p "$TOOLS_ROOT" "$BIN_ROOT"
+  local item
+  for item in "${REQUESTED[@]}"; do
+    case "$item" in
+      opencode) install_opencode ;;
+      pi) install_pi ;;
+      codex) install_codex ;;
+    esac
+  done
+  write_minimal_configs
+  write_inventory
+  doctor
+}
+
+doctor() {
+  local item failed=0 expected resolved
+  for item in "${REQUESTED[@]}"; do
+    expected="$TOOLS_ROOT/$item/bin/$item"
+    if [[ ! -x "$expected" ]]; then
+      printf 'MISSING %s executable: %s\n' "$item" "$expected"
+      failed=1
+      continue
+    fi
+    if [[ ! -L "$BIN_ROOT/$item" ]]; then
+      printf 'MISSING %s managed link: %s\n' "$item" "$BIN_ROOT/$item"
+      failed=1
+      continue
+    fi
+    resolved="$(readlink -f "$BIN_ROOT/$item")"
+    if [[ "$resolved" != "$(readlink -f "$expected")" ]]; then
+      printf 'WRONG %s link target: %s\n' "$item" "$resolved"
+      failed=1
+      continue
+    fi
+    printf 'OK %s %s\n' "$item" "$("$expected" --version 2>/dev/null | head -1)"
+  done
+  (( failed == 0 ))
+}
+
+parse_args "$@"
+case "$COMMAND" in
+  plan) plan ;;
+  apply) apply ;;
+  doctor) doctor ;;
+  -h|--help|help) usage ;;
+  *) usage; exit 2 ;;
+esac

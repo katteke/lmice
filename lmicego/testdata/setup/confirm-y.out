@@ -1,0 +1,3 @@
+confirmed in the setup of dev1, copy on hub1
+  [rename.arch] "python3-requests" = "python-requests"
+  [rename.arch] "nosuchpkg" = "nosuch-tools"

@@ -1,0 +1,17 @@
+# The kernel's words for a USB network adapter whose firmware hangs: one
+# extended regular expression (grep -E, awk) per line, matched without
+# regard to case. A line counts for an adapter only when it also names the
+# adapter's USB interface (" 2-4:1.0: ") or its network interface, so a
+# message here never points at another device. lmice power recover's
+# adapter part (lmice-netreset) and lmice events read this list; a new
+# driver's message is a new line here, not new code. No single quote.
+#
+# rtw88 (Realtek): the firmware stopped answering the driver.
+failed to get tx report from firmware
+failed to send h2c command
+timed out to flush queue
+# Any driver: a firmware failure or error, in either word order.
+firmware.*(fail|error|timed out|not respond)
+(fail|error).*firmware
+# The network stack's watchdog: a transmit queue that never empties.
+transmit queue [0-9]+ timed out

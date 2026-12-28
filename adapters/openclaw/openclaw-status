@@ -1,0 +1,56 @@
+#!/bin/sh
+# The assistant's state in one line, for lmice (Integrations, Attention; the
+# component file's health): the unit, the version, its memory in use and
+# the age of the newest backup. Reads only what any account may: systemd's
+# view of the unit, the release's VERSION file and the backup folder's
+# file times. Never the assistant's token, config or memory.
+#   openclaw-status [status]
+# Exit 0: running, with a backup younger than 36 hours. Exit 1 otherwise
+# (lmice shows it as unhealthy; "stale" in the line marks an old backup).
+set -u
+unit=lmice-openclaw.service
+release=${OPENCLAW_STATUS_RELEASE:-/opt/openclaw/current}
+backups=${OPENCLAW_STATUS_BACKUPS:-/var/lib/lmassist/backups}
+now=$(date +%s)
+
+version=$(cat "$release/VERSION" 2>/dev/null || echo "?")
+state=$(systemctl show -p ActiveState --value "$unit" 2>/dev/null || echo unknown)
+[ -n "$state" ] || state=unknown
+if [ "$state" = inactive ] && ! systemctl cat "$unit" >/dev/null 2>&1; then
+	echo "OpenClaw is not installed here (adapters/openclaw/install.sh plan)"
+	exit 1
+fi
+memory=$(systemctl show -p MemoryCurrent --value "$unit" 2>/dev/null || echo)
+case "$memory" in
+"" | "[not set]" | *[!0-9]*) mem="memory unknown" ;;
+*) mem="$((memory / 1048576)) MiB in use" ;;
+esac
+since=$(systemctl show -p ActiveEnterTimestamp --value "$unit" 2>/dev/null || echo)
+
+newest=
+taken=0
+for f in "$backups"/*.tar.gz; do
+	[ -f "$f" ] || continue
+	t=$(stat -c %Y "$f" 2>/dev/null || echo 0)
+	if [ "$t" -gt "$taken" ]; then taken=$t newest=$f; fi
+done
+if [ -n "$newest" ]; then
+	hours=$(((now - taken) / 3600))
+	if [ "$hours" -ge 36 ]; then
+		backup="backup stale: newest ${hours} h old"
+	else
+		backup="backup ${hours} h ago"
+	fi
+else
+	backup="backup stale: none yet"
+fi
+
+if [ "$state" = active ]; then
+	line="OpenClaw $version: running since ${since:-?}, $mem, $backup"
+else
+	line="OpenClaw $version: $state (systemctl status $unit), $backup"
+fi
+echo "$line"
+[ "$state" = active ] || exit 1
+case "$backup" in *stale*) exit 1 ;; esac
+exit 0

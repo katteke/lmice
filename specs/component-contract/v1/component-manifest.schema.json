@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lmice:spec:component-manifest:v1",
+  "title": "LinuxMice component manifest v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "display_name",
+    "version",
+    "summary",
+    "component_type",
+    "standalone",
+    "installation",
+    "capabilities",
+    "interfaces",
+    "authentication",
+    "platforms",
+    "documentation",
+    "data",
+    "health"
+  ],
+  "properties": {
+    "schema_version": { "const": "linuxmice.component.v1" },
+    "id": { "$ref": "#/$defs/identifier" },
+    "display_name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "version": { "type": "string", "minLength": 1, "maxLength": 64 },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 280 },
+    "component_type": {
+      "enum": ["endpoint", "control-plane", "identity", "provider", "application", "integration", "catalog"]
+    },
+    "standalone": { "const": true },
+    "installation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["package"],
+      "properties": {
+        "package": { "type": "string", "pattern": "^[a-z0-9][a-z0-9+.-]{1,119}$" },
+        "service": { "type": "string", "pattern": "^[A-Za-z0-9@_.-]+\\.service$" }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provides", "requires", "optional"],
+      "properties": {
+        "provides": { "$ref": "#/$defs/capability_list" },
+        "requires": { "$ref": "#/$defs/capability_list" },
+        "optional": { "$ref": "#/$defs/capability_list" }
+      }
+    },
+    "interfaces": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "commands", "endpoints"],
+      "properties": {
+        "mode": { "enum": ["command", "stdio-json", "loopback-http", "unix-socket", "command-and-loopback-http", "command-and-unix-socket", "catalog-only"] },
+        "commands": { "$ref": "#/$defs/command_metadata_list" },
+        "endpoints": { "$ref": "#/$defs/endpoint_metadata_list" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "mode": { "const": "command" } } },
+          "then": { "properties": { "commands": { "minItems": 1 }, "endpoints": { "maxItems": 0 } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "stdio-json" } } },
+          "then": { "properties": { "commands": { "minItems": 1 }, "endpoints": { "maxItems": 0 } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "loopback-http" } } },
+          "then": { "properties": { "commands": { "maxItems": 0 }, "endpoints": { "$ref": "#/$defs/loopback_endpoint_list", "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "command-and-loopback-http" } } },
+          "then": { "properties": { "commands": { "minItems": 1 }, "endpoints": { "$ref": "#/$defs/loopback_endpoint_list", "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "unix-socket" } } },
+          "then": { "properties": { "commands": { "maxItems": 0 }, "endpoints": { "$ref": "#/$defs/unix_endpoint_list", "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "command-and-unix-socket" } } },
+          "then": { "properties": { "commands": { "minItems": 1 }, "endpoints": { "$ref": "#/$defs/unix_endpoint_list", "minItems": 1 } } }
+        },
+        {
+          "if": { "properties": { "mode": { "const": "catalog-only" } } },
+          "then": { "properties": { "commands": { "maxItems": 0 }, "endpoints": { "maxItems": 0 } } }
+        }
+      ]
+    },
+    "authentication": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "optional", "provides"],
+      "properties": {
+        "required": { "$ref": "#/$defs/capability_list" },
+        "optional": { "$ref": "#/$defs/capability_list" },
+        "provides": { "$ref": "#/$defs/capability_list" }
+      }
+    },
+    "platforms": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/identifier" }
+    },
+    "documentation": { "type": "string", "pattern": "^https://[^\\r\\n]+$" },
+    "data": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ownership", "backup_responsibility"],
+      "properties": {
+        "ownership": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "backup_responsibility": { "type": "string", "minLength": 1, "maxLength": 160 }
+      }
+    },
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "read_only", "timeout_ms"],
+      "properties": {
+        "kind": { "enum": ["none", "command", "http"] },
+        "read_only": { "const": true },
+        "timeout_ms": { "type": "integer", "minimum": 50, "maximum": 5000 },
+        "command": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["executable"],
+          "properties": {
+            "executable": { "type": "string", "pattern": "^/" },
+            "args": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "http": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["url"],
+          "properties": {
+            "url": { "type": "string", "pattern": "^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?(/[^?#]*)?$" },
+            "expected_status": { "type": "integer", "minimum": 100, "maximum": 599 }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "none" } } },
+          "then": { "not": { "anyOf": [{ "required": ["command"] }, { "required": ["http"] }] } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "command" } } },
+          "then": { "required": ["command"], "not": { "required": ["http"] } }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "http" } } },
+          "then": { "required": ["http"], "not": { "required": ["command"] } }
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]+$"
+    },
+    "capability_list": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/identifier" }
+    },
+    "non_secret_metadata_list": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 240,
+        "pattern": "^[^\\r\\n]+$"
+      }
+    },
+    "command_metadata_list": {
+      "allOf": [
+        { "$ref": "#/$defs/non_secret_metadata_list" },
+        { "items": { "pattern": "^/" } }
+      ]
+    },
+    "endpoint_metadata_list": {
+      "allOf": [
+        { "$ref": "#/$defs/non_secret_metadata_list" },
+        {
+          "items": {
+            "pattern": "^(http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?(/[^?#]*)?|unix:/.*)$"
+          }
+        }
+      ]
+    },
+    "loopback_endpoint_list": {
+      "allOf": [
+        { "$ref": "#/$defs/non_secret_metadata_list" },
+        { "items": { "pattern": "^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])(:[0-9]+)?(/[^?#]*)?$" } }
+      ]
+    },
+    "unix_endpoint_list": {
+      "allOf": [
+        { "$ref": "#/$defs/non_secret_metadata_list" },
+        { "items": { "pattern": "^unix:/.*$" } }
+      ]
+    }
+  }
+}

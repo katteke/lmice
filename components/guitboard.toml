@@ -1,0 +1,58 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.guitboard"
+display_name = "GUITboard"
+version = "0.1.0"
+summary = "Standalone terminal dashboard over a folder of Git repositories: dirty, ahead, behind, commit, push, update all."
+component_type = "integration"
+standalone = true
+platforms = ["linux", "macos"]
+documentation = "https://github.com/mmdmcy/GUITboard"
+
+[installation]
+package = "guitboard"
+
+[capabilities]
+provides = ["git.dashboard"]
+requires = []
+optional = ["git.checkouts.read"]
+
+[interfaces]
+mode = "catalog-only"
+commands = []
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "GUITboard reads the repositories under its folder; each repository owner retains data ownership."
+backup_responsibility = "Repository owners back up repositories; GUITboard keeps only its own settings."
+
+[health]
+kind = "none"
+read_only = true
+timeout_ms = 500
+
+# How LinuxMice finds and installs GUITboard on a device (ADR 0114).
+[bridge]
+command = "guitboard"
+off = "the git dashboard"
+install = "lmice tools update guitboard --device {device}"
+update = "lmice tools update guitboard"
+setup = "git clone https://github.com/mmdmcy/GUITboard {checkouts}/GUITboard; lmice tools update guitboard"
+# A terminal dashboard with no command line: running it opens the screen, so
+# it is only looked for.
+health = []
+config = [".config/GUITboard", "Library/Application Support/GUITboard"]
+purpose = "every Git repository under one folder on one keyboard screen in the terminal: dirty, ahead, behind; stage, commit, push, pull, update all (run `guitboard`); with GitDCY installed it reads GitDCY's picture and Update All runs `gitdcy checkouts update`"
+
+[[bridge.tool]]
+name = "guitboard"
+binary = "~/.local/bin/guitboard"
+repo = "{checkouts}/GUITboard"
+# Its README's own install (ADR 0100), with the binary kept first.
+update = '''set -eu; cp -p "$TOOL_BINARY" "$TOOL_BINARY.bak-$(date +%Y%m%d)" 2>/dev/null || true; GOBIN="$HOME/.local/bin" go install ./cmd/guitboard'''
+# Static Go builds: one artifact per OS serves every distribution.
+release = '''CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o "$OUT/bin/guitboard" ./cmd/guitboard'''

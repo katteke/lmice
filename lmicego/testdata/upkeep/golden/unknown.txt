@@ -1,0 +1,9 @@
+pc1: health warn - / is 91% full (4.2 GB free); load <high> & rising
+  update: lmice, tool-e
+  rebuild application demoapp 1.2.0 -> 1.10.0 (about 10 minutes)
+  rebuild application overlayapp 2.0.0+overlay -> 2.0.0 (about 10 minutes)
+  remove 2 old folder(s): build output, caches, old versions (201.5 MB)
+  left alone: tool-b: 3 uncommitted change(s) in ~/src/tool-b; commit them, then `lmice tools update tool-b --device pc1`
+  left alone: tool-c: no update recipe
+  left alone: @FIX@/repo/adapters/brokenapp/build-release.sh: upstream did not answer
+nosuch:  ()

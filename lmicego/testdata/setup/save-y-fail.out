@@ -1,0 +1,2 @@
+saving failed: dev1: mkdir: cannot create directory: Read-only file system
+  dev1:~/.config/linuxmice/setup.toml (debian): 6 packages, 1 flatpaks, 1 tools, 1 repositories, 3 files; your skip, files and rename kept

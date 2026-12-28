@@ -1,0 +1,4 @@
+pc1: locked (unlock it: lmice windows ssh on --device pc1)
+  recent:
+  2026-12-01T10:00:00 locked
+  2026-12-02T09:00:00 refused: Get-Process (from 100.64.0.20)

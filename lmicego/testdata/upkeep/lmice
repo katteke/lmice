@@ -1,0 +1,3 @@
+#!/bin/sh
+# A made-up lmice for lmice upkeep's tests: the app update step.
+echo "lmice $*: done"

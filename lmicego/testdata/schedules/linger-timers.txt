@@ -1,0 +1,5 @@
+timer=attention|1|Sat 2026-12-12 09:30:00 UTC|Sat 2026-12-12 09:00:00 UTC|success|LinuxMice: lmice-attention.service
+timer=custom|1||n/a|success|Something else   with a bar
+timer=fleet|0||0|success|LinuxMice: lmice-fleet.service
+timer=tests|1|Sun 2026-12-13 04:35:00 UTC|Sat 2026-12-12 04:38:11 UTC|exit-code|LinuxMice: lmice-tests.service
+linger=no

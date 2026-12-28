@@ -1,0 +1,6 @@
+health --device pc1 --format json
+tools --device pc1 --format json
+clean --device pc1 --kind cargo --kind cargo-inc --kind node --kind dart --kind flutter --kind codex --kind npm-cache --kind go-cache --kind pnpm-store --kind uv-cache --kind pip-cache --dry-run --format json
+tools update lmice --yes --device pc1 --format json
+tools update tool-e --yes --device pc1 --format json
+clean --device pc1 --kind cargo --kind cargo-inc --kind node --kind dart --kind flutter --kind codex --kind npm-cache --kind go-cache --kind pnpm-store --kind uv-cache --kind pip-cache --yes --format json

@@ -1,0 +1,10 @@
+%FILES%
+etc/
+etc/ssh/
+etc/ssh/sshd_config
+etc/ssh/ssh_config
+usr/bin/ssh
+
+%BACKUP%
+etc/ssh/sshd_config	0123456789abcdef0123456789abcdef
+etc/ssh/ssh_config	fedcba9876543210fedcba9876543210

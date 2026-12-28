@@ -1,0 +1,17 @@
+# Copy this file into the machine-local sync-script path declared by the
+# descriptor. Keep endpoint paths and credentials out of the repository.
+
+$repositoryRoot = $env:LINUXMICE_REPOSITORY_ROOT
+if ([string]::IsNullOrWhiteSpace($repositoryRoot)) {
+    throw "set LINUXMICE_REPOSITORY_ROOT to the checked-out LinuxMice source root"
+}
+$adapter = Join-Path $repositoryRoot "bootstrap\windows\workspaces\Invoke-LinuxMiceFileMirror.ps1"
+$excludeFile = Join-Path $env:LOCALAPPDATA "LinuxMice\workspace-mirrors\example.exclude"
+$trashRoot = Join-Path $env:LOCALAPPDATA "LinuxMice\workspace-mirror-trash\example"
+
+& $adapter `
+    -Source "\\private-source\read-only-workspaces\example" `
+    -TrashRoot $trashRoot `
+    -ExcludeFile $excludeFile `
+    -RetentionDays 14 `
+    -ReparsePointPolicy fail

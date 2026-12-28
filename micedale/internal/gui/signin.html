@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Sign in to lmice</title>
+  <link rel="icon" href="data:,">
+  <script>
+    // Scale with the screen: past 1440 px wide everything grows (up to
+    // 1.8x), so a big or sharp screen is not miniscule; A- / A+ adjust on
+    // top of that, remembered per browser.
+    (function () {
+      var KEY = "linuxmice.size";
+      function own() { try { return parseFloat(localStorage.getItem(KEY)) || 1; } catch (_) { return 1; } }
+      function apply() {
+        var auto = Math.min(Math.max(window.innerWidth / 1440, 1), 1.8);
+        document.documentElement.style.zoom = String(Math.round(auto * own() * 100) / 100);
+      }
+      window.linuxmiceSize = function (step) {
+        var size = step ? Math.min(Math.max(own() + step, 0.7), 1.6) : 1;
+        try { localStorage.setItem(KEY, String(Math.round(size * 10) / 10)); } catch (_) {}
+        apply();
+      };
+      apply();
+      window.addEventListener("resize", apply);
+    })();
+  </script>
+  <style>
+    /* The fleet page's look (Evangelion orange, MAGI green readouts, title-card
+       serif, hazard stripe), no fonts or images to load. */
+    :root {
+      color-scheme: dark;
+      --bg: #050403;
+      --surface: #0c0a08;
+      --line: #4a3214;
+      --text: #f4e9d8;
+      --muted: #a8916f;
+      --accent: #ff7a00;
+      --ok: #3dff7a;
+      --warn: #ffb000;
+      --bad: #ff3030;
+      --hazard: repeating-linear-gradient(-45deg, #ffb000 0 10px, #050403 10px 20px);
+      --readout: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --title: "Times New Roman", "Noto Serif", "DejaVu Serif", Georgia, serif;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    body {
+      margin: 0; color: var(--text); font-size: 16px; line-height: 1.5;
+      background-color: var(--bg);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0L56 16v32L28 64 0 48V16zM28 64v33' fill='none' stroke='%23ff7a00' stroke-opacity='.06'/%3E%3C/svg%3E");
+    }
+    .stripe { height: 10px; background: var(--hazard); border-bottom: 2px solid var(--accent); }
+    main { max-width: 40rem; padding: 48px 16px 64px; margin: 0 auto 0 max(16px, 12vw); }
+    .brand { margin: 0 0 40px; font: 700 13px/1 var(--readout); color: var(--accent); letter-spacing: .06em; }
+    h1 {
+      margin: 0 0 12px; font-family: var(--title); font-weight: 900; color: #fff;
+      font-size: clamp(40px, 8vw, 72px); line-height: .92; letter-spacing: -.03em;
+      transform: scaleY(1.18); transform-origin: left bottom; text-transform: uppercase;
+    }
+    .lede { margin: 26px 0 28px; color: var(--muted); max-width: 34rem; }
+    .notice { border-left: 4px solid var(--warn); padding: 6px 12px; margin: 0 0 24px; color: var(--warn); }
+
+    /* The one loud thing: the code, as a MAGI readout. */
+    .code { display: flex; align-items: center; gap: 14px; margin: 0 0 10px; }
+    .code span {
+      font: 700 clamp(40px, 11vw, 76px)/1 var(--readout); color: var(--ok);
+      letter-spacing: .12em; padding: 14px 6px 14px 20px;
+      border: 2px solid var(--ok); background: rgba(61, 255, 122, .05);
+      text-shadow: 0 0 18px rgba(61, 255, 122, .45);
+      clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+    }
+    .code i { width: 14px; height: 3px; background: var(--ok); flex: none; }
+    .code.dim span { color: var(--muted); border-color: var(--line); text-shadow: none; background: none; }
+
+    .status { display: flex; align-items: center; gap: 10px; margin: 0 0 36px; font: 13px/1.4 var(--readout); color: var(--muted); min-height: 1.4em; }
+    .status b { width: 9px; height: 9px; background: var(--warn); flex: none; animation: blink 1.4s steps(2, start) infinite; }
+    .status.ok { color: var(--ok); }
+    .status.ok b { background: var(--ok); animation: none; }
+    .status.bad { color: var(--bad); }
+    .status.bad b { background: var(--bad); animation: none; }
+    @keyframes blink { to { visibility: hidden; } }
+    @media (prefers-reduced-motion: reduce) { .status b { animation: none; } }
+
+    h2 { margin: 0 0 8px; font-size: 16px; color: #fff; }
+    .way { margin: 0 0 26px; }
+    .way p { margin: 0 0 8px; color: var(--muted); max-width: 34rem; }
+    .cmd { display: flex; align-items: stretch; max-width: 100%; border: 1px solid var(--line); background: #000; }
+    .cmd code { flex: 1; min-width: 0; padding: 10px 12px; font: 15px/1.4 var(--readout); color: var(--text); overflow-x: auto; white-space: nowrap; }
+    .cmd code::before { content: "$ "; color: var(--accent); }
+    .cmd input { flex: 1; min-width: 0; padding: 10px 12px; font: 15px/1.4 var(--readout); color: var(--text); background: transparent; border: 0; outline: none; }
+    .cmd input:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+    button, .button {
+      font: 600 14px/1 var(--readout); padding: 10px 14px; cursor: pointer;
+      background: var(--surface); color: var(--accent); border: 0; border-left: 1px solid var(--line);
+    }
+    button:hover, .button:hover { background: var(--accent); color: #000; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    a { color: var(--accent); }
+    .other { margin-top: 40px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; }
+    .other p { margin: 0 0 8px; }
+    @media (max-width: 520px) {
+      main { margin: 0 auto; padding-top: 32px; }
+      .code { gap: 8px; }
+      .code span { padding: 10px 2px 10px 12px; }
+      .code i { width: 8px; }
+    }
+    details.way > summary { cursor: pointer; color: var(--muted, inherit); margin: 4px 0 12px; }
+    details.way[open] > summary { margin-bottom: 16px; }
+    /* The password sign-in, when there is one: the page's one main action. */
+    .go { display: inline-block; margin: 0 0 36px; padding: 14px 20px; border: 2px solid var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="stripe" aria-hidden="true"></div>
+  <main>
+    <p class="brand">lmice</p>
+    <h1>Sign in this browser</h1>
+    <!-- password-way -->
+    <p class="notice" id="notice" hidden></p>
+
+    <!-- token:begin -->
+    <p class="lede">Paste this device's micedale token and this browser stays signed in for 30 days, or until the token is replaced. On the device, <code>micedale token</code> prints it.</p>
+    <form class="way" id="token-form" autocomplete="off">
+      <div class="cmd"><input id="token" type="password" aria-label="micedale token" placeholder="micedale token" autocomplete="off" spellcheck="false" autofocus><button type="submit" id="token-go">Sign in</button></div>
+      <p class="status" id="token-status" role="status" hidden></p>
+    </form>
+    <!-- token:end -->
+
+    <details class="way" id="other">
+    <summary>Other ways in, without the token</summary>
+    <!-- token-here -->
+    <div class="code dim" id="code" aria-live="polite" aria-label="Approval code">
+      <span id="code-a">····</span><i aria-hidden="true"></i><span id="code-b">····</span>
+    </div>
+    <p class="status" id="status" role="status"><b aria-hidden="true"></b><span id="status-text">Getting a code</span></p>
+
+    <section class="way">
+      <h2>Or allow it from a terminal on any of your devices</h2>
+      <div class="cmd"><code id="cmd">lmice signin ····-····</code><button type="button" id="copy">Copy</button></div>
+    </section>
+    <section class="way">
+      <h2>Or from a browser that is already signed in</h2>
+      <p>Open lmice there, go to Sign-in, and allow the browser showing this code.</p>
+    </section>
+
+    <div class="other">
+      <p>At a terminal on the device you want to use? <code>lmice signin</code> opens lmice there, already signed in.</p>
+    </div>
+    </details>
+  </main>
+  <script>
+    "use strict";
+    const $ = (id) => document.getElementById(id);
+    let wait = null, timer = null, tick = null;
+    // The GUI view the person was on (/signin?view=vault): a sign-in here
+    // returns to it. Only a plain view name, and only after the #.
+    const view = new URLSearchParams(location.search).get("view") || "";
+    const back = /^[a-z-]{1,40}$/.test(view) ? "/fleet#" + view : "/fleet";
+
+    function status(text, kind) {
+      $("status").className = "status" + (kind ? " " + kind : "");
+      $("status-text").textContent = text;
+    }
+
+    function left() {
+      const seconds = Math.max(0, Math.round((wait.until - Date.now()) / 1000));
+      return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+    }
+
+    async function start() {
+      clearInterval(timer); clearInterval(tick);
+      try {
+        const res = await fetch("/auth/wait", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" }, body: "{}",
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || "the server said no");
+        wait = { id: body.id, code: body.code, until: Date.now() + body.expires_in * 1000 };
+        const [a, b] = body.code.split("-");
+        $("code-a").textContent = a; $("code-b").textContent = b;
+        $("code").classList.remove("dim");
+        $("cmd").textContent = "lmice signin " + body.code;
+        status("Waiting for approval, " + left() + " left");
+        tick = setInterval(() => {
+          if (Date.now() >= wait.until) { start(); return; }
+          status("Waiting for approval, " + left() + " left");
+        }, 1000);
+        timer = setInterval(poll, 2000);
+      } catch (error) {
+        status("No code: " + error.message + ". Reload the page to try again.", "bad");
+      }
+    }
+
+    async function poll() {
+      try {
+        const res = await fetch("/auth/wait?id=" + encodeURIComponent(wait.id), { credentials: "same-origin" });
+        const body = await res.json();
+        if (body.status === "approved") {
+          clearInterval(timer); clearInterval(tick);
+          status("Allowed. Opening lmice", "ok");
+          location.replace(back);
+        } else if (body.status === "gone") {
+          start();
+        }
+      } catch (_) { /* a dropped poll; the next one tries again */ }
+    }
+
+    $("copy").addEventListener("click", async () => {
+      const text = $("cmd").textContent;
+      try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; }
+      catch (_) { getSelection().selectAllChildren($("cmd")); $("copy").textContent = "Selected"; }
+      setTimeout(() => { $("copy").textContent = "Copy"; }, 1600);
+    });
+
+    $("token-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const token = $("token").value.trim();
+      if (!token) return;
+      $("token-go").disabled = true;
+      $("token-status").hidden = false;
+      $("token-status").className = "status";
+      $("token-status").textContent = "Checking";
+      try {
+        const res = await fetch("/auth/token", {
+          method: "POST", credentials: "same-origin",
+          headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body.error || "the server said no");
+        $("token-status").className = "status ok";
+        $("token-status").textContent = "Signed in. Opening lmice";
+        location.replace(back);
+      } catch (error) {
+        $("token-status").className = "status bad";
+        $("token-status").textContent = error.message;
+        $("token-go").disabled = false;
+      }
+    });
+
+    if (new URLSearchParams(location.search).get("link") === "used") {
+      $("notice").textContent = "That sign-in link was already used or is older than five minutes. Use the code below, or run lmice signin again.";
+      $("notice").hidden = false;
+      $("other").open = true;
+    }
+    // An approval code is only asked for when someone opens the other ways.
+    $("other").addEventListener("toggle", () => { if ($("other").open && !wait) start(); });
+    if ($("other").open) start();
+  </script>
+</body>
+</html>

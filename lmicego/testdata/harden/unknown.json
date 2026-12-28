@@ -1,0 +1,21 @@
+{
+  "schema_version": "linuxmice.harden.v1",
+  "devices": [
+    {
+      "device": "nosuch",
+      "status": "offline",
+      "kernel": "",
+      "ipv4_options_dropped": "",
+      "dropped": 0,
+      "ipv6_fragments_dropped": "",
+      "fragments_dropped": 0,
+      "at_boot": false,
+      "mptcp": "",
+      "mptcp_listeners": [],
+      "containers_with_mptcp": [],
+      "sctp": "",
+      "hardened": false,
+      "detail": "nosuch: unknown fleet device: nosuch"
+    }
+  ]
+}

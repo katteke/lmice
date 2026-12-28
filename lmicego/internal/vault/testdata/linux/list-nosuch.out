@@ -1,0 +1,7 @@
+vault: 0 secret(s) in 3 vaults
+  protected with a passphrase (agents never open them): personal
+  agents: business use, personal use, work ask
+  keys agents change without asking you: business test-keys allow, work keys allow-except-live
+  waiting: a program asks to use business/stripe for http,run (open N more; Allow or Deny on the GUI's Vault page)
+  waiting: Claude asks to use business/shop-test for run,http (open N more; Allow or Deny on the GUI's Vault page)
+  waiting: Claude wants work/mail for GET https://mail.example.com/inbox (open N more)

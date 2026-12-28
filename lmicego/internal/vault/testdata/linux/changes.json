@@ -1,0 +1,3759 @@
+[
+ {
+  "Name": "ask-on-y",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "work/token",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/token: asks first\n",
+  "Err": "",
+  "Log": "vault.ask success {\"change\": \"Ask before each use of work/token?\", \"command\": \"lmice vault ask work/token on\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nask = true\nuses = [\"run\", \"http\"]\n"
+ },
+ {
+  "Name": "ask-off-y",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "work/asks",
+   "off"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/asks: free to use\n",
+  "Err": "",
+  "Log": "vault.ask success {\"change\": \"Let agents use work/asks without asking (still recorded)?\", \"command\": \"lmice vault ask work/asks off\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/asks.toml\nkind = \"login\"\nuser = \"bob\"\ndomains = [\"ask.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nhas_totp = true\nuses = [\"fill\", \"code\", \"http\", \"run\"]\n"
+ },
+ {
+  "Name": "ask-on-again",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "work/asks",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/asks: asks first\n",
+  "Err": "",
+  "Log": "vault.ask success {\"change\": \"Ask before each use of work/asks?\", \"command\": \"lmice vault ask work/asks on\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/asks.toml\nkind = \"login\"\nuser = \"bob\"\ndomains = [\"ask.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nask = true\nhas_totp = true\nuses = [\"fill\", \"code\", \"http\", \"run\"]\n"
+ },
+ {
+  "Name": "ask-on-n",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "ask",
+   "work/token",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Ask before each use of work/token\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "ask-on-noyes",
+  "Who": "program",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "ask",
+   "work/token",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "whether a secret asks first is the owner's to set, from a terminal or the GUI, not an agent's\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "ask-on-person-yes",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "ask",
+   "work/token",
+   "on"
+  ],
+  "Stdin": "y\n",
+  "Exit": 3,
+  "Out": "",
+  "Err": "needs approval: Ask before each use of work/token\nnot done: add -y to do it, or run it in a terminal to be asked\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "ask-on-person-no",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "ask",
+   "work/token",
+   "on"
+  ],
+  "Stdin": "n\n",
+  "Exit": 3,
+  "Out": "",
+  "Err": "needs approval: Ask before each use of work/token\nnot done: add -y to do it, or run it in a terminal to be asked\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "ask-on-agent",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "work/token",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "whether a secret asks first is the owner's to set, from a terminal or the GUI, not an agent's\n",
+  "Log": "vault.ask failure {\"command\": \"lmice vault ask work/token on\", \"error\": \"whether a secret asks first is the owner's to set, from a terminal or the GUI, not an agent's\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "ask-on-gui",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "work/token",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/token: asks first\n",
+  "Err": "",
+  "Log": "vault.ask success {\"change\": \"Ask before each use of work/token?\", \"command\": \"lmice vault ask work/token on\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nask = true\nuses = [\"run\", \"http\"]\n"
+ },
+ {
+  "Name": "ask-on-json",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "work/token",
+   "on",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"work/token: asks first\"\n}\n",
+  "Err": "",
+  "Log": "vault.ask success {\"change\": \"Ask before each use of work/token?\", \"command\": \"lmice vault ask work/token on\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nask = true\nuses = [\"run\", \"http\"]\n"
+ },
+ {
+  "Name": "ask-nosuch",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "work/nosuch",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no secret work/nosuch\n",
+  "Log": "vault.ask failure {\"command\": \"lmice vault ask work/nosuch on\", \"error\": \"no secret work/nosuch\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "ask-novault",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "other/x",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no vault \"other\"; vaults: personal, business, work\n",
+  "Log": "vault.ask failure {\"command\": \"lmice vault ask other/x on\", \"error\": \"no vault \\\"other\\\"; vaults: personal, business, work\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "ask-field",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "work/token:user",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/token: asks first\n",
+  "Err": "",
+  "Log": "vault.ask success {\"change\": \"Ask before each use of work/token?\", \"command\": \"lmice vault ask work/token:user on\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nask = true\nuses = [\"run\", \"http\"]\n"
+ },
+ {
+  "Name": "ask-protected",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "personal/bank",
+   "off"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "personal/bank: free to use\n",
+  "Err": "",
+  "Log": "vault.ask success {\"change\": \"Let agents use personal/bank without asking (still recorded)?\", \"command\": \"lmice vault ask personal/bank off\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "ask-targets",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "ask",
+   "work/deploy",
+   "on"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/deploy: asks first\n",
+  "Err": "",
+  "Log": "vault.ask success {\"change\": \"Ask before each use of work/deploy?\", \"command\": \"lmice vault ask work/deploy on\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/deploy.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\nask = true\nuses = [\"http\"]\n\n[[targets]]\ndevice = \"server\"\nfile = \"/srv/app/.env\"\nkey = \"API_TOKEN\"\nrestart = \"systemctl restart app\"\n"
+ },
+ {
+  "Name": "ask-n-json",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "ask",
+   "work/token",
+   "on",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"dry_run\": true,\n  \"executed\": false,\n  \"plan\": \"Ask before each use of work/token\",\n  \"question\": \"Ask before each use of work/token?\",\n  \"schema_version\": \"linuxmice.plan.v1\"\n}\n",
+  "Err": "dry run, would: Ask before each use of work/token\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "ask-noyes-person",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "ask",
+   "work/token",
+   "on",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "{\"error\":{\"code\":\"needs-approval\",\"exit\":3,\"hint\":\"add -y to do it, or run it in a terminal to be asked\",\"message\":\"not done: it needs approval\"}}\n",
+  "Err": "needs approval: Ask before each use of work/token\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "uses-targets",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/deploy",
+   "run,http"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use work/deploy for: run, http\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/deploy for: run, http\", \"command\": \"lmice vault uses work/deploy run,http\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.uses success {\"change\": \"Let agents use work/deploy for: run,http?\", \"command\": \"lmice vault uses work/deploy run,http\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/deploy.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"run\", \"http\"]\n\n[[targets]]\ndevice = \"server\"\nfile = \"/srv/app/.env\"\nkey = \"API_TOKEN\"\nrestart = \"systemctl restart app\"\n"
+ },
+ {
+  "Name": "uses-noyes-json",
+  "Who": "program",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "uses",
+   "work/token",
+   "run",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "{\"error\":{\"code\":\"needs-approval\",\"exit\":3,\"hint\":\"add -y to do it, or run it in a terminal to be asked\",\"message\":\"not done: it needs approval\"}}\n",
+  "Err": "needs approval: Let agents use work/token for: run\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "uses-agent-policy",
+  "Who": "agent",
+  "Extra": "policy",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "run,http,code"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use work/token for: run, http, code (allowed by the owner's policy (work: keys allow-except-live): a key lmice does not recognise)\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/token for: run, http, code (allowed by the owner's policy (work: keys allow-except-live): a key lmice does not recognise)\", \"command\": \"lmice vault uses work/token run,http,code\", \"user\": \"alice\", \"via\": \"claude\"}\nvault.uses success {\"change\": \"Let agents use work/token for: run,http,code?\", \"command\": \"lmice vault uses work/token run,http,code\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"run\", \"http\", \"code\"]\n"
+ },
+ {
+  "Name": "uses-agent-policy-router",
+  "Who": "agent",
+  "Extra": "policy",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/router",
+   "http,run"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use work/router for: http, run (allowed by the owner's policy (work: keys allow-except-live): an OpenRouter key)\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/router for: http, run (allowed by the owner's policy (work: keys allow-except-live): an OpenRouter key)\", \"command\": \"lmice vault uses work/router http,run\", \"user\": \"alice\", \"via\": \"claude\"}\nvault.uses success {\"change\": \"Let agents use work/router for: http,run?\", \"command\": \"lmice vault uses work/router http,run\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/router.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"http\", \"run\"]\n"
+ },
+ {
+  "Name": "uses-agent-policy-json",
+  "Who": "agent",
+  "Extra": "policy",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "none",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"agents may use work/token for: nothing (allowed by the owner's policy (work: keys allow-except-live): a key lmice does not recognise)\"\n}\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/token for: none (allowed by the owner's policy (work: keys allow-except-live): a key lmice does not recognise)\", \"command\": \"lmice vault uses work/token none\", \"user\": \"alice\", \"via\": \"claude\"}\nvault.uses success {\"change\": \"Let agents use work/token for: none?\", \"command\": \"lmice vault uses work/token none\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"none\"]\n"
+ },
+ {
+  "Name": "uses-person",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/site",
+   "fill,http,run"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use work/site for: fill, http, run\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/site for: fill, http, run\", \"command\": \"lmice vault uses work/site fill,http,run\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.uses success {\"change\": \"Let agents use work/site for: fill,http,run?\", \"command\": \"lmice vault uses work/site fill,http,run\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/site.toml\nkind = \"login\"\nuser = \"alice@example.com\"\ndomains = [\"example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nhas_totp = true\nuses = [\"fill\", \"http\", \"run\"]\n"
+ },
+ {
+  "Name": "uses-gui",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/site",
+   "run,run, ,http"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use work/site for: run, http\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/site for: run, http\", \"command\": \"lmice vault uses work/site run,run, ,http\", \"user\": \"alice\", \"via\": \"gui\"}\nvault.uses success {\"change\": \"Let agents use work/site for: run,run, ,http?\", \"command\": \"lmice vault uses work/site run,run, ,http\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/site.toml\nkind = \"login\"\nuser = \"alice@example.com\"\ndomains = [\"example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nhas_totp = true\nuses = [\"run\", \"http\"]\n"
+ },
+ {
+  "Name": "uses-default",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "default"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use work/token for: http\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/token for: http\", \"command\": \"lmice vault uses work/token default\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.uses success {\"change\": \"Let agents use work/token for: default?\", \"command\": \"lmice vault uses work/token default\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "uses-none",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "none"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use work/token for: nothing\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/token for: none\", \"command\": \"lmice vault uses work/token none\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.uses success {\"change\": \"Let agents use work/token for: none?\", \"command\": \"lmice vault uses work/token none\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"none\"]\n"
+ },
+ {
+  "Name": "uses-empty",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   ","
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use work/token for: nothing\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/token for: none\", \"command\": \"lmice vault uses work/token ,\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.uses success {\"change\": \"Let agents use work/token for: ,?\", \"command\": \"lmice vault uses work/token ,\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"none\"]\n"
+ },
+ {
+  "Name": "uses-bad",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "fly"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "uses are http, fill, code, run, sudo (comma-separated), none, or default (by kind)\n",
+  "Log": "vault.uses failure {\"change\": \"Let agents use work/token for: fly?\", \"command\": \"lmice vault uses work/token fly\", \"error\": \"uses are http, fill, code, run, sudo (comma-separated), none, or default (by kind)\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "uses-sign",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "sign"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "uses are http, fill, code, run, sudo (comma-separated), none, or default (by kind)\n",
+  "Log": "vault.uses failure {\"change\": \"Let agents use work/token for: sign?\", \"command\": \"lmice vault uses work/token sign\", \"error\": \"uses are http, fill, code, run, sudo (comma-separated), none, or default (by kind)\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "uses-n",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "uses",
+   "work/token",
+   "run"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Let agents use work/token for: run\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "uses-noyes",
+  "Who": "program",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "uses",
+   "work/token",
+   "run"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "",
+  "Err": "needs approval: Let agents use work/token for: run\nnot done: add -y to do it, or run it in a terminal to be asked\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "uses-nosuch",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/nosuch",
+   "run"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no secret work/nosuch\n",
+  "Log": "vault.uses failure {\"change\": \"Let agents use work/nosuch for: run?\", \"command\": \"lmice vault uses work/nosuch run\", \"error\": \"no secret work/nosuch\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "uses-protected",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "personal/bank",
+   "http"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the personal vault is protected and agents never open it: keep what agents use in business (lmice vault add business/bank --uses http)\n",
+  "Log": "vault.uses failure {\"change\": \"Let agents use personal/bank for: http?\", \"command\": \"lmice vault uses personal/bank http\", \"error\": \"the personal vault is protected and agents never open it: keep what agents use in business (lmice vault add business/bank --uses http)\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "uses-protected-none",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "personal/bank",
+   "none"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use personal/bank for: nothing\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use personal/bank for: none\", \"command\": \"lmice vault uses personal/bank none\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.uses success {\"change\": \"Let agents use personal/bank for: none?\", \"command\": \"lmice vault uses personal/bank none\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/personal/bank.toml\nkind = \"login\"\nuser = \"alice\"\ndomains = [\"bank.example.com\", \"www.bank.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"none\"]\n"
+ },
+ {
+  "Name": "uses-json",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "code",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"agents may use work/token for: code\"\n}\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/token for: code\", \"command\": \"lmice vault uses work/token code\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.uses success {\"change\": \"Let agents use work/token for: code?\", \"command\": \"lmice vault uses work/token code\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"code\"]\n"
+ },
+ {
+  "Name": "uses-agent",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "run,http,code"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "",
+  "Err": "waiting up to 1 s for the owner to allow a change to work/token on the GUI's Vault page (lmice vault requests lists it)...\nnot done yet: the owner has not answered. The request stays open for 23 h 59 min and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/token's line in lmice vault)\n",
+  "Log": "vault.uses failure {\"change\": \"Let agents use work/token for: run,http,code?\", \"command\": \"lmice vault uses work/token run,http,code\", \"error\": \"not done yet: the owner has not answered. The request stays open for 23 h 59 min and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/token's line in lmice vault)\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/token\",\"purpose\":\"let agents use work/token for: run, http, code (was: run, http). Unknown kind of key. Advice: Allow only if you asked an agent for this today.\",\"via\":\"Claude\",\"at\":TIME,\"answer\":\"\",\"kind\":\"uses\",\"change\":\"run,http,code\",\"expires\":TIME}\n"
+ },
+ {
+  "Name": "uses-agent-same",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "run,http"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use work/token for: run, http already\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"Let agents use work/token for: run,http?\", \"command\": \"lmice vault uses work/token run,http\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "uses-agent-router",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/router",
+   "http,run"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "",
+  "Err": "waiting up to 1 s for the owner to allow a change to work/router on the GUI's Vault page (lmice vault requests lists it)...\nnot done yet: the owner has not answered. The request stays open for 23 h 59 min and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/router's line in lmice vault)\n",
+  "Log": "vault.uses failure {\"change\": \"Let agents use work/router for: http,run?\", \"command\": \"lmice vault uses work/router http,run\", \"error\": \"not done yet: the owner has not answered. The request stays open for 23 h 59 min and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/router's line in lmice vault)\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/router\",\"purpose\":\"let agents use work/router for: http, run (was: http). OpenRouter key: spends the account's credits on AI models. Advice: Allow if an agent should call models for you.\",\"via\":\"Claude\",\"at\":TIME,\"answer\":\"\",\"kind\":\"uses\",\"change\":\"http,run\",\"expires\":TIME}\n"
+ },
+ {
+  "Name": "uses-agent-protected",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "personal/bank",
+   "http"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the personal vault is protected and agents never open it: keep what agents use in business (lmice vault add business/bank --uses http)\n",
+  "Log": "vault.uses failure {\"change\": \"Let agents use personal/bank for: http?\", \"command\": \"lmice vault uses personal/bank http\", \"error\": \"the personal vault is protected and agents never open it: keep what agents use in business (lmice vault add business/bank --uses http)\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "uses-agent-open",
+  "Who": "program",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "run,http,code"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "",
+  "Err": "the same request is open already (asked 10 min ago, open 2 h more): no second request\nwaiting up to 1 s for the owner to allow a change to work/token on the GUI's Vault page (lmice vault requests lists it)...\nnot done yet: the owner has not answered. The request stays open for 2 h and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/token's line in lmice vault)\n",
+  "Log": "vault.uses failure {\"change\": \"Let agents use work/token for: run,http,code?\", \"command\": \"lmice vault uses work/token run,http,code\", \"error\": \"not done yet: the owner has not answered. The request stays open for 2 h and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/token's line in lmice vault)\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "uses-agent-json",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "uses",
+   "work/token",
+   "code",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "{\"error\":{\"code\":\"needs-approval\",\"exit\":3,\"hint\":null,\"message\":\"not done yet: the owner has not answered. The request stays open for 23 h 59 min and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/token's line in lmice vault)\"}}\n",
+  "Err": "waiting up to 1 s for the owner to allow a change to work/token on the GUI's Vault page (lmice vault requests lists it)...\n",
+  "Log": "vault.uses failure {\"change\": \"Let agents use work/token for: code?\", \"command\": \"lmice vault uses work/token code\", \"error\": \"not done yet: the owner has not answered. The request stays open for 23 h 59 min and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/token's line in lmice vault)\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/token\",\"purpose\":\"let agents use work/token for: code (was: run, http). Unknown kind of key. Advice: Allow only if you asked an agent for this today.\",\"via\":\"Claude\",\"at\":TIME,\"answer\":\"\",\"kind\":\"uses\",\"change\":\"code\",\"expires\":TIME}\n"
+ },
+ {
+  "Name": "agents-list",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "agents"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "business   agents: never\npersonal   agents: use\nwork       agents: use\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "agents-list-json",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "agents",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"business\": \"never\",\n  \"personal\": \"use\",\n  \"work\": \"use\"\n}\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "agents-one",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "agents",
+   "work"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "business   agents: never\npersonal   agents: use\nwork       agents: use\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "agents-set",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "agents",
+   "work",
+   "ask"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use the work vault after your Allow each time\n",
+  "Err": "",
+  "Log": "vault.agents success {\"change\": \"agents and the work vault: ask\", \"command\": \"lmice vault agents work ask\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.agents success {\"change\": \"Set agents' use of the work vault to ask?\", \"command\": \"lmice vault agents work ask\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .config/linuxmice/vault.toml\n# lmice vault (ADR 0064, 0080): vaults, the backup key's public half,\n# per vault whether agents may use it (use, ask, never) and whether\n# agents may change a key's uses without asking (test_keys: allow for\n# test keys, allow-except-live for all but live keys; absent is ask).\nvaults = [\"personal\", \"business\", \"work\"]\nbackup_recipient = \"\"\n\n[agents]\nbusiness = \"never\"\nwork = \"ask\"\n"
+ },
+ {
+  "Name": "agents-set-gui",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "agents",
+   "business",
+   "use"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may use the business vault (each secret's uses apply)\n",
+  "Err": "",
+  "Log": "vault.agents success {\"change\": \"agents and the business vault: use\", \"command\": \"lmice vault agents business use\", \"user\": \"alice\", \"via\": \"gui\"}\nvault.agents success {\"change\": \"Set agents' use of the business vault to use?\", \"command\": \"lmice vault agents business use\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .config/linuxmice/vault.toml\n# lmice vault (ADR 0064, 0080): vaults, the backup key's public half,\n# per vault whether agents may use it (use, ask, never) and whether\n# agents may change a key's uses without asking (test_keys: allow for\n# test keys, allow-except-live for all but live keys; absent is ask).\nvaults = [\"personal\", \"business\", \"work\"]\nbackup_recipient = \"\"\n\n[agents]\nbusiness = \"use\"\n"
+ },
+ {
+  "Name": "agents-set-json",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "agents",
+   "work",
+   "never",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"agents may not use the work vault at all\"\n}\n",
+  "Err": "",
+  "Log": "vault.agents success {\"change\": \"agents and the work vault: never\", \"command\": \"lmice vault agents work never\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.agents success {\"change\": \"Set agents' use of the work vault to never?\", \"command\": \"lmice vault agents work never\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .config/linuxmice/vault.toml\n# lmice vault (ADR 0064, 0080): vaults, the backup key's public half,\n# per vault whether agents may use it (use, ask, never) and whether\n# agents may change a key's uses without asking (test_keys: allow for\n# test keys, allow-except-live for all but live keys; absent is ask).\nvaults = [\"personal\", \"business\", \"work\"]\nbackup_recipient = \"\"\n\n[agents]\nbusiness = \"never\"\nwork = \"never\"\n"
+ },
+ {
+  "Name": "agents-set-agent",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "agents",
+   "work",
+   "never"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "whether agents may use a vault is the owner's to set, from a terminal or the GUI, not an agent's\n",
+  "Log": "vault.agents failure {\"change\": \"Set agents' use of the work vault to never?\", \"command\": \"lmice vault agents work never\", \"error\": \"whether agents may use a vault is the owner's to set, from a terminal or the GUI, not an agent's\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "agents-set-bad",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "agents",
+   "work",
+   "maybe"
+  ],
+  "Stdin": "",
+  "Exit": 2,
+  "Out": "",
+  "Err": "error: invalid value 'maybe' for '[POLICY]'\n  [possible values: use, ask, never]\n\nFor more information, try '--help'.\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "agents-set-novault",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "agents",
+   "other",
+   "use"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no vault \"other\"; vaults: personal, business, work\n",
+  "Log": "vault.agents failure {\"change\": \"Set agents' use of the other vault to use?\", \"command\": \"lmice vault agents other use\", \"error\": \"no vault \\\"other\\\"; vaults: personal, business, work\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "agents-set-n",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "agents",
+   "work",
+   "never"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Set agents' use of the work vault to never\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "agents-set-noyes",
+  "Who": "program",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "agents",
+   "work",
+   "never"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "",
+  "Err": "needs approval: Set agents' use of the work vault to never\nnot done: add -y to do it, or run it in a terminal to be asked\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "agents-set-protected",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "agents",
+   "personal",
+   "use"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the personal vault is protected with a passphrase, so agents never open it; what agents use goes in business\n",
+  "Log": "vault.agents failure {\"change\": \"Set agents' use of the personal vault to use?\", \"command\": \"lmice vault agents personal use\", \"error\": \"the personal vault is protected with a passphrase, so agents never open it; what agents use goes in business\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "agents-set-protected-never",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "agents",
+   "personal",
+   "never"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "agents may not use the personal vault at all\n",
+  "Err": "",
+  "Log": "vault.agents success {\"change\": \"agents and the personal vault: never\", \"command\": \"lmice vault agents personal never\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.agents success {\"change\": \"Set agents' use of the personal vault to never?\", \"command\": \"lmice vault agents personal never\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .config/linuxmice/vault.toml\n# lmice vault (ADR 0064, 0080): vaults, the backup key's public half,\n# per vault whether agents may use it (use, ask, never) and whether\n# agents may change a key's uses without asking (test_keys: allow for\n# test keys, allow-except-live for all but live keys; absent is ask).\nvaults = [\"personal\", \"business\", \"work\"]\nbackup_recipient = \"\"\n\n[agents]\nbusiness = \"never\"\npersonal = \"never\"\n"
+ },
+ {
+  "Name": "policy-list-set",
+  "Who": "person",
+  "Extra": "policy",
+  "Args": [
+   "vault",
+   "policy"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "business   ask\npersonal   ask\nwork       keys allow-except-live\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "policy-set-ask-work",
+  "Who": "person",
+  "Extra": "policy",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "work",
+   "keys",
+   "ask"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work: agents ask you before changing any key's uses\n",
+  "Err": "",
+  "Log": "vault.policy success {\"change\": \"keys in the work vault: ask\", \"command\": \"lmice vault policy work keys ask\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.policy success {\"change\": \"Set the work vault's policy to keys ask?\", \"command\": \"lmice vault policy work keys ask\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .config/linuxmice/vault.toml\n# lmice vault (ADR 0064, 0080): vaults, the backup key's public half,\n# per vault whether agents may use it (use, ask, never) and whether\n# agents may change a key's uses without asking (test_keys: allow for\n# test keys, allow-except-live for all but live keys; absent is ask).\nvaults = [\"personal\", \"business\", \"work\"]\nbackup_recipient = \"\"\n\n[agents]\nbusiness = \"never\"\n"
+ },
+ {
+  "Name": "policy-list",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "policy"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "business   ask\npersonal   ask\nwork       ask\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "policy-list-json",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "policy",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"business\": \"ask\",\n  \"personal\": \"ask\",\n  \"work\": \"ask\"\n}\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "policy-one",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "policy",
+   "work"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work       ask\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "policy-one-bad",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "policy",
+   "other"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no vault \"other\"\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "policy-set-tk",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "work",
+   "test-keys",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work: agents may set a test key's uses (no real money) without asking you; every other key still asks\n",
+  "Err": "",
+  "Log": "vault.policy success {\"change\": \"keys in the work vault: test-keys allow\", \"command\": \"lmice vault policy work test-keys allow\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.policy success {\"change\": \"Set the work vault's policy to test-keys allow?\", \"command\": \"lmice vault policy work test-keys allow\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .config/linuxmice/vault.toml\n# lmice vault (ADR 0064, 0080): vaults, the backup key's public half,\n# per vault whether agents may use it (use, ask, never) and whether\n# agents may change a key's uses without asking (test_keys: allow for\n# test keys, allow-except-live for all but live keys; absent is ask).\nvaults = [\"personal\", \"business\", \"work\"]\nbackup_recipient = \"\"\n\n[agents]\nbusiness = \"never\"\n\n[test_keys]\nwork = \"allow\"\n"
+ },
+ {
+  "Name": "policy-set-keys",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "work",
+   "keys",
+   "allow-except-live"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work: agents may set any key's uses without asking you, except a key lmice recognises as live (one that can move real money)\n",
+  "Err": "",
+  "Log": "vault.policy success {\"change\": \"keys in the work vault: keys allow-except-live\", \"command\": \"lmice vault policy work keys allow-except-live\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.policy success {\"change\": \"Set the work vault's policy to keys allow-except-live?\", \"command\": \"lmice vault policy work keys allow-except-live\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .config/linuxmice/vault.toml\n# lmice vault (ADR 0064, 0080): vaults, the backup key's public half,\n# per vault whether agents may use it (use, ask, never) and whether\n# agents may change a key's uses without asking (test_keys: allow for\n# test keys, allow-except-live for all but live keys; absent is ask).\nvaults = [\"personal\", \"business\", \"work\"]\nbackup_recipient = \"\"\n\n[agents]\nbusiness = \"never\"\n\n[test_keys]\nwork = \"allow-except-live\"\n"
+ },
+ {
+  "Name": "policy-set-ask",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "business",
+   "test-keys",
+   "ask"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "business: agents ask you before changing any key's uses\n",
+  "Err": "",
+  "Log": "vault.policy success {\"change\": \"keys in the business vault: ask\", \"command\": \"lmice vault policy business test-keys ask\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.policy success {\"change\": \"Set the business vault's policy to test-keys ask?\", \"command\": \"lmice vault policy business test-keys ask\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .config/linuxmice/vault.toml\n# lmice vault (ADR 0064, 0080): vaults, the backup key's public half,\n# per vault whether agents may use it (use, ask, never) and whether\n# agents may change a key's uses without asking (test_keys: allow for\n# test keys, allow-except-live for all but live keys; absent is ask).\nvaults = [\"personal\", \"business\", \"work\"]\nbackup_recipient = \"\"\n\n[agents]\nbusiness = \"never\"\n"
+ },
+ {
+  "Name": "policy-set-json",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "work",
+   "test-keys",
+   "allow",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"work: agents may set a test key's uses (no real money) without asking you; every other key still asks\"\n}\n",
+  "Err": "",
+  "Log": "vault.policy success {\"change\": \"keys in the work vault: test-keys allow\", \"command\": \"lmice vault policy work test-keys allow\", \"user\": \"alice\", \"via\": \"terminal\"}\nvault.policy success {\"change\": \"Set the work vault's policy to test-keys allow?\", \"command\": \"lmice vault policy work test-keys allow\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .config/linuxmice/vault.toml\n# lmice vault (ADR 0064, 0080): vaults, the backup key's public half,\n# per vault whether agents may use it (use, ask, never) and whether\n# agents may change a key's uses without asking (test_keys: allow for\n# test keys, allow-except-live for all but live keys; absent is ask).\nvaults = [\"personal\", \"business\", \"work\"]\nbackup_recipient = \"\"\n\n[agents]\nbusiness = \"never\"\n\n[test_keys]\nwork = \"allow\"\n"
+ },
+ {
+  "Name": "policy-set-bad",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "work",
+   "keys",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the policy is test-keys allow (a test key's uses without asking you), keys allow-except-live (every key but a live one) or ask\n",
+  "Log": "vault.policy failure {\"change\": \"Set the work vault's policy to keys allow?\", \"command\": \"lmice vault policy work keys allow\", \"error\": \"the policy is test-keys allow (a test key's uses without asking you), keys allow-except-live (every key but a live one) or ask\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "policy-set-bad2",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "work",
+   "colours",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 2,
+  "Out": "",
+  "Err": "error: invalid value 'colours' for '[SETTING]'\n  [possible values: test-keys, keys]\n\nFor more information, try '--help'.\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "policy-set-agent",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "work",
+   "test-keys",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "a vault's policy for keys is the owner's to set, from a terminal or the GUI, not an agent's\n",
+  "Log": "vault.policy failure {\"change\": \"Set the work vault's policy to test-keys allow?\", \"command\": \"lmice vault policy work test-keys allow\", \"error\": \"a vault's policy for keys is the owner's to set, from a terminal or the GUI, not an agent's\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "policy-set-novault",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "other",
+   "test-keys",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no vault \"other\"; vaults: personal, business, work\n",
+  "Log": "vault.policy failure {\"change\": \"Set the other vault's policy to test-keys allow?\", \"command\": \"lmice vault policy other test-keys allow\", \"error\": \"no vault \\\"other\\\"; vaults: personal, business, work\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "policy-set-n",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "policy",
+   "work",
+   "test-keys",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Set the work vault's policy to test-keys allow\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "policy-set-two",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "policy",
+   "work",
+   "test-keys"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work       ask\n",
+  "Err": "",
+  "Log": "vault.policy success {\"command\": \"lmice vault policy work test-keys\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-gui",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json",
+   "--user",
+   "nina@example.com",
+   "--domain",
+   "new.example.com",
+   "--domain",
+   "www.new.example.com"
+  ],
+  "Stdin": "{\"password\": \"pw-new-1\", \"totp\": \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\", \"note\": \"two\\nlines \\\"quoted\\\" and 'single'\"}",
+  "Exit": 0,
+  "Out": "work/new is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json --user nina@example.com --domain new.example.com --domain www.new.example.com\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"pw-new-1\"\ntotp = \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\"\nnote = \"\"\"\ntwo\nlines \"quoted\" and 'single'\"\"\"\nvault = \"work\"\nname = \"new\"\nsites = [\"new.example.com\", \"www.new.example.com\"]\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"login\"\nuser = \"nina@example.com\"\ndomains = [\"new.example.com\", \"www.new.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nhas_totp = true\n"
+ },
+ {
+  "Name": "add-json-agent",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"tok-new-2\"}",
+  "Exit": 0,
+  "Out": "work/new is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"tok-new-2\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-json-program-noyes",
+  "Who": "program",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"tok-new-2\"}",
+  "Exit": 3,
+  "Out": "",
+  "Err": "needs approval: Add work/new to the work vault\nnot done: add -y to do it, or run it in a terminal to be asked\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-n",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"tok-new-2\"}",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Add work/new to the work vault\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-output",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json",
+   "-o",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"tok-new-2\"}",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"work/new is in the work vault\"\n}\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"tok-new-2\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-json-note-only",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/memo",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"note\": \"just a note\"}",
+  "Exit": 0,
+  "Out": "work/memo is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/memo to the work vault?\", \"command\": \"lmice vault add work/memo --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/memo.age\n(sealed; opens with work)\npassword = \"\"\ntotp = \"\"\nnote = \"just a note\"\nvault = \"work\"\nname = \"memo\"\n== 600 .local/share/linuxmice/vault/work/memo.toml\nkind = \"note\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-json-empty",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no password or note given\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"no password or note given\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-badtotp",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\", \"totp\": \"not-base32!\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the one-time code secret: the one-time code secret is not base32\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the one-time code secret: the one-time code secret is not base32\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-otpauth",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\", \"totp\": \"otpauth://totp/x?secret=GEZDGNBVGY3TQOJQ\u0026digits=8\u0026period=60\"}",
+  "Exit": 0,
+  "Out": "work/new is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"pw\"\ntotp = \"otpauth://totp/x?secret=GEZDGNBVGY3TQOJQ\u0026digits=8\u0026period=60\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nhas_totp = true\n"
+ },
+ {
+  "Name": "add-json-unknown",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\", \"colour\": \"red\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: unknown field `colour`, expected one of `password`, `totp`, `note`, `vault`, `name`, `sites` at line 1 column 27\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: unknown field `colour`, expected one of `password`, `totp`, `note`, `vault`, `name`, `sites` at line 1 column 27\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-invalid",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": ",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: EOF while parsing a value at line 1 column 13\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: EOF while parsing a value at line 1 column 13\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-wrongtype",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": 5}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: integer `5`, expected a string at line 1 column 14\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: integer `5`, expected a string at line 1 column 14\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-null",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": null}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: null, expected a string at line 1 column 17\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: null, expected a string at line 1 column 17\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-seq",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": [\"a\"]}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: sequence, expected a string at line 1 column 13\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: sequence, expected a string at line 1 column 13\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-map",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": {\"a\": 1}}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: map, expected a string at line 1 column 13\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: map, expected a string at line 1 column 13\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-bool",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"note\": true}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: boolean `true`, expected a string at line 1 column 13\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: boolean `true`, expected a string at line 1 column 13\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-float",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"note\": -1.5e3}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: floating point `-1500.0`, expected a string at line 1 column 15\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: floating point `-1500.0`, expected a string at line 1 column 15\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-trailing",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\"} x",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: trailing characters at line 1 column 20\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: trailing characters at line 1 column 20\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-colon",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\" \"pw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: expected `:` at line 1 column 13\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: expected `:` at line 1 column 13\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-comma",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\",}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: trailing comma at line 1 column 19\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: trailing comma at line 1 column 19\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-notobject",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "[\"pw\"]",
+  "Exit": 0,
+  "Out": "work/new is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"pw\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-json-string",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "\"pw\"",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: string \"pw\", expected struct Payload at line 1 column 4\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: string \\\"pw\\\", expected struct Payload at line 1 column 4\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-emptyin",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: EOF while parsing a value at line 1 column 0\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: EOF while parsing a value at line 1 column 0\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-keynum",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{1: \"pw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: key must be a string at line 1 column 2\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: key must be a string at line 1 column 2\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-sep",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\" \"note\": \"n\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: expected `,` or `}` at line 1 column 19\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: expected `,` or `}` at line 1 column 19\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-dup",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"a\", \"password\": \"b\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: duplicate field `password` at line 1 column 28\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: duplicate field `password` at line 1 column 28\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-eofobj",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\"",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: EOF while parsing an object at line 1 column 17\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: EOF while parsing an object at line 1 column 17\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-eofstr",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: EOF while parsing a string at line 1 column 16\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: EOF while parsing a string at line 1 column 16\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-ctrl",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"p\u0001w\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: control character (\\u0000-\\u001F) found while parsing a string at line 1 column 16\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: control character (\\\\u0000-\\\\u001F) found while parsing a string at line 1 column 16\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-escape",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"p\\u00e9\\n\\\"w\\\\\"}",
+  "Exit": 0,
+  "Out": "work/new is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = '''\npé\n\"w\\'''\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-json-badesc",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"p\\qw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid escape at line 1 column 17\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid escape at line 1 column 17\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-sites",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\", \"sites\": \"a\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: string \"a\", expected a sequence at line 1 column 31\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: string \\\"a\\\", expected a sequence at line 1 column 31\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-sitesnum",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\", \"sites\": [1]}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: integer `1`, expected a string at line 1 column 30\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: integer `1`, expected a string at line 1 column 30\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-multiline",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\n  \"password\": 5\n}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: invalid type: integer `5`, expected a string at line 2 column 15\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: invalid type: integer `5`, expected a string at line 2 column 15\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-unicode",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"pässword\": \"pw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the payload JSON: unknown field `pässword`, expected one of `password`, `totp`, `note`, `vault`, `name`, `sites` at line 1 column 12\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"error\": \"the payload JSON: unknown field `pässword`, expected one of `password`, `totp`, `note`, `vault`, `name`, `sites` at line 1 column 12\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-json-bound",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json",
+   "--domain",
+   "a.example.com"
+  ],
+  "Stdin": "{\"password\": \"pw\", \"vault\": \"other\", \"name\": \"x\", \"sites\": [\"evil.example.com\"]}",
+  "Exit": 0,
+  "Out": "work/new is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json --domain a.example.com\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"pw\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\nsites = [\"a.example.com\"]\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"a.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-pipe",
+  "Who": "program",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/piped"
+  ],
+  "Stdin": "pw-piped\r\n\n",
+  "Exit": 0,
+  "Out": "work/piped is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/piped to the work vault?\", \"command\": \"lmice vault add work/piped\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/piped.age\n(sealed; opens with work)\npassword = \"pw-piped\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"piped\"\n== 600 .local/share/linuxmice/vault/work/piped.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-terminal",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/typed"
+  ],
+  "Stdin": "typed-pw\n",
+  "Exit": 0,
+  "Out": "work/typed is in the work vault\n",
+  "Err": "token/secret (not shown): \n",
+  "Log": "vault.add success {\"change\": \"Add work/typed to the work vault?\", \"command\": \"lmice vault add work/typed\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/typed.age\n(sealed; opens with work)\npassword = \"typed-pw\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"typed\"\n== 600 .local/share/linuxmice/vault/work/typed.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-replace-agent",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/token",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"x\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "replacing a stored secret is the owner's to set, from a terminal or the GUI, not an agent's\n",
+  "Log": "vault.add failure {\"command\": \"lmice vault add work/token --stdin json\", \"error\": \"replacing a stored secret is the owner's to set, from a terminal or the GUI, not an agent's\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-replace-gui-keep",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/site",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"note\": \"a new note\"}",
+  "Exit": 0,
+  "Out": "work/site is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Replace the secret work/site? The old one is kept.\", \"command\": \"lmice vault add work/site --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/site.age\n(sealed; opens with work)\npassword = \"pw-site-1234\"\ntotp = \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\"\nnote = \"a new note\"\nvault = \"work\"\nname = \"site\"\n== 664 .local/share/linuxmice/vault/work/site.age.bak-DATE\n(sealed; opens with work)\npassword = \"pw-site-1234\"\ntotp = \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\"\nnote = \"a made-up note\"\nvault = \"work\"\nname = \"site\"\nsites = [\"example.com\"]\n== 600 .local/share/linuxmice/vault/work/site.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nhas_totp = true\n"
+ },
+ {
+  "Name": "add-replace-gui-sites",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/asks",
+   "--stdin",
+   "json",
+   "--user",
+   "bea",
+   "--domain",
+   "other.example.com"
+  ],
+  "Stdin": "{\"password\": \"pw-asks-2\"}",
+  "Exit": 0,
+  "Out": "work/asks is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Replace the secret work/asks? The old one is kept.\", \"command\": \"lmice vault add work/asks --stdin json --user bea --domain other.example.com\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/asks.age\n(sealed; opens with work)\npassword = \"pw-asks-2\"\ntotp = \"otpauth://totp/x?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\u0026digits=8\"\nnote = \"\"\nvault = \"work\"\nname = \"asks\"\nsites = [\"other.example.com\"]\n== 664 .local/share/linuxmice/vault/work/asks.age.bak-DATE\n(sealed; opens with work)\npassword = \"pw-asks-5678\"\ntotp = \"otpauth://totp/x?secret=GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\u0026digits=8\"\nnote = \"\"\nvault = \"work\"\nname = \"asks\"\nsites = [\"ask.example.com\"]\n== 600 .local/share/linuxmice/vault/work/asks.toml\nkind = \"login\"\nuser = \"bea\"\ndomains = [\"other.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nask = true\nhas_totp = true\n"
+ },
+ {
+  "Name": "add-replace-targets",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/token",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"tok-2\"}",
+  "Exit": 0,
+  "Out": "work/token is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Replace the secret work/token? The old one is kept.\", \"command\": \"lmice vault add work/token --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.age\n(sealed; opens with work)\npassword = \"tok-2\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"token\"\n== 664 .local/share/linuxmice/vault/work/token.age.bak-DATE\n(sealed; opens with work)\npassword = \"tok-abcdef-123\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"token\"\nsites = [\"api.example.com\"]\n== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-replace-n",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "add",
+   "work/token",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"tok-2\"}",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Replace the secret work/token\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "add-bad-domain",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json",
+   "--domain",
+   "localhost"
+  ],
+  "Stdin": "{\"password\": \"pw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "sites are plain host names, e.g. github.com\n",
+  "Log": "vault.add failure {\"command\": \"lmice vault add work/new --stdin json --domain localhost\", \"error\": \"sites are plain host names, e.g. github.com\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-bad-domain2",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json",
+   "--domain",
+   "https://a.example.com"
+  ],
+  "Stdin": "{\"password\": \"pw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "sites are plain host names, e.g. github.com\n",
+  "Log": "vault.add failure {\"command\": \"lmice vault add work/new --stdin json --domain https://a.example.com\", \"error\": \"sites are plain host names, e.g. github.com\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-bad-user",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json",
+   "--user",
+   "a\tb"
+  ],
+  "Stdin": "{\"password\": \"pw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the user name is one line\n",
+  "Log": "vault.add failure {\"command\": \"lmice vault add work/new --stdin json --user a\\tb\", \"error\": \"the user name is one line\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-novault",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "other/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no vault \"other\"; vaults: personal, business, work\n",
+  "Log": "vault.add failure {\"command\": \"lmice vault add other/new --stdin json\", \"error\": \"no vault \\\"other\\\"; vaults: personal, business, work\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-badname",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/.hidden",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "secret names are plain words (letters, digits, . _ -)\n",
+  "Log": "vault.add failure {\"command\": \"lmice vault add work/.hidden --stdin json\", \"error\": \"secret names are plain words (letters, digits, . _ -)\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "add-field",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new:user",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw\"}",
+  "Exit": 0,
+  "Out": "work/new is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new:user --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"pw\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-uses-gui",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json",
+   "--uses",
+   "run,http"
+  ],
+  "Stdin": "{\"password\": \"pw\"}",
+  "Exit": 0,
+  "Out": "work/new is in the work vault; agents may use work/new for: run, http\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/new for: run, http\", \"command\": \"lmice vault uses work/new run,http\", \"user\": \"alice\", \"via\": \"gui\"}\nvault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json --uses run,http\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"pw\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"run\", \"http\"]\n"
+ },
+ {
+  "Name": "add-uses-agent",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json",
+   "--uses",
+   "run"
+  ],
+  "Stdin": "{\"password\": \"pw\"}",
+  "Exit": 3,
+  "Out": "",
+  "Err": "waiting up to 1 s for the owner to allow a change to work/new on the GUI's Vault page (lmice vault requests lists it)...\nnot done yet: the owner has not answered. The request stays open for 23 h 59 min and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/new's line in lmice vault)\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json --uses run\", \"error\": \"not done yet: the owner has not answered. The request stays open for 23 h 59 min and lmice applies it as soon as the owner allows it on the GUI's Vault page; nothing was changed yet. See it with: lmice vault requests (or work/new's line in lmice vault)\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"pw\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/new\",\"purpose\":\"let agents use work/new for: run (was: http). Unknown kind of key. Advice: Allow only if you asked an agent for this today.\",\"via\":\"Claude\",\"at\":TIME,\"answer\":\"\",\"kind\":\"uses\",\"change\":\"run\",\"expires\":TIME}\n"
+ },
+ {
+  "Name": "add-uses-bad",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json",
+   "--uses",
+   "fly"
+  ],
+  "Stdin": "{\"password\": \"pw\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "uses are http, fill, code, run, sudo (comma-separated), none, or default (by kind)\n",
+  "Log": "vault.add failure {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json --uses fly\", \"error\": \"uses are http, fill, code, run, sudo (comma-separated), none, or default (by kind)\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work)\npassword = \"pw\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-protected-gui",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "personal/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw-personal\"}",
+  "Exit": 0,
+  "Out": "personal/new is in the personal vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add personal/new to the personal vault?\", \"command\": \"lmice vault add personal/new --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/personal/new.age\n(sealed; opens with personal)\npassword = \"pw-personal\"\ntotp = \"\"\nnote = \"\"\nvault = \"personal\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/personal/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-protected-uses",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "personal/new",
+   "--stdin",
+   "json",
+   "--uses",
+   "http"
+  ],
+  "Stdin": "{\"password\": \"pw-personal\"}",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the personal vault is protected and agents never open it: keep what agents use in business (lmice vault add business/new --uses http)\n",
+  "Log": "vault.add failure {\"change\": \"Add personal/new to the personal vault?\", \"command\": \"lmice vault add personal/new --stdin json --uses http\", \"error\": \"the personal vault is protected and agents never open it: keep what agents use in business (lmice vault add business/new --uses http)\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/personal/new.age\n(sealed; opens with personal)\npassword = \"pw-personal\"\ntotp = \"\"\nnote = \"\"\nvault = \"personal\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/personal/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-protected-replace",
+  "Who": "guiopen",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "personal/bank",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"note\": \"added note\"}",
+  "Exit": 0,
+  "Out": "personal/bank is in the personal vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Replace the secret personal/bank? The old one is kept.\", \"command\": \"lmice vault add personal/bank --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/personal/bank.age\n(sealed; opens with personal)\npassword = \"pw-bank-7\"\ntotp = \"\"\nnote = \"added note\"\nvault = \"personal\"\nname = \"bank\"\n== 664 .local/share/linuxmice/vault/personal/bank.age.bak-DATE\n(sealed; opens with personal)\npassword = \"pw-bank-7\"\ntotp = \"\"\nnote = \"\"\nvault = \"personal\"\nname = \"bank\"\nsites = [\"bank.example.com\", \"www.bank.example.com\"]\n== 600 .local/share/linuxmice/vault/personal/bank.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "add-backup",
+  "Who": "gui",
+  "Extra": "backup",
+  "Args": [
+   "vault",
+   "-y",
+   "add",
+   "work/new",
+   "--stdin",
+   "json"
+  ],
+  "Stdin": "{\"password\": \"pw-backed\"}",
+  "Exit": 0,
+  "Out": "work/new is in the work vault\n",
+  "Err": "",
+  "Log": "vault.add success {\"change\": \"Add work/new to the work vault?\", \"command\": \"lmice vault add work/new --stdin json\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/new.age\n(sealed; opens with work, backup)\npassword = \"pw-backed\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"new\"\n== 600 .local/share/linuxmice/vault/work/new.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n"
+ },
+ {
+  "Name": "target-key",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:~/app/.env:API_TOKEN",
+   "--restart",
+   "systemctl --user restart app"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/token has 1 target(s)\n",
+  "Err": "",
+  "Log": "vault.target success {\"change\": \"Copy work/token to server1:~/app/.env (API_TOKEN) whenever it changes?\", \"command\": \"lmice vault target work/token server1:~/app/.env:API_TOKEN --restart systemctl --user restart app\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"run\", \"http\"]\n\n[[targets]]\ndevice = \"server1\"\nfile = \"~/app/.env\"\nkey = \"API_TOKEN\"\nrestart = \"systemctl --user restart app\"\n"
+ },
+ {
+  "Name": "target-whole",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:/etc/credstore/app/token"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/token has 1 target(s)\n",
+  "Err": "",
+  "Log": "vault.target success {\"change\": \"Copy work/token to server1:/etc/credstore/app/token (the whole file) whenever it changes?\", \"command\": \"lmice vault target work/token server1:/etc/credstore/app/token\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"run\", \"http\"]\n\n[[targets]]\ndevice = \"server1\"\nfile = \"/etc/credstore/app/token\"\nkey = \"\"\nrestart = \"\"\n"
+ },
+ {
+  "Name": "target-replace",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/deploy",
+   "server:/srv/app/.env:OTHER_TOKEN"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/deploy has 1 target(s)\n",
+  "Err": "",
+  "Log": "vault.target success {\"change\": \"Copy work/deploy to server:/srv/app/.env (OTHER_TOKEN) whenever it changes?\", \"command\": \"lmice vault target work/deploy server:/srv/app/.env:OTHER_TOKEN\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/deploy.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"http\"]\n\n[[targets]]\ndevice = \"server\"\nfile = \"/srv/app/.env\"\nkey = \"OTHER_TOKEN\"\nrestart = \"\"\n"
+ },
+ {
+  "Name": "target-second",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/deploy",
+   "box2:/srv/app/.env:API_TOKEN"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/deploy has 2 target(s)\n",
+  "Err": "",
+  "Log": "vault.target success {\"change\": \"Copy work/deploy to box2:/srv/app/.env (API_TOKEN) whenever it changes?\", \"command\": \"lmice vault target work/deploy box2:/srv/app/.env:API_TOKEN\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/deploy.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"http\"]\n\n[[targets]]\ndevice = \"server\"\nfile = \"/srv/app/.env\"\nkey = \"API_TOKEN\"\nrestart = \"systemctl restart app\"\n\n[[targets]]\ndevice = \"box2\"\nfile = \"/srv/app/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n"
+ },
+ {
+  "Name": "target-json",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:~/app/.env:API_TOKEN",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"work/token has 1 target(s)\"\n}\n",
+  "Err": "",
+  "Log": "vault.target success {\"change\": \"Copy work/token to server1:~/app/.env (API_TOKEN) whenever it changes?\", \"command\": \"lmice vault target work/token server1:~/app/.env:API_TOKEN\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"run\", \"http\"]\n\n[[targets]]\ndevice = \"server1\"\nfile = \"~/app/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n"
+ },
+ {
+  "Name": "target-n",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "target",
+   "work/token",
+   "server1:~/app/.env:API_TOKEN"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Copy work/token to server1:~/app/.env (API_TOKEN) whenever it changes\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "target-noyes",
+  "Who": "program",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "target",
+   "work/token",
+   "server1:~/app/.env:API_TOKEN"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "where a secret is copied to is the owner's to set, from a terminal or the GUI, not an agent's, unless the owner's policy for the vault lets it through: lmice vault policy work test-keys allow (a recognised test key) or lmice vault policy work keys allow-except-live (any key but a recognised live one). The work vault's policy is ask, and work/token's value does not pass it\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "target-bad-nofile",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "a target is DEVICE:FILE:KEY (a line in a settings file, e.g. server1:~/app/.env:API_TOKEN) or DEVICE:FILE (a file that is the secret whole, e.g. server1:/etc/credstore/app/api-token)\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/token server1\", \"error\": \"a target is DEVICE:FILE:KEY (a line in a settings file, e.g. server1:~/app/.env:API_TOKEN) or DEVICE:FILE (a file that is the secret whole, e.g. server1:/etc/credstore/app/api-token)\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-bad-relative",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:app/.env:KEY"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/token server1:app/.env:KEY\", \"error\": \"DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-bad-dots",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:/srv/../etc/x:KEY"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/token server1:/srv/../etc/x:KEY\", \"error\": \"DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-bad-key",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:/srv/.env:lower"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/token server1:/srv/.env:lower\", \"error\": \"DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-bad-folder",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:/srv/"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/token server1:/srv/\", \"error\": \"DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-bad-quote",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:/srv/a'b"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/token server1:/srv/a'b\", \"error\": \"DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-bad-device",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "bad host:/srv/x"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/token bad host:/srv/x\", \"error\": \"DEVICE is a fleet name, FILE starts with ~/ or / (no .., no quotes, not a folder), KEY (when given) is A-Z, 0-9, _\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-nosuch",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/nosuch",
+   "server1:/srv/x"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no secret work/nosuch\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/nosuch server1:/srv/x\", \"error\": \"no secret work/nosuch\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-protected",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "personal/bank",
+   "server1:/srv/x"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the personal vault is protected and agents never open it, so it holds no copies in settings files: keep that token in business (lmice vault add business/bank)\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target personal/bank server1:/srv/x\", \"error\": \"the personal vault is protected and agents never open it, so it holds no copies in settings files: keep that token in business (lmice vault add business/bank)\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-agent",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:/srv/x"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "where a secret is copied to is the owner's to set, from a terminal or the GUI, not an agent's, unless the owner's policy for the vault lets it through: lmice vault policy work test-keys allow (a recognised test key) or lmice vault policy work keys allow-except-live (any key but a recognised live one). The work vault's policy is ask, and work/token's value does not pass it\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/token server1:/srv/x\", \"error\": \"where a secret is copied to is the owner's to set, from a terminal or the GUI, not an agent's, unless the owner's policy for the vault lets it through: lmice vault policy work test-keys allow (a recognised test key) or lmice vault policy work keys allow-except-live (any key but a recognised live one\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-agent-policy",
+  "Who": "agent",
+  "Extra": "policy",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/token",
+   "server1:/srv/x:TOKEN"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/token has 1 target(s) (allowed by the owner's policy (work: keys allow-except-live): a key lmice does not recognise)\n",
+  "Err": "",
+  "Log": "vault.target success {\"change\": \"work/token is copied to server1:/srv/x (TOKEN) (allowed by the owner's policy (work: keys allow-except-live): a key lmice does not recognise)\", \"command\": \"lmice vault target work/token server1:/srv/x:TOKEN\", \"user\": \"alice\", \"via\": \"claude\"}\nvault.target success {\"change\": \"Copy work/token to server1:/srv/x (TOKEN) whenever it changes?\", \"command\": \"lmice vault target work/token server1:/srv/x:TOKEN\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"run\", \"http\"]\n\n[[targets]]\ndevice = \"server1\"\nfile = \"/srv/x\"\nkey = \"TOKEN\"\nrestart = \"\"\n"
+ },
+ {
+  "Name": "target-agent-policy-router",
+  "Who": "agent",
+  "Extra": "policy",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/router",
+   "server1:/srv/x"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/router has 1 target(s) (allowed by the owner's policy (work: keys allow-except-live): an OpenRouter key)\n",
+  "Err": "",
+  "Log": "vault.target success {\"change\": \"work/router is copied to server1:/srv/x (the whole file) (allowed by the owner's policy (work: keys allow-except-live): an OpenRouter key)\", \"command\": \"lmice vault target work/router server1:/srv/x\", \"user\": \"alice\", \"via\": \"claude\"}\nvault.target success {\"change\": \"Copy work/router to server1:/srv/x (the whole file) whenever it changes?\", \"command\": \"lmice vault target work/router server1:/srv/x\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/router.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\n\n[[targets]]\ndevice = \"server1\"\nfile = \"/srv/x\"\nkey = \"\"\nrestart = \"\"\n"
+ },
+ {
+  "Name": "target-remove",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/deploy",
+   "server:/srv/app/.env",
+   "--remove"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/deploy has 0 target(s)\n",
+  "Err": "",
+  "Log": "vault.target success {\"change\": \"Stop copying work/deploy to server:/srv/app/.env? The file itself is left as it is.\", \"command\": \"lmice vault target work/deploy server:/srv/app/.env --remove\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/deploy.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"http\"]\n"
+ },
+ {
+  "Name": "target-remove-key",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/deploy",
+   "server:/srv/app/.env:API_TOKEN",
+   "--remove"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/deploy has 0 target(s)\n",
+  "Err": "",
+  "Log": "vault.target success {\"change\": \"Stop copying work/deploy to server:/srv/app/.env? The file itself is left as it is.\", \"command\": \"lmice vault target work/deploy server:/srv/app/.env:API_TOKEN --remove\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/deploy.toml\nkind = \"token\"\nuser = \"\"\ndomains = []\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"http\"]\n"
+ },
+ {
+  "Name": "target-remove-none",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/deploy",
+   "server:/srv/other",
+   "--remove"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "work/deploy is not copied to server:/srv/other\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/deploy server:/srv/other --remove\", \"error\": \"work/deploy is not copied to server:/srv/other\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "target-remove-n",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "target",
+   "work/deploy",
+   "server:/srv/app/.env",
+   "--remove"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Stop copying work/deploy to server:/srv/app/.env\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "target-remove-bare",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "target",
+   "work/deploy",
+   "server",
+   "--remove"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "work/deploy is not copied to server:\n",
+  "Log": "vault.target failure {\"command\": \"lmice vault target work/deploy server --remove\", \"error\": \"work/deploy is not copied to server:\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "push-person",
+  "Who": "person",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "push",
+   "work/token"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "work/token written\n  ok   srv1:~/cred/token written\n  ok   THIS-DEVICE:~/.remote/local.env written\n  FAIL srv1:~/missing/.env no such file\n  FAIL nosuch:/srv/x fleet private key is missing: /home/NAME/.local/state/linuxmice/fleet/id_ed25519; the first `lmice fleet join NAME --target USER@HOST` makes it\n  ok   srv1:~/app/.env written\n",
+  "Err": "a target was not written\n",
+  "Log": "vault.push failure {\"change\": \"Write work/token to its 5 place(s)?\", \"command\": \"lmice vault push work/token\", \"error\": \"a target was not written\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .remote/app/.env\nA=1\nAPI_TOKEN=tok-abcdef-123\nB=2\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/cred/token\ntok-abcdef-123\n== 600 .remote/local.env\nTOKEN=tok-abcdef-123\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "push-site",
+  "Who": "person",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "push",
+   "work/site"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/site written\n  ok   srv1:~/app/.env written\n  ok   THIS-DEVICE:~/.remote/local.env written\n",
+  "Err": "",
+  "Log": "vault.push success {\"change\": \"Write work/site to its 2 place(s)?\", \"command\": \"lmice vault push work/site\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .remote/app/.env\nA=1\nAPI_TOKEN=old-token\nB=2\nSITE_PASSWORD=pw-site-1234\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/local.env\nTOKEN=old\nSITE_PASSWORD=pw-site-1234\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "push-site-json",
+  "Who": "gui",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "push",
+   "work/site",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.vault.v2\",\n  \"secret\": \"work/site\",\n  \"rotated\": false,\n  \"targets\": [\n    {\n      \"device\": \"srv1\",\n      \"file\": \"~/app/.env\",\n      \"ok\": true,\n      \"detail\": \"written\"\n    },\n    {\n      \"device\": \"THIS-DEVICE\",\n      \"file\": \"~/.remote/local.env\",\n      \"ok\": true,\n      \"detail\": \"written\"\n    }\n  ]\n}\n",
+  "Err": "",
+  "Log": "vault.push success {\"change\": \"Write work/site to its 2 place(s)?\", \"command\": \"lmice vault push work/site\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .remote/app/.env\nA=1\nAPI_TOKEN=old-token\nB=2\nSITE_PASSWORD=pw-site-1234\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/local.env\nTOKEN=old\nSITE_PASSWORD=pw-site-1234\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "push-token-json",
+  "Who": "gui",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "push",
+   "work/token",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "{\n  \"schema_version\": \"linuxmice.vault.v2\",\n  \"secret\": \"work/token\",\n  \"rotated\": false,\n  \"targets\": [\n    {\n      \"device\": \"srv1\",\n      \"file\": \"~/cred/token\",\n      \"ok\": true,\n      \"detail\": \"written\"\n    },\n    {\n      \"device\": \"THIS-DEVICE\",\n      \"file\": \"~/.remote/local.env\",\n      \"ok\": true,\n      \"detail\": \"written\"\n    },\n    {\n      \"device\": \"srv1\",\n      \"file\": \"~/missing/.env\",\n      \"ok\": false,\n      \"detail\": \"no such file\"\n    },\n    {\n      \"device\": \"nosuch\",\n      \"file\": \"/srv/x\",\n      \"ok\": false,\n      \"detail\": \"fleet private key is missing: /home/NAME/.local/state/linuxmice/fleet/id_ed25519; the first `lmice fleet join NAME --target USER@HOST` makes it\"\n    },\n    {\n      \"device\": \"srv1\",\n      \"file\": \"~/app/.env\",\n      \"ok\": true,\n      \"detail\": \"written\"\n    }\n  ]\n}\n",
+  "Err": "a target was not written\n",
+  "Log": "vault.push failure {\"change\": \"Write work/token to its 5 place(s)?\", \"command\": \"lmice vault push work/token\", \"error\": \"a target was not written\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .remote/app/.env\nA=1\nAPI_TOKEN=tok-abcdef-123\nB=2\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/cred/token\ntok-abcdef-123\n== 600 .remote/local.env\nTOKEN=tok-abcdef-123\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "push-agent",
+  "Who": "agent",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "push",
+   "work/site"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/site written\n  ok   srv1:~/app/.env written\n  ok   THIS-DEVICE:~/.remote/local.env written\n",
+  "Err": "",
+  "Log": "vault.push success {\"change\": \"Claude used work/site for push\", \"command\": \"lmice vault push work/site\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .remote/app/.env\nA=1\nAPI_TOKEN=old-token\nB=2\nSITE_PASSWORD=pw-site-1234\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/local.env\nTOKEN=old\nSITE_PASSWORD=pw-site-1234\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "push-agent-asks",
+  "Who": "agent",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "push",
+   "work/asks"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "waiting up to 1 s for the owner to allow work/asks on the GUI's Vault page (lmice vault requests lists it)...\nno answer within 1 s; nothing was used\n",
+  "Log": "vault.push failure {\"command\": \"lmice vault push work/asks\", \"error\": \"no answer within 1 s; nothing was used\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "push-program",
+  "Who": "program",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "push",
+   "work/site"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/site written\n  ok   srv1:~/app/.env written\n  ok   THIS-DEVICE:~/.remote/local.env written\n",
+  "Err": "",
+  "Log": "vault.push success {\"change\": \"a program used work/site for push\", \"command\": \"lmice vault push work/site\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .remote/app/.env\nA=1\nAPI_TOKEN=old-token\nB=2\nSITE_PASSWORD=pw-site-1234\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/local.env\nTOKEN=old\nSITE_PASSWORD=pw-site-1234\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "push-n",
+  "Who": "person",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-n",
+   "push",
+   "work/site"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Write work/site to its 2 place(s)\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "push-noyes",
+  "Who": "gui",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "push",
+   "work/site"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "",
+  "Err": "needs approval: Write work/site to its 2 place(s)\nnot done: add -y to do it, or run it in a terminal to be asked\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "push-notargets",
+  "Who": "person",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "push",
+   "work/router"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "work/router has no targets: lmice vault target work/router DEVICE:FILE:KEY (a line in a settings file) or DEVICE:FILE (the whole file)\n",
+  "Log": "vault.push failure {\"command\": \"lmice vault push work/router\", \"error\": \"work/router has no targets: lmice vault target work/router DEVICE:FILE:KEY (a line in a settings file) or DEVICE:FILE (the whole file)\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "push-nosuch",
+  "Who": "person",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "push",
+   "work/nosuch"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "work/nosuch has no targets: lmice vault target work/nosuch DEVICE:FILE:KEY (a line in a settings file) or DEVICE:FILE (the whole file)\n",
+  "Log": "vault.push failure {\"command\": \"lmice vault push work/nosuch\", \"error\": \"work/nosuch has no targets: lmice vault target work/nosuch DEVICE:FILE:KEY (a line in a settings file) or DEVICE:FILE (the whole file)\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "rotate-site",
+  "Who": "person",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "rotate",
+   "work/site"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/site rotated\n  ok   srv1:~/app/.env written\n  ok   THIS-DEVICE:~/.remote/local.env written\n",
+  "Err": "",
+  "Log": "vault.rotate success {\"change\": \"Replace work/site with a new random value and write it to 2 place(s)? Old files are kept as .bak-rotate-*.\", \"command\": \"lmice vault rotate work/site\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/site.age\n(sealed; opens with work)\npassword = \"RANDOM\"\ntotp = \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\"\nnote = \"a made-up note\"\nvault = \"work\"\nname = \"site\"\nsites = [\"example.com\"]\n== 664 .local/share/linuxmice/vault/work/site.age.bak-DATE\n(sealed; opens with work)\npassword = \"pw-site-1234\"\ntotp = \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\"\nnote = \"a made-up note\"\nvault = \"work\"\nname = \"site\"\nsites = [\"example.com\"]\n== 600 .local/share/linuxmice/vault/work/site.toml\nkind = \"login\"\nuser = \"alice@example.com\"\ndomains = [\"example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nhas_totp = true\n\n[[targets]]\ndevice = \"srv1\"\nfile = \"~/app/.env\"\nkey = \"SITE_PASSWORD\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/.remote/local.env\"\nkey = \"SITE_PASSWORD\"\nrestart = \"echo restarted here\"\n== 600 .remote/app/.env\nA=1\nAPI_TOKEN=old-token\nB=2\nSITE_PASSWORD=RANDOM\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/local.env\nTOKEN=old\nSITE_PASSWORD=RANDOM\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "rotate-token",
+  "Who": "gui",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "rotate",
+   "work/token"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "work/token rotated\n  ok   srv1:~/cred/token written\n  ok   THIS-DEVICE:~/.remote/local.env written\n  FAIL srv1:~/missing/.env no such file\n  FAIL nosuch:/srv/x fleet private key is missing: /home/NAME/.local/state/linuxmice/fleet/id_ed25519; the first `lmice fleet join NAME --target USER@HOST` makes it\n  ok   srv1:~/app/.env written\n",
+  "Err": "rotated, but a target was not written; fix it, then lmice vault push\n",
+  "Log": "vault.rotate failure {\"change\": \"Replace work/token with a new random value and write it to 5 place(s)? Old files are kept as .bak-rotate-*.\", \"command\": \"lmice vault rotate work/token\", \"error\": \"rotated, but a target was not written; fix it, then lmice vault push\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.age\n(sealed; opens with work)\npassword = \"RANDOM\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"token\"\nsites = [\"api.example.com\"]\n== 664 .local/share/linuxmice/vault/work/token.age.bak-DATE\n(sealed; opens with work)\npassword = \"tok-abcdef-123\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"token\"\nsites = [\"api.example.com\"]\n== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"run\", \"http\"]\n\n[[targets]]\ndevice = \"srv1\"\nfile = \"~/app/.env\"\nkey = \"API_TOKEN\"\nrestart = \"echo restarted app\"\n\n[[targets]]\ndevice = \"srv1\"\nfile = \"~/cred/token\"\nkey = \"\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/.remote/local.env\"\nkey = \"TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"srv1\"\nfile = \"~/missing/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"nosuch\"\nfile = \"/srv/x\"\nkey = \"\"\nrestart = \"\"\n== 600 .remote/app/.env\nA=1\nAPI_TOKEN=RANDOM\nB=2\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/cred/token\nRANDOM\n== 600 .remote/local.env\nTOKEN=RANDOM\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "rotate-json",
+  "Who": "gui",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "rotate",
+   "work/site",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.vault.v2\",\n  \"secret\": \"work/site\",\n  \"rotated\": true,\n  \"targets\": [\n    {\n      \"device\": \"srv1\",\n      \"file\": \"~/app/.env\",\n      \"ok\": true,\n      \"detail\": \"written\"\n    },\n    {\n      \"device\": \"THIS-DEVICE\",\n      \"file\": \"~/.remote/local.env\",\n      \"ok\": true,\n      \"detail\": \"written\"\n    }\n  ]\n}\n",
+  "Err": "",
+  "Log": "vault.rotate success {\"change\": \"Replace work/site with a new random value and write it to 2 place(s)? Old files are kept as .bak-rotate-*.\", \"command\": \"lmice vault rotate work/site\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/site.age\n(sealed; opens with work)\npassword = \"RANDOM\"\ntotp = \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\"\nnote = \"a made-up note\"\nvault = \"work\"\nname = \"site\"\nsites = [\"example.com\"]\n== 664 .local/share/linuxmice/vault/work/site.age.bak-DATE\n(sealed; opens with work)\npassword = \"pw-site-1234\"\ntotp = \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\"\nnote = \"a made-up note\"\nvault = \"work\"\nname = \"site\"\nsites = [\"example.com\"]\n== 600 .local/share/linuxmice/vault/work/site.toml\nkind = \"login\"\nuser = \"alice@example.com\"\ndomains = [\"example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nhas_totp = true\n\n[[targets]]\ndevice = \"srv1\"\nfile = \"~/app/.env\"\nkey = \"SITE_PASSWORD\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/.remote/local.env\"\nkey = \"SITE_PASSWORD\"\nrestart = \"echo restarted here\"\n== 600 .remote/app/.env\nA=1\nAPI_TOKEN=old-token\nB=2\nSITE_PASSWORD=RANDOM\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/local.env\nTOKEN=old\nSITE_PASSWORD=RANDOM\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "rotate-agent",
+  "Who": "agent",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "rotate",
+   "work/site"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/site rotated\n  ok   srv1:~/app/.env written\n  ok   THIS-DEVICE:~/.remote/local.env written\n",
+  "Err": "",
+  "Log": "vault.rotate success {\"change\": \"Claude used work/site for rotate\", \"command\": \"lmice vault rotate work/site\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/site.age\n(sealed; opens with work)\npassword = \"RANDOM\"\ntotp = \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\"\nnote = \"a made-up note\"\nvault = \"work\"\nname = \"site\"\nsites = [\"example.com\"]\n== 664 .local/share/linuxmice/vault/work/site.age.bak-DATE\n(sealed; opens with work)\npassword = \"pw-site-1234\"\ntotp = \"GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ\"\nnote = \"a made-up note\"\nvault = \"work\"\nname = \"site\"\nsites = [\"example.com\"]\n== 600 .local/share/linuxmice/vault/work/site.toml\nkind = \"login\"\nuser = \"alice@example.com\"\ndomains = [\"example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nhas_totp = true\n\n[[targets]]\ndevice = \"srv1\"\nfile = \"~/app/.env\"\nkey = \"SITE_PASSWORD\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/.remote/local.env\"\nkey = \"SITE_PASSWORD\"\nrestart = \"echo restarted here\"\n== 600 .remote/app/.env\nA=1\nAPI_TOKEN=old-token\nB=2\nSITE_PASSWORD=RANDOM\n== 600 .remote/app/.env.bak-rotate-STAMP\nA=1\nAPI_TOKEN=old-token\nB=2\n== 600 .remote/local.env\nTOKEN=old\nSITE_PASSWORD=RANDOM\n== 600 .remote/local.env.bak-rotate-STAMP\nTOKEN=old\n"
+ },
+ {
+  "Name": "rotate-n",
+  "Who": "person",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-n",
+   "rotate",
+   "work/site"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Replace work/site with a new random value and write it to 2 place(s)\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "rotate-notargets",
+  "Who": "person",
+  "Extra": "push",
+  "Args": [
+   "vault",
+   "-y",
+   "rotate",
+   "work/router"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "work/router has no targets: lmice vault target work/router DEVICE:FILE:KEY (a line in a settings file) or DEVICE:FILE (the whole file)\n",
+  "Log": "vault.rotate failure {\"command\": \"lmice vault rotate work/router\", \"error\": \"work/router has no targets: lmice vault target work/router DEVICE:FILE:KEY (a line in a settings file) or DEVICE:FILE (the whole file)\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "find-list",
+  "Who": "person",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "find",
+   "work/token",
+   "--key",
+   "API_TOKEN"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "Files that set API_TOKEN:\n  THIS-DEVICE:~/.config/svc/.env:API_TOKEN  (a target already)\n  THIS-DEVICE:~/.config/svc/extra.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/App0/.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/app1/.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/Zed/.env:API_TOKEN\n4 not a target yet; add them with --add\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "find-add",
+  "Who": "person",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "-y",
+   "find",
+   "work/token",
+   "--key",
+   "API_TOKEN",
+   "--add"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "Files that set API_TOKEN:\n  THIS-DEVICE:~/.config/svc/.env:API_TOKEN  (a target already)\n  THIS-DEVICE:~/.config/svc/extra.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/App0/.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/app1/.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/Zed/.env:API_TOKEN\nadded 4 target(s)\n",
+  "Err": "",
+  "Log": "vault.find success {\"change\": \"Add 4 target(s) to work/token?\", \"command\": \"lmice vault find work/token --key API_TOKEN --add\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"run\", \"http\"]\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/.config/svc/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/.config/svc/extra.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/Documents/github/App0/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/Documents/github/app1/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/Documents/github/Zed/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n"
+ },
+ {
+  "Name": "find-add-n",
+  "Who": "person",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "-n",
+   "find",
+   "work/token",
+   "--key",
+   "API_TOKEN",
+   "--add"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Add 4 target(s) to work/token\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "find-add-asked",
+  "Who": "person",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "find",
+   "work/token",
+   "--key",
+   "API_TOKEN",
+   "--add"
+  ],
+  "Stdin": "y\n",
+  "Exit": 3,
+  "Out": "",
+  "Err": "needs approval: Add 4 target(s) to work/token\nnot done: add -y to do it, or run it in a terminal to be asked\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "find-add-gui",
+  "Who": "gui",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "find",
+   "work/token",
+   "--key",
+   "API_TOKEN",
+   "--add"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "",
+  "Err": "needs approval: Add 4 target(s) to work/token\nnot done: add -y to do it, or run it in a terminal to be asked\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "find-add-agent",
+  "Who": "agent",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "-y",
+   "find",
+   "work/token",
+   "--key",
+   "API_TOKEN",
+   "--add"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "where a secret is copied to is the owner's to set, from a terminal or the GUI, not an agent's, unless the owner's policy for the vault lets it through: lmice vault policy work test-keys allow (a recognised test key) or lmice vault policy work keys allow-except-live (any key but a recognised live one). The work vault's policy is ask, and work/token's value does not pass it\n",
+  "Log": "vault.find failure {\"change\": \"Add 4 target(s) to work/token?\", \"command\": \"lmice vault find work/token --key API_TOKEN --add\", \"error\": \"where a secret is copied to is the owner's to set, from a terminal or the GUI, not an agent's, unless the owner's policy for the vault lets it through: lmice vault policy work test-keys allow (a recognised test key) or lmice vault policy work keys allow-except-live (any key but a recognised live one\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "find-json",
+  "Who": "gui",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "find",
+   "work/token",
+   "--key",
+   "API_TOKEN",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"Files that set API_TOKEN:\\n  THIS-DEVICE:~/.config/svc/.env:API_TOKEN  (a target already)\\n  THIS-DEVICE:~/.config/svc/extra.env:API_TOKEN\\n  THIS-DEVICE:~/Documents/github/App0/.env:API_TOKEN\\n  THIS-DEVICE:~/Documents/github/app1/.env:API_TOKEN\\n  THIS-DEVICE:~/Documents/github/Zed/.env:API_TOKEN\\n4 not a target yet; add them with --add\"\n}\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "find-none",
+  "Who": "person",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "find",
+   "work/token",
+   "--key",
+   "NOT_SET"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "Files that set NOT_SET:\n\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "find-badkey",
+  "Who": "person",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "find",
+   "work/token",
+   "--key",
+   "api_token"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the key must look like NAME_OF_SETTING\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "find-nosuch",
+  "Who": "person",
+  "Extra": "find",
+  "Args": [
+   "vault",
+   "-y",
+   "find",
+   "work/nosuch",
+   "--key",
+   "API_TOKEN",
+   "--add"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no secret work/nosuch\n",
+  "Log": "vault.find failure {\"change\": \"Add 5 target(s) to work/nosuch?\", \"command\": \"lmice vault find work/nosuch --key API_TOKEN --add\", \"error\": \"no secret work/nosuch\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "find-fleet",
+  "Who": "person",
+  "Extra": "find-fleet",
+  "Args": [
+   "vault",
+   "find",
+   "work/token",
+   "--key",
+   "API_TOKEN"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "Files that set API_TOKEN:\n  THIS-DEVICE:~/.config/svc/.env:API_TOKEN  (a target already)\n  THIS-DEVICE:~/.config/svc/extra.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/App0/.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/app1/.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/Zed/.env:API_TOKEN\n  box2: not checked (box2: fleet private key is missing: /home/NAME/.local/state/linuxmice/fleet/id_ed25519; the first `lmice fleet join NAME --target USER@HOST` makes it)\n4 not a target yet; add them with --add\n",
+  "Err": "",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "find-fleet-add",
+  "Who": "gui",
+  "Extra": "find-fleet",
+  "Args": [
+   "vault",
+   "-y",
+   "find",
+   "work/token",
+   "--key",
+   "API_TOKEN",
+   "--add"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "Files that set API_TOKEN:\n  THIS-DEVICE:~/.config/svc/.env:API_TOKEN  (a target already)\n  THIS-DEVICE:~/.config/svc/extra.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/App0/.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/app1/.env:API_TOKEN\n  THIS-DEVICE:~/Documents/github/Zed/.env:API_TOKEN\n  box2: not checked (box2: fleet private key is missing: /home/NAME/.local/state/linuxmice/fleet/id_ed25519; the first `lmice fleet join NAME --target USER@HOST` makes it)\nadded 4 target(s)\n",
+  "Err": "",
+  "Log": "vault.find success {\"change\": \"Add 4 target(s) to work/token?\", \"command\": \"lmice vault find work/token --key API_TOKEN --add\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"run\", \"http\"]\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/.config/svc/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/.config/svc/extra.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/Documents/github/App0/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/Documents/github/app1/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n\n[[targets]]\ndevice = \"THIS-DEVICE\"\nfile = \"~/Documents/github/Zed/.env\"\nkey = \"API_TOKEN\"\nrestart = \"\"\n"
+ },
+ {
+  "Name": "remove-y",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "remove",
+   "work/old"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/old moved to work/.removed/\n",
+  "Err": "",
+  "Log": "vault.remove success {\"change\": \"Remove work/old? It is moved to .removed/, not deleted.\", \"command\": \"lmice vault remove work/old\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 664 .local/share/linuxmice/vault/work/.removed/old-STAMP.age\n(sealed; opens with work)\npassword = \"pw-old-999\"\ntotp = \"\"\nnote = \"\"\n== 600 .local/share/linuxmice/vault/work/.removed/old-STAMP.toml\nkind = \"login\"\nuser = \"carol\"\ndomains = [\"old.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n== gone .local/share/linuxmice/vault/work/old.age\n== gone .local/share/linuxmice/vault/work/old.toml\n"
+ },
+ {
+  "Name": "remove-agent",
+  "Who": "agent",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "remove",
+   "work/old"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/old moved to work/.removed/\n",
+  "Err": "",
+  "Log": "vault.remove success {\"change\": \"Remove work/old? It is moved to .removed/, not deleted.\", \"command\": \"lmice vault remove work/old\", \"user\": \"alice\", \"via\": \"claude\"}\n",
+  "Files": "== 664 .local/share/linuxmice/vault/work/.removed/old-STAMP.age\n(sealed; opens with work)\npassword = \"pw-old-999\"\ntotp = \"\"\nnote = \"\"\n== 600 .local/share/linuxmice/vault/work/.removed/old-STAMP.toml\nkind = \"login\"\nuser = \"carol\"\ndomains = [\"old.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n== gone .local/share/linuxmice/vault/work/old.age\n== gone .local/share/linuxmice/vault/work/old.toml\n"
+ },
+ {
+  "Name": "remove-gui",
+  "Who": "gui",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "remove",
+   "work/token"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/token moved to work/.removed/\n",
+  "Err": "",
+  "Log": "vault.remove success {\"change\": \"Remove work/token? It is moved to .removed/, not deleted.\", \"command\": \"lmice vault remove work/token\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 664 .local/share/linuxmice/vault/work/.removed/token-STAMP.age\n(sealed; opens with work)\npassword = \"tok-abcdef-123\"\ntotp = \"\"\nnote = \"\"\nvault = \"work\"\nname = \"token\"\nsites = [\"api.example.com\"]\n== 600 .local/share/linuxmice/vault/work/.removed/token-STAMP.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\nuses = [\"run\", \"http\"]\ntargets = []\n== gone .local/share/linuxmice/vault/work/token.age\n== gone .local/share/linuxmice/vault/work/token.toml\n"
+ },
+ {
+  "Name": "remove-json",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "remove",
+   "work/old",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"work/old moved to work/.removed/\"\n}\n",
+  "Err": "",
+  "Log": "vault.remove success {\"change\": \"Remove work/old? It is moved to .removed/, not deleted.\", \"command\": \"lmice vault remove work/old\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 664 .local/share/linuxmice/vault/work/.removed/old-STAMP.age\n(sealed; opens with work)\npassword = \"pw-old-999\"\ntotp = \"\"\nnote = \"\"\n== 600 .local/share/linuxmice/vault/work/.removed/old-STAMP.toml\nkind = \"login\"\nuser = \"carol\"\ndomains = [\"old.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n== gone .local/share/linuxmice/vault/work/old.age\n== gone .local/share/linuxmice/vault/work/old.toml\n"
+ },
+ {
+  "Name": "remove-n",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-n",
+   "remove",
+   "work/old"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "",
+  "Err": "dry run, would: Remove work/old\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "remove-noyes",
+  "Who": "program",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "remove",
+   "work/old"
+  ],
+  "Stdin": "",
+  "Exit": 3,
+  "Out": "",
+  "Err": "needs approval: Remove work/old\nnot done: add -y to do it, or run it in a terminal to be asked\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "remove-nosuch",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "remove",
+   "work/nosuch"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "no secret work/nosuch\n",
+  "Log": "vault.remove failure {\"command\": \"lmice vault remove work/nosuch\", \"error\": \"no secret work/nosuch\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": ""
+ },
+ {
+  "Name": "remove-field",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "remove",
+   "work/old:user"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/old moved to work/.removed/\n",
+  "Err": "",
+  "Log": "vault.remove success {\"change\": \"Remove work/old? It is moved to .removed/, not deleted.\", \"command\": \"lmice vault remove work/old:user\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 664 .local/share/linuxmice/vault/work/.removed/old-STAMP.age\n(sealed; opens with work)\npassword = \"pw-old-999\"\ntotp = \"\"\nnote = \"\"\n== 600 .local/share/linuxmice/vault/work/.removed/old-STAMP.toml\nkind = \"login\"\nuser = \"carol\"\ndomains = [\"old.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n== gone .local/share/linuxmice/vault/work/old.age\n== gone .local/share/linuxmice/vault/work/old.toml\n"
+ },
+ {
+  "Name": "remove-protected",
+  "Who": "person",
+  "Extra": "",
+  "Args": [
+   "vault",
+   "-y",
+   "remove",
+   "personal/bank"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "personal/bank moved to personal/.removed/\n",
+  "Err": "",
+  "Log": "vault.remove success {\"change\": \"Remove personal/bank? It is moved to .removed/, not deleted.\", \"command\": \"lmice vault remove personal/bank\", \"user\": \"alice\", \"via\": \"terminal\"}\n",
+  "Files": "== 664 .local/share/linuxmice/vault/personal/.removed/bank-STAMP.age\n(sealed; opens with personal)\npassword = \"pw-bank-7\"\ntotp = \"\"\nnote = \"\"\nvault = \"personal\"\nname = \"bank\"\nsites = [\"bank.example.com\", \"www.bank.example.com\"]\n== 600 .local/share/linuxmice/vault/personal/.removed/bank-STAMP.toml\nkind = \"login\"\nuser = \"alice\"\ndomains = [\"bank.example.com\", \"www.bank.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\n== gone .local/share/linuxmice/vault/personal/bank.age\n== gone .local/share/linuxmice/vault/personal/bank.toml\n"
+ },
+ {
+  "Name": "answer-allow",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "0123456789abcdef",
+   "-",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/asks: allow\n",
+  "Err": "",
+  "Log": "vault.answer success {\"change\": \"the owner answered allow: Claude wants work/asks for a one-time code\", \"command\": \"lmice vault answer 0123456789abcdef - allow\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/asks\",\"purpose\":\"a one-time code\",\"via\":\"Claude\",\"at\":TIME,\"answer\":\"allow\",\"expires\":TIME}\n"
+ },
+ {
+  "Name": "answer-hour",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "0123456789abcdef",
+   "-",
+   "hour"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/asks: hour\n",
+  "Err": "",
+  "Log": "vault.answer success {\"change\": \"the owner answered hour: Claude wants work/asks for a one-time code\", \"command\": \"lmice vault answer 0123456789abcdef - hour\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/asks\",\"purpose\":\"a one-time code\",\"via\":\"Claude\",\"at\":TIME,\"answer\":\"hour\",\"expires\":TIME}\n"
+ },
+ {
+  "Name": "answer-deny",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "0123456789abcdef",
+   "-",
+   "deny"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/asks: deny\n",
+  "Err": "",
+  "Log": "vault.answer success {\"change\": \"the owner answered deny: Claude wants work/asks for a one-time code\", \"command\": \"lmice vault answer 0123456789abcdef - deny\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/asks\",\"purpose\":\"a one-time code\",\"via\":\"Claude\",\"at\":TIME,\"answer\":\"deny\",\"expires\":TIME}\n"
+ },
+ {
+  "Name": "answer-uses-allow",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "1111111111111111",
+   "-",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/token: allow\n",
+  "Err": "",
+  "Log": "vault.uses success {\"change\": \"agents may use work/token for: run, http, code (the owner allowed an agent's request)\", \"command\": \"lmice vault uses work/token run,http,code\", \"user\": \"alice\", \"via\": \"gui\"}\nvault.answer success {\"change\": \"the owner answered allow: a program asks to let agents use work/token for: run, http, code (was: run, http). Unknown kind of key. Advice: Allow only if you asked an agent for this today.\", \"command\": \"lmice vault answer 1111111111111111 - allow\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/share/linuxmice/vault/work/token.toml\nkind = \"token\"\nuser = \"\"\ndomains = [\"api.example.com\"]\nadded = \"DATE\"\nchanged = \"DATE\"\ntargets = []\nuses = [\"run\", \"http\", \"code\"]\n== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/token\",\"purpose\":\"let agents use work/token for: run, http, code (was: run, http). Unknown kind of key. Advice: Allow only if you asked an agent for this today.\",\"via\":\"a program\",\"at\":TIME,\"answer\":\"allow\",\"kind\":\"uses\",\"change\":\"run,http,code\",\"expires\":TIME}\n"
+ },
+ {
+  "Name": "answer-uses-hour",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "1111111111111111",
+   "-",
+   "hour"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "a change to work/token is allowed or denied, not for an hour\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-uses-deny",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "1111111111111111",
+   "-",
+   "deny"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "work/token: deny\n",
+  "Err": "",
+  "Log": "vault.answer success {\"change\": \"the owner answered deny: a program asks to let agents use work/token for: run, http, code (was: run, http). Unknown kind of key. Advice: Allow only if you asked an agent for this today.\", \"command\": \"lmice vault answer 1111111111111111 - deny\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/token\",\"purpose\":\"let agents use work/token for: run, http, code (was: run, http). Unknown kind of key. Advice: Allow only if you asked an agent for this today.\",\"via\":\"a program\",\"at\":TIME,\"answer\":\"deny\",\"kind\":\"uses\",\"change\":\"run,http,code\",\"expires\":TIME}\n"
+ },
+ {
+  "Name": "answer-closed",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "2222222222222222",
+   "-",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "unknown or expired request\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-answered",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "3333333333333333",
+   "-",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "unknown or expired request\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-bad",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "0123456789abcdef",
+   "-",
+   "maybe"
+  ],
+  "Stdin": "",
+  "Exit": 2,
+  "Out": "",
+  "Err": "error: invalid value 'maybe' for '\u003cANSWER\u003e'\n  [possible values: allow, hour, deny]\n\nFor more information, try '--help'.\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-code",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "0123456789abcdef",
+   "123456",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "unknown or expired request\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-badid",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "0123",
+   "-",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "unknown request\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-noid",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "aaaaaaaaaaaaaaaa",
+   "-",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "unknown or expired request\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-person",
+  "Who": "person",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "0123456789abcdef",
+   "-",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "unknown or expired request\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-agent",
+  "Who": "agent",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "0123456789abcdef",
+   "-",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "unknown or expired request\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-uses-protected",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "4444444444444444",
+   "-",
+   "allow"
+  ],
+  "Stdin": "",
+  "Exit": 1,
+  "Out": "",
+  "Err": "the personal vault is protected and agents never open it: keep what agents use in business (lmice vault add business/bank --uses http)\n",
+  "Log": "",
+  "Files": ""
+ },
+ {
+  "Name": "answer-json",
+  "Who": "gui",
+  "Extra": "requests",
+  "Args": [
+   "vault",
+   "answer",
+   "0123456789abcdef",
+   "-",
+   "deny",
+   "-o",
+   "json"
+  ],
+  "Stdin": "",
+  "Exit": 0,
+  "Out": "{\n  \"schema_version\": \"linuxmice.message.v1\",\n  \"detail\": \"work/asks: deny\"\n}\n",
+  "Err": "",
+  "Log": "vault.answer success {\"change\": \"the owner answered deny: Claude wants work/asks for a one-time code\", \"command\": \"lmice vault answer 0123456789abcdef - deny\", \"user\": \"alice\", \"via\": \"gui\"}\n",
+  "Files": "== 600 .local/state/linuxmice/vault/requests/ID.json\n{\"id\":\"ID\",\"secret\":\"work/asks\",\"purpose\":\"a one-time code\",\"via\":\"Claude\",\"at\":TIME,\"answer\":\"deny\",\"expires\":TIME}\n"
+ }
+]

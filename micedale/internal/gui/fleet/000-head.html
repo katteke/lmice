@@ -1,0 +1,34 @@
+<!-- The page's head: meta, the text size script, then the style block opens. -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>lmice</title>
+  <link rel="icon" href="data:,">
+  <script>
+    // Scale with the screen: past 1440 px wide everything grows (up to
+    // 1.8x), so a big or sharp screen is not miniscule; A- / A+ adjust on
+    // top of that, remembered per browser.
+    (function () {
+      var KEY = "linuxmice.size";
+      function own() { try { return parseFloat(localStorage.getItem(KEY)) || 1; } catch (_) { return 1; } }
+      // --view-h is the window's height in the page's own (zoomed) pixels:
+      // the menu and the page each scroll inside it.
+      function apply() {
+        var auto = Math.min(Math.max(window.innerWidth / 1440, 1), 1.8);
+        var zoom = Math.round(auto * own() * 100) / 100, root = document.documentElement;
+        root.style.zoom = String(zoom);
+        root.style.setProperty("--view-h", Math.floor(window.innerHeight / zoom) + "px");
+      }
+      window.linuxmiceSize = function (step) {
+        var size = step ? Math.min(Math.max(own() + step, 0.7), 1.6) : 1;
+        try { localStorage.setItem(KEY, String(Math.round(size * 10) / 10)); } catch (_) {}
+        apply();
+      };
+      apply();
+      window.addEventListener("resize", apply);
+    })();
+  </script>
+  <style>

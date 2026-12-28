@@ -1,0 +1,11 @@
+[Unit]
+Description=Verify an OpenClaw owner request
+
+[Socket]
+ListenStream=/run/lmice-assistant-verify.sock
+SocketUser=@USER@
+SocketMode=0600
+Accept=yes
+
+[Install]
+WantedBy=sockets.target

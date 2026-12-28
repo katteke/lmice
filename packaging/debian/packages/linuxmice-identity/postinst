@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+if ! getent group linuxmice-identity >/dev/null; then
+    addgroup --system linuxmice-identity
+fi
+if ! getent passwd linuxmice-identity >/dev/null; then
+    adduser --system --ingroup linuxmice-identity --home /var/lib/linuxmice-identity \
+        --no-create-home --shell /usr/sbin/nologin linuxmice-identity
+fi
+install -d -o root -g root -m 0750 /etc/linuxmice
+install -d -o linuxmice-identity -g linuxmice-identity -m 0700 \
+    /var/lib/linuxmice-identity
+
+if command -v systemctl >/dev/null; then
+    systemctl daemon-reload || true
+    systemctl try-restart lmidentityd.service || true
+fi

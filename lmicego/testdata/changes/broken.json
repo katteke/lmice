@@ -1,0 +1,34 @@
+{
+  "schema_version": "linuxmice.changes.v1",
+  "devices": [
+    {
+      "device": "pc1",
+      "status": "broken",
+      "detail": "the record before lm-1793720000-200 was changed or removed"
+    }
+  ],
+  "changes": [
+    {
+      "device": "pc1",
+      "at": 1794440000,
+      "action": "services.restart demo.service",
+      "outcome": "success",
+      "command": "lmice services restart demo.service -y",
+      "change": "",
+      "via": "claude",
+      "user": "",
+      "error": ""
+    },
+    {
+      "device": "pc1",
+      "at": 1794148400,
+      "action": "fleet.exec",
+      "outcome": "success",
+      "command": "lmice fleet exec pc2 -- uptime",
+      "change": "",
+      "via": "claude",
+      "user": "",
+      "error": ""
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "failed",
+    "exit": 1,
+    "hint": null,
+    "message": "the build of tool-e failed"
+  }
+}

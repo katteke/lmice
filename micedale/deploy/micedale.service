@@ -1,0 +1,25 @@
+# micedale: the LinuxMice GUI, as a user service (systemd --user).
+# Install: lmice tools install micedale (or update), then
+#   cp deploy/micedale.service ~/.config/systemd/user/
+#   systemctl --user enable --now micedale.service
+# Settings and the token: ~/.config/linuxmice/micedale.env (0600), made on
+# first start; `micedale token` prints the token. It listens on
+# 127.0.0.1:7347; put it on the tailnet with
+#   tailscale serve --bg --https=7346 http://127.0.0.1:7347
+# A user service needs `loginctl enable-linger USER` to run without a login.
+[Unit]
+Description=micedale: the LinuxMice GUI
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/micedale serve
+Restart=on-failure
+RestartSec=3
+UMask=0077
+Nice=10
+CPUWeight=25
+IOWeight=25
+
+[Install]
+WantedBy=default.target

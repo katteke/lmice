@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>LinuxMice Passwords</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>LinuxMice <small>Passwords</small></h1>
+    <button id="mode" class="mode" type="button" title="Display mode: auto (night after 21:00), night, normal">◐ Auto</button>
+  </header>
+
+  <!-- Not connected: the GUI's address. -->
+  <section id="connect" class="screen" hidden>
+    <p class="lead">Connect this browser to your vault. It runs on the device that serves the LinuxMice GUI.</p>
+    <form id="connectForm">
+      <label for="address">GUI address</label>
+      <input id="address" type="url" required spellcheck="false" autocomplete="off">
+      <button class="primary" type="submit">Connect</button>
+    </form>
+    <p id="connectNote" class="note" role="status"></p>
+  </section>
+
+  <!-- Waiting for approval: the code. -->
+  <section id="pairing" class="screen" hidden>
+    <p class="lead">Allow this browser yourself, on the GUI's Sign-in page.</p>
+    <div class="code-frame"><output id="code" class="code" aria-live="polite"></output></div>
+    <ol class="steps">
+      <li>Sign in to the GUI with your password and authenticator app.</li>
+      <li>On its Sign-in page, type this code next to LinuxMice Passwords and press Allow.</li>
+    </ol>
+    <p id="pairingNote" class="note" role="status">Waiting…</p>
+    <button id="cancelPairing" type="button">Use another address</button>
+  </section>
+
+  <!-- Connected. -->
+  <section id="main" class="screen" hidden>
+    <nav class="tabs" aria-label="Views">
+      <button type="button" data-view="site" class="active" aria-current="page">This site</button>
+      <button type="button" data-view="all">All</button>
+      <button type="button" data-view="save">Save</button>
+      <button type="button" data-view="generate">Generate</button>
+    </nav>
+
+    <div id="view-site" class="view">
+      <p id="site" class="site"></p>
+      <ul id="siteLogins" class="logins"></ul>
+    </div>
+
+    <div id="view-all" class="view" hidden>
+      <input id="search" type="search" placeholder="Search name, user or site" aria-label="Search logins" autocomplete="off">
+      <ul id="allLogins" class="logins"></ul>
+    </div>
+
+    <div id="view-save" class="view" hidden>
+      <form id="saveForm" class="form">
+        <label>Site <input id="saveSite" required spellcheck="false" autocomplete="off"></label>
+        <label>Name in the vault <input id="saveName" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{0,63}" spellcheck="false" autocomplete="off"></label>
+        <label>User name <input id="saveUser" spellcheck="false" autocomplete="off"></label>
+        <label>Password
+          <span class="row"><input id="savePassword" type="password" required autocomplete="off"><button id="showPassword" type="button" aria-pressed="false">Show</button></span>
+        </label>
+        <label>Vault
+          <select id="saveVault"><option>personal</option></select>
+        </label>
+        <div class="row">
+          <button id="readForm" type="button">Read this page's form</button>
+          <button class="primary" type="submit">Save login</button>
+        </div>
+      </form>
+    </div>
+
+    <div id="view-generate" class="view" hidden>
+      <output id="generated" class="generated"></output>
+      <label class="slider">Length <input id="length" type="range" min="12" max="64" value="24"> <span id="lengthValue">24</span></label>
+      <div class="row">
+        <button id="regenerate" type="button">New one</button>
+        <button id="copyGenerated" type="button">Copy</button>
+        <button id="useGenerated" class="primary" type="button">Put in this page</button>
+      </div>
+    </div>
+
+    <footer>
+      <span id="connectedTo" class="muted"></span>
+      <button id="disconnect" type="button" class="quiet">Disconnect</button>
+    </footer>
+  </section>
+
+  <p id="toast" class="toast" role="status" hidden></p>
+
+  <script src="api.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

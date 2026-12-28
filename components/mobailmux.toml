@@ -1,0 +1,106 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.mobailmux"
+display_name = "Mobailmux"
+version = "0.1.0"
+summary = "Standalone wrapper around tmux: ten persistent plain terminal slots, a to j, and a sidebar to switch between them, also on a phone."
+component_type = "integration"
+standalone = true
+platforms = ["linux", "macos"]
+documentation = "https://github.com/mmdmcy/mobailmux"
+
+[installation]
+package = "mbx"
+
+[capabilities]
+provides = ["terminal.slot", "terminal.slots", "terminal.slot.status"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "catalog-only"
+commands = []
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "Mobailmux keeps its settings in ~/.config/mobailmux and the slots' saved layout for a restore after a reboot; what runs in a slot is the account's own."
+backup_responsibility = "Nothing to back up: the settings are one plain text file, and a slot's work is in the folders it ran in."
+
+[health]
+kind = "none"
+read_only = true
+timeout_ms = 500
+
+# How LinuxMice finds, installs and asks Mobailmux on a device (ADR 0114).
+[bridge]
+command = "mbx"
+spoken_names = ["Mobilemux", "Mobile Mux"]
+off = "terminal slots in lmice open (it opens a plain tmux session of that name instead)"
+install = "lmice tools install mbx --device {device}"
+update = "lmice tools roll mbx"
+setup = "lmice tools install mbx --device DEVICE on each device to open terminals on (it needs Bash and tmux there)"
+health = ["--help"]
+purpose = "ten persistent terminal slots a to j on tmux: `lmice open DEVICE [SLOT]` returns to one, and `lmice switch` names its sidebar for the device you move to"
+
+# lmice open (crates/lmice/src/features/everyday.rs, lmicego/open.go) and
+# lmice switch: the words that create or return to a terminal, to which
+# lmice adds the slot (a to j), and the words that show every slot.
+# Without Mobailmux lmice opens a tmux session of that name.
+[bridge.capabilities]
+"terminal.slot" = ["r"]
+"terminal.slot.status" = ["who"]
+"terminal.slots" = ["ui"]
+
+[[bridge.tool]]
+name = "mbx"
+binary = "~/.local/bin/mbx"
+repo = "{checkouts}/mobailmux"
+watch = "commands"
+update = '''set -eu; commands/install.sh'''
+# One bash script, the same file on every platform: a device needs no
+# checkout to have it.
+release = '''install -m 755 commands/bin/mbx "$OUT/bin/mbx"'''
+
+# Its standalone Go web UI (web/): zero third-party modules, static builds
+# cross-compiled for Linux and macOS; sends SIGUSR1 for a graceful reload to
+# mbx-web.service (Linux) or com.mobailmux.web (macOS) where it runs as a
+# user service.
+[[bridge.tool]]
+name = "mbx-web"
+binary = "~/.local/bin/mbx-web"
+repo = "{checkouts}/mobailmux"
+watch = "web"
+update = '''set -eu; (cd web && CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$HOME/.local/bin/mbx-web.new" .); cp -p "$HOME/.local/bin/mbx-web" "$HOME/.local/bin/mbx-web.bak-$(date +%Y%m%d)" 2>/dev/null || true; mv -f "$HOME/.local/bin/mbx-web.new" "$HOME/.local/bin/mbx-web"'''
+release = '''set -eu; os=${TARGET%%-*}; arch=${TARGET#*-}; case "$arch" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) exit 0;; esac; case "$os" in linux|darwin) ;; *) exit 0;; esac; mkdir -p "$OUT/bin"; (cd web && GOOS=$os GOARCH=$arch CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$OUT/bin/mbx-web" .)'''
+check = '''set -eu; (cd web && GOPROXY=off GOTOOLCHAIN=local go vet . && GOPROXY=off GOTOOLCHAIN=local go test -count=1 .)'''
+restart = '''case "$(uname -s)" in Linux) if systemctl --user is-active --quiet mbx-web.service 2>/dev/null && systemctl --user kill -s USR1 --kill-who=main mbx-web.service 2>/dev/null; then echo 'signaled mbx-web.service (graceful reload)'; fi;; Darwin) if launchctl print "gui/$(id -u)/com.mobailmux.web" >/dev/null 2>&1 && launchctl kill SIGUSR1 "gui/$(id -u)/com.mobailmux.web" 2>/dev/null; then echo 'signaled com.mobailmux.web (graceful reload)'; fi;; esac; true'''
+
+# Standalone Wails v3 desktop client (desktop/): native web view on Linux
+# (WebKitGTK 4.1 / GTK 3), macOS (WKWebView, purego cross-build from Linux or
+# native cgo on macOS), and Windows (WebView2, CGO_ENABLED=0 with embedded icon).
+[[bridge.tool]]
+name = "mbx-app"
+windows = true
+binary = "~/.local/bin/mbx-app"
+repo = "{checkouts}/mobailmux"
+watch = "desktop"
+needs = { apt = ["libwebkit2gtk-4.1-0", "libgtk-3-0"], pacman = ["webkit2gtk-4.1", "gtk3"] }
+update = '''set -eu; os=$(uname -s); v=$(git log -1 --format=%cd --date=format:%Y.%m.%d)-$(git rev-parse --short=10 HEAD); mkdir -p "$HOME/.local/bin"; case "$os" in Linux) (cd desktop && CGO_ENABLED=1 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -tags gtk3 -ldflags="-s -w -X main.Version=$v" -o "$HOME/.local/bin/mbx-app.new" .);; Darwin) (cd desktop && CGO_ENABLED=1 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags="-s -w -X main.Version=$v" -o "$HOME/.local/bin/mbx-app.new" .);; *) echo "unsupported OS: $os" >&2; exit 2;; esac; cp -p "$HOME/.local/bin/mbx-app" "$HOME/.local/bin/mbx-app.bak-$(date +%Y%m%d)" 2>/dev/null || true; mv -f "$HOME/.local/bin/mbx-app.new" "$HOME/.local/bin/mbx-app"'''
+release = '''set -eu; os=${TARGET%%-*}; arch=${TARGET#*-}; case "$arch" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) exit 0;; esac; mkdir -p "$OUT/bin"; ldflags="-s -w -X main.Version=${v:-dev}"; case "$os" in linux) (cd desktop && GOOS=linux GOARCH=$arch CGO_ENABLED=1 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -tags gtk3 -ldflags="$ldflags" -o "$OUT/bin/mbx-app" .);; darwin) if [ "$(uname -s)" = Darwin ]; then (cd desktop && GOOS=darwin GOARCH=$arch CGO_ENABLED=1 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags="$ldflags" -o "$OUT/bin/mbx-app" .); else (cd desktop && GOOS=darwin GOARCH=$arch CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -tags purego -ldflags="$ldflags" -o "$OUT/bin/mbx-app" .); fi;; windows) s=$(mktemp -d); r=0; { cp -R desktop "$s/"; if [ -f web/static/icon-512.png ]; then cp -f web/static/icon-512.png "$s/desktop/icon.png"; fi; if command -v convert >/dev/null 2>&1 && command -v x86_64-w64-mingw32-windres >/dev/null 2>&1 && [ -f "$s/desktop/icon.png" ]; then convert "$s/desktop/icon.png" -define icon:auto-resize=256,128,64,48,32,16 "$s/mobailmux.ico"; printf '1 ICON "%s"\n' "$s/mobailmux.ico" > "$s/resource.rc"; x86_64-w64-mingw32-windres -F pe-x86-64 "$s/resource.rc" -O coff -o "$s/desktop/resource_windows_amd64.syso"; fi; (cd "$s/desktop" && GOOS=windows GOARCH=$arch CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags="$ldflags -H windowsgui" -o "$OUT/bin/mbx-app.exe" .); } || r=1; rm -rf "$s"; exit $r;; *) exit 0;; esac'''
+check = '''set -eu; case "$(uname -s)" in Linux) (cd desktop && GOPROXY=off GOTOOLCHAIN=local go vet -tags gtk3 ./... && GOPROXY=off GOTOOLCHAIN=local go test -tags gtk3 -count=1 ./...);; *) (cd desktop && GOPROXY=off GOTOOLCHAIN=local go vet ./... && GOPROXY=off GOTOOLCHAIN=local go test -count=1 ./...);; esac'''
+
+# Optional integration tab inside lmice-app (docs/desktop-app.md): shown only
+# when MBX_APP_URL, ~/.config/mobailmux/app.json, or a local mbx-web answering
+# /api/health provides a URL.
+[bridge.app_tab]
+id = "mobailmux"
+title = "Mobailmux"
+default_url = "http://127.0.0.1:7348/"
+health_path = "/api/health"
+env_url = "MBX_APP_URL"
+config_file = "mobailmux/app.json"
+config_key = "url"

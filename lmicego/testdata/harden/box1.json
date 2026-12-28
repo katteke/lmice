@@ -1,0 +1,73 @@
+{
+  "schema_version": "linuxmice.harden.v1",
+  "devices": [
+    {
+      "device": "box1",
+      "status": "ok",
+      "kernel": "6.8.0-1-generic",
+      "ipv4_options_dropped": "on",
+      "dropped": 0,
+      "ipv6_fragments_dropped": "on",
+      "fragments_dropped": 0,
+      "at_boot": true,
+      "mptcp": "off",
+      "mptcp_listeners": [
+        {
+          "address": "192.0.2.11:40643",
+          "process": "container app7"
+        },
+        {
+          "address": "192.0.2.11:40117",
+          "process": "container app3"
+        },
+        {
+          "address": "*:3000",
+          "process": "container app3"
+        },
+        {
+          "address": "192.0.2.11:43989",
+          "process": "container app4"
+        },
+        {
+          "address": "192.0.2.11:46763",
+          "process": "container app5"
+        },
+        {
+          "address": "*:4533",
+          "process": "container app5"
+        },
+        {
+          "address": "192.0.2.11:43287",
+          "process": "container app1"
+        },
+        {
+          "address": "192.0.2.11:39289",
+          "process": "container app6"
+        },
+        {
+          "address": "*:2586",
+          "process": "container app6"
+        },
+        {
+          "address": "192.0.2.11:40823",
+          "process": "container app2"
+        },
+        {
+          "address": "*:8080",
+          "process": "container app2"
+        }
+      ],
+      "containers_with_mptcp": [
+        "app7",
+        "app3",
+        "app4",
+        "app5",
+        "app1",
+        "app6"
+      ],
+      "sctp": "blocked",
+      "hardened": true,
+      "detail": "TCP with IPv4 options dropped (0 so far); IPv6 fragments dropped (0 so far); multipath TCP off; SCTP blocked; 11 multipath listener(s) (container app1, container app2, container app3, container app4, container app5, container app6, container app7): they keep it until their service restarts; multipath TCP on inside 6 container(s) (app7, app3, app4, app5, app1, app6): the IPv4 options rule covers them"
+    }
+  ]
+}

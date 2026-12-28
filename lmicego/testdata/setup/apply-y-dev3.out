@@ -1,0 +1,34 @@
+dev3: 16 added, 8 failed, 2 already there (the setup of dev1)
+  setup file dev1:~/.config/linuxmice/setup.toml (debian); dev3 is arch
+  packages  1 of 15 in place
+    failed: ripgrep, fd-find (fd), python3-requests (python-requests), wireguard-tools, nosuchpkg (nosuch-tools), golang-go (go), flatpak - needs sudo on the device; see the command below
+    review: code - same name on Arch, not checked to be the same software; confirm with lmice setup confirm code --for arch, or skip it
+    unavailable: localpkg - https://example.org/dl/localpkg_1.2_amd64.deb is no package arch installs (a .deb on Debian, a .pkg.tar.zst on Arch)
+    unavailable: twinpkg - no package of this name in the official repositories (Arch's, Omarchy's): not installed (lmice installs nothing from the AUR, ADR 0143); use the vendor's signed release, a container, a verified Flathub app, or drop it; or add a [rename.arch] entry; its files (twin-posix) are in several official packages here, as many in each and their names as close: extra/twin-a, extra/twin-b (none confirmed; lmice setup confirm twinpkg=NAME --for arch picks one)
+    unavailable: newtool - no package of this name in the official repositories (Arch's, Omarchy's): not installed (lmice installs nothing from the AUR, ADR 0143); use the vendor's signed release, a container, a verified Flathub app, or drop it; or add a [rename.arch] entry; no official package ships its files (newtool)
+    skipped: 1 headers come with Arch packages; 1 listed under skip; 1 skipped on arch in [rename.arch]
+  languages 0 of 2 in place
+    added: go, node
+  runtimes  0 of 3 in place
+    added: node@22.1.0, node@24.2.0, uv@0.5.1
+  shell     0 of 2 in place
+    added: bash, shims
+  flatpaks  0 of 2 in place
+    added: org.example.App, org.example.Other
+  repos     0 of 2 in place
+    added: other, proj
+  tools     1 of 1 in place
+  programs  0 of 3 in place
+    added: tool1 - from its vendor's release https://example.org/dl/tool1-0.3.tar.gz, checked against its published sha256 and its vendor's signature
+    failed: mise - needs sudo on the device (from Arch's own package (pacman -S mise)); then `lmice setup apply --device dev3` again
+    unavailable: tool2 - no checkable source (its vendor: https://example.org/tool2): put its vendor's release file in url and the sha256 its vendor published in sha256, or install it by hand; never installed unchecked
+  files     0 of 2 in place
+    added: ~/.gitconfig, ~/.config/mise/config.toml
+  Confirmed by lmice in the official repositories:
+    python3-requests → python-requests (extra, Some One <one@example.org>)
+    nosuchpkg → nosuch-tools (extra, Tool Packer <tp@example.org>)
+  To confirm: apply never installs a suggested name. Confirm the ones you trust once (kept in [rename.arch] of dev1:~/.config/linuxmice/setup.toml and its copy on the release host), or list them under skip:
+    lmice setup confirm code --for arch -d dev1
+  Run by hand:
+    sudo pacman -S --needed --noconfirm -- ripgrep fd python-requests wireguard-tools nosuch-tools go flatpak
+    then `lmice setup apply --device dev3 --like dev1` again for the rest

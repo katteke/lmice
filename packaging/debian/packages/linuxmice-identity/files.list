@@ -1,0 +1,4 @@
+target/release/lmidentityd|/usr/bin/lmidentityd|0755
+packaging/systemd/lmidentityd.service|/usr/lib/systemd/system/lmidentityd.service|0644
+packaging/debian/identity.env.example|/usr/share/doc/linuxmice-identity/identity.env.example|0644
+components/lmidentityd.toml|/usr/share/linuxmice/components.d/linuxmice-identity.toml|0644

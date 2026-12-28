@@ -1,0 +1,1 @@
+pick profiles with --profile (repeatable) or --all-profiles; on box1: brave "Personal" (Default), brave "Work" (Profile 2), brave "Ten" (Profile 10), brave "Guest Profile" (Guest Profile), chrome "Person 1" (Default), firefox "default-release" (abcd.default-release), librewolf "default" (wxyz.default)

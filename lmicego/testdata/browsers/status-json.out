@@ -1,0 +1,375 @@
+{
+  "schema_version": "linuxmice.browsers.v1",
+  "observed_at_unix_seconds": 0,
+  "catalog": [
+    {
+      "name": "linuxmice-passwords",
+      "title": "LinuxMice Passwords",
+      "version": "0.3.1",
+      "source": "~/Documents/github/linuxmice/extensions/linuxmice-passwords",
+      "status": "ok",
+      "hash": "2e665cfe540419e8",
+      "chromium": true,
+      "gecko_id": "passwords@linuxmice.example"
+    },
+    {
+      "name": "level-meter",
+      "title": "LevelMeter",
+      "version": "2.6",
+      "source": "~/src/level-meter",
+      "status": "ok",
+      "hash": "68f3578337af768b",
+      "chromium": true,
+      "gecko_id": "level-meter@example.org"
+    },
+    {
+      "name": "notes-helper",
+      "title": "",
+      "version": "",
+      "source": "~/src/notes-helper",
+      "status": "no manifest.json in ~/src/notes-helper on box1",
+      "hash": "",
+      "chromium": false,
+      "gecko_id": ""
+    }
+  ],
+  "devices": [
+    {
+      "device": "box1",
+      "os": "linux",
+      "status": "ok",
+      "detail": "",
+      "browsers": [
+        {
+          "id": "brave",
+          "name": "Brave",
+          "engine": "chromium",
+          "variant": "deb",
+          "data_dir": "/home/NAME/.config/BraveSoftware/Brave-Browser",
+          "profiles": [
+            {
+              "id": "Default",
+              "name": "Personal",
+              "path": "/home/NAME/.config/BraveSoftware/Brave-Browser/Default",
+              "developer_mode": true,
+              "extensions": [
+                {
+                  "id": "offext",
+                  "name": "Docs Offline",
+                  "version": "1.0",
+                  "enabled": false,
+                  "kind": "external",
+                  "path": "",
+                  "gecko_id": ""
+                },
+                {
+                  "id": "unpackedext",
+                  "name": "LevelMeter",
+                  "version": "2.5",
+                  "enabled": true,
+                  "kind": "unpacked",
+                  "path": "/home/NAME/.local/share/linuxmice/extensions/level-meter",
+                  "gecko_id": ""
+                },
+                {
+                  "id": "storeext",
+                  "name": "Password Keeper",
+                  "version": "1.10",
+                  "enabled": true,
+                  "kind": "store",
+                  "path": "",
+                  "gecko_id": ""
+                }
+              ],
+              "catalog": [
+                {
+                  "extension": "linuxmice-passwords",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                },
+                {
+                  "extension": "level-meter",
+                  "state": "outdated",
+                  "version": "2.5",
+                  "detail": "lmice's copy is older than the source: lmice browsers update"
+                },
+                {
+                  "extension": "notes-helper",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                }
+              ]
+            },
+            {
+              "id": "Profile 2",
+              "name": "Work",
+              "path": "/home/NAME/.config/BraveSoftware/Brave-Browser/Profile 2",
+              "developer_mode": false,
+              "extensions": [
+                {
+                  "id": "checkoutext",
+                  "name": "LevelMeter",
+                  "version": "2.6",
+                  "enabled": true,
+                  "kind": "unpacked",
+                  "path": "/home/NAME/src/level-meter",
+                  "gecko_id": ""
+                }
+              ],
+              "catalog": [
+                {
+                  "extension": "linuxmice-passwords",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                },
+                {
+                  "extension": "level-meter",
+                  "state": "elsewhere",
+                  "version": "2.6",
+                  "detail": "loaded from /home/NAME/src/level-meter"
+                },
+                {
+                  "extension": "notes-helper",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                }
+              ]
+            },
+            {
+              "id": "Profile 10",
+              "name": "Ten",
+              "path": "/home/NAME/.config/BraveSoftware/Brave-Browser/Profile 10",
+              "developer_mode": false,
+              "extensions": [],
+              "catalog": [
+                {
+                  "extension": "linuxmice-passwords",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                },
+                {
+                  "extension": "level-meter",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                },
+                {
+                  "extension": "notes-helper",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                }
+              ]
+            },
+            {
+              "id": "Guest Profile",
+              "name": "Guest Profile",
+              "path": "/home/NAME/.config/BraveSoftware/Brave-Browser/Guest Profile",
+              "developer_mode": false,
+              "extensions": [],
+              "catalog": [
+                {
+                  "extension": "linuxmice-passwords",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                },
+                {
+                  "extension": "level-meter",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                },
+                {
+                  "extension": "notes-helper",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "chrome",
+          "name": "Google Chrome",
+          "engine": "chromium",
+          "variant": "flatpak",
+          "data_dir": "/home/NAME/.var/app/com.google.Chrome/config/google-chrome",
+          "profiles": [
+            {
+              "id": "Default",
+              "name": "Person 1",
+              "path": "/home/NAME/.var/app/com.google.Chrome/config/google-chrome/Default",
+              "developer_mode": false,
+              "extensions": [
+                {
+                  "id": "corpext",
+                  "name": "Corp Policy",
+                  "version": "3.0",
+                  "enabled": false,
+                  "kind": "policy",
+                  "path": "",
+                  "gecko_id": ""
+                }
+              ],
+              "catalog": [
+                {
+                  "extension": "linuxmice-passwords",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                },
+                {
+                  "extension": "level-meter",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                },
+                {
+                  "extension": "notes-helper",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "firefox",
+          "name": "Firefox",
+          "engine": "firefox",
+          "variant": "deb",
+          "data_dir": "/home/NAME/.mozilla/firefox",
+          "profiles": [
+            {
+              "id": "abcd.default-release",
+              "name": "default-release",
+              "path": "/home/NAME/.mozilla/firefox/abcd.default-release",
+              "developer_mode": false,
+              "extensions": [
+                {
+                  "id": "level-meter@example.org",
+                  "name": "LevelMeter",
+                  "version": "2.6",
+                  "enabled": true,
+                  "kind": "profile",
+                  "path": "",
+                  "gecko_id": "level-meter@example.org"
+                },
+                {
+                  "id": "try@example.org",
+                  "name": "Try",
+                  "version": "0.1",
+                  "enabled": true,
+                  "kind": "temporary",
+                  "path": "/tmp/try",
+                  "gecko_id": "try@example.org"
+                },
+                {
+                  "id": "ublock@example.org",
+                  "name": "uBlock",
+                  "version": "1.60",
+                  "enabled": true,
+                  "kind": "profile",
+                  "path": "",
+                  "gecko_id": "ublock@example.org"
+                }
+              ],
+              "catalog": [
+                {
+                  "extension": "linuxmice-passwords",
+                  "state": "missing",
+                  "version": "",
+                  "detail": ""
+                },
+                {
+                  "extension": "level-meter",
+                  "state": "installed",
+                  "version": "2.6",
+                  "detail": ""
+                },
+                {
+                  "extension": "notes-helper",
+                  "state": "unsupported",
+                  "version": "",
+                  "detail": "it has no Firefox id in its manifest"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "librewolf",
+          "name": "LibreWolf",
+          "engine": "firefox",
+          "variant": "deb",
+          "data_dir": "/home/NAME/.librewolf",
+          "profiles": [
+            {
+              "id": "wxyz.default",
+              "name": "default",
+              "path": "/home/NAME/.librewolf/wxyz.default",
+              "developer_mode": false,
+              "extensions": [
+                {
+                  "id": "level-meter@example.org",
+                  "name": "LevelMeter",
+                  "version": "2.4",
+                  "enabled": true,
+                  "kind": "profile",
+                  "path": "",
+                  "gecko_id": "level-meter@example.org"
+                },
+                {
+                  "id": "passwords@linuxmice.example",
+                  "name": "LinuxMice Passwords",
+                  "version": "0.1.0",
+                  "enabled": true,
+                  "kind": "profile",
+                  "path": "",
+                  "gecko_id": "passwords@linuxmice.example"
+                }
+              ],
+              "catalog": [
+                {
+                  "extension": "linuxmice-passwords",
+                  "state": "outdated",
+                  "version": "0.1.0",
+                  "detail": ""
+                },
+                {
+                  "extension": "level-meter",
+                  "state": "outdated",
+                  "version": "2.4",
+                  "detail": ""
+                },
+                {
+                  "extension": "notes-helper",
+                  "state": "unsupported",
+                  "version": "",
+                  "detail": "it has no Firefox id in its manifest"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "staged": [
+        {
+          "extension": "level-meter",
+          "version": "2.5",
+          "hash": "0011223344556677",
+          "path": "/home/NAME/.local/share/linuxmice/extensions/level-meter",
+          "staged_at_unix_seconds": 1765000000
+        }
+      ]
+    }
+  ]
+}

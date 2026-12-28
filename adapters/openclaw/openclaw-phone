@@ -1,0 +1,54 @@
+#!/bin/sh
+# Owner terminal only. Do not send login or pairing codes to logs.
+set -eu
+run() {
+	cd /
+	sudo -u lmassist /opt/openclaw/openclaw "$@"
+}
+ready() {
+	curl -fsS --noproxy '*' --max-time 2 http://127.0.0.1:18789/readyz 2>/dev/null |
+		jq -es 'length == 1 and .[0].ready == true' >/dev/null 2>&1
+}
+recover() {
+	if ! systemctl is-active --quiet lmice-assistant.socket; then
+		sudo -n systemctl start lmice-assistant.socket
+	fi
+	if ! ready; then
+		sleep 2
+		if ! ready; then
+			sudo -n systemctl restart lmice-openclaw.service
+		fi
+	fi
+	attempt=0
+	until ready; do
+		attempt=$((attempt + 1))
+		if [ "$attempt" -ge 30 ]; then
+			echo 'OpenClaw gateway did not become ready' >&2
+			return 1
+		fi
+		sleep 2
+	done
+	reply=$(printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' |
+		timeout 10 sudo -n -u lmassist /usr/local/libexec/lmice-assistant-relay) || {
+		echo 'Assistant relay request failed' >&2
+		return 1
+	}
+	printf '%s\n' "$reply" | jq -es 'length == 1 and .[0].id == 1 and any(.[0].result.tools[]; .name == "coding_slot")' >/dev/null || {
+			echo 'Assistant relay did not expose coding_slot' >&2
+			return 1
+		}
+	echo 'OpenClaw gateway and assistant relay are ready'
+}
+case "${1:-}" in
+login) run models auth login --provider openai --method device-code ;;
+pair)
+	host=$(tailscale status --json | jq -er '.Self.DNSName | rtrimstr(".") | select(length > 0)')
+	url="$host:8450"
+	curl -fsS --max-time 10 "https://$url/healthz" >/dev/null
+	run qr --limited --url="wss://$url" --setup-code-only
+	;;
+devices) run devices list ;;
+approve) run devices approve "${2:?supply your phone request ID}" ;;
+recover) recover ;;
+*) echo "Use openclaw-phone login, pair, devices, approve REQUEST_ID or recover" >&2; exit 2 ;;
+esac

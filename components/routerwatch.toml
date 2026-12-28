@@ -1,0 +1,87 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.routerwatch"
+display_name = "routerwatch"
+version = "0.1.0"
+summary = "Standalone home router watch: the router read-only (internet signal, Wi-Fi radios, each station's band and signal), a user timer that keeps what changes and pings, its history and findings."
+component_type = "integration"
+standalone = true
+platforms = ["linux", "macos"]
+documentation = "https://github.com/katteke/routerwatch"
+
+[installation]
+package = "routerwatch"
+
+[capabilities]
+provides = ["router.read", "router.history", "router.watch"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "command"
+commands = [
+  "/usr/bin/routerwatch --format json",
+  "/usr/bin/routerwatch history --since 24h --format json",
+  "/usr/bin/routerwatch leases --format json",
+  "/usr/bin/routerwatch health --format json",
+]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "routerwatch keeps its settings in ~/.config/routerwatch and what changed in ~/.local/state/routerwatch; the router's login file stays the owner's."
+backup_responsibility = "The owner backs up router.toml and the login file; the kept samples are a log, at most 30 days, rebuilt by the watch."
+
+[health]
+kind = "command"
+read_only = true
+timeout_ms = 3000
+
+# Its health carries the last day's findings, which Attention reads
+# (lmice integrations, health findings): a station steered again and again, the
+# internet dropping, the home line's spikes, a login it stopped trying.
+[health.command]
+executable = "/usr/bin/routerwatch"
+args = ["health", "--format", "json"]
+
+# How lmice reaches the router watch (ADR 0114, ADR 0119). lmice's code names
+# no product: the bridge (crates/lmice/src/features/bridge.rs) reads this.
+# It once lived in lmice (lmicego/router*.go).
+[bridge]
+command = "routerwatch"
+json = ["--format", "json", "--with-text"]
+text = "text"
+off = "the router watch"
+install = "lmice tools install routerwatch --device {device}"
+update = "lmice tools roll routerwatch"
+setup = "lmice tools install routerwatch --device D; write ~/.config/routerwatch/router.toml (its README); then lmice router watch on -d D -y"
+config = [".config/routerwatch/router.toml"]
+purpose = "the home router read-only: its internet signal, Wi-Fi radios and settings, each station's band, access point and signal, and a watch (its own user timer) that keeps what changed and pings the router and the internet, with its history and findings; `lmice router` runs it; command line `routerwatch`"
+agent = "`routerwatch --format json`: the router now and the last 24 hours; `routerwatch history --since 7d --format json`: what the watch kept, with findings; `routerwatch leases --format json`: the router's DHCP table (a lan reader); `watch on|off` and `wifi split|revert` change something: ask first. Its skill explains it"
+
+[bridge.words.router]
+# The product alone answers it: `lmice router history` is `routerwatch history`.
+run = []
+about = "The home router, read-only: its internet signal, Wi-Fi radios and settings, each station's band, access point and signal, its port forwards (forwards PORT/PROTO -> HOST; one that is on and not in router.toml's public_ports is a finding), and the watch's last 24 hours"
+example = "lmice router; lmice router history --since 7d; lmice router watch on -y; lmice router leases -o json"
+# One router, read from the device that has its settings.
+fleet = false
+# A first read logs in to the router; the history reads a month of files.
+timeout = 90
+changes = ["watch", "schedule", "wifi"]
+# Wi-Fi changes go from the device beside the router, a person watching.
+here = ["wifi"]
+data = "machine"
+
+[[bridge.tool]]
+name = "routerwatch"
+binary = "~/.local/bin/routerwatch"
+repo = "{checkouts}/routerwatch"
+update = '''set -eu; CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$HOME/.local/bin/routerwatch.new" .; cp -p "$HOME/.local/bin/routerwatch" "$HOME/.local/bin/routerwatch.bak-$(date +%Y%m%d)" 2>/dev/null || true; mv -f "$HOME/.local/bin/routerwatch.new" "$HOME/.local/bin/routerwatch"'''
+# Go with no modules: one static build per target on the release host, named
+# with the release's version (`$v` in lmice tools publish).
+release = '''set -eu; os=${TARGET%%-*}; arch=${TARGET#*-}; case "$arch" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) exit 0;; esac; case "$os" in linux|darwin) ;; *) exit 0;; esac; mkdir -p "$OUT/bin"; GOOS=$os GOARCH=$arch CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags="-s -w -X main.Version=${v:-dev}" -o "$OUT/bin/routerwatch" .'''
+check = '''set -eu; GOPROXY=off GOTOOLCHAIN=local go vet . && GOPROXY=off GOTOOLCHAIN=local go test -count=1 .'''

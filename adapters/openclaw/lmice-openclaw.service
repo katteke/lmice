@@ -1,0 +1,71 @@
+# OpenClaw's gateway, the owner's assistant (adapters/openclaw, lmice integration).
+# Its own account, nothing of the person's: no home, no fleet folder, no
+# vault, no Docker; the internet only, never the tailnet or the home
+# network, so a message or page that carries instructions cannot reach the
+# fleet. Reached over the tailnet through Tailscale Serve
+# (https://CONTROLLER.TAILNET:8450 -> 127.0.0.1:18789), never a public port.
+[Unit]
+Description=OpenClaw, the personal assistant (lmice integration)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=lmassist
+Group=lmassist
+StateDirectory=lmassist
+StateDirectoryMode=0711
+WorkingDirectory=/var/lib/lmassist
+Environment=HOME=/var/lib/lmassist
+Environment=OPENCLAW_STATE_DIR=/var/lib/lmassist/openclaw
+Environment=OPENCLAW_NO_AUTO_UPDATE=1
+Environment=DO_NOT_TRACK=1
+Environment=NODE_ENV=production
+ExecStart=/opt/openclaw/current/node/bin/node /opt/openclaw/current/lib/node_modules/openclaw/openclaw.mjs gateway --port 18789
+Restart=on-failure
+RestartSec=10
+UMask=0077
+
+# Nothing above the account's own rights, and nothing of the system to change.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+# CLI and gateway compare /proc/sys/kernel/random/boot_id for lock ownership.
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RemoveIPC=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+# Node's JIT writes code: MemoryDenyWriteExecute stays off.
+InaccessiblePaths=-/opt/plugroot-state -/var/lib/lmice-probe -/var/lib/docker -/run/docker.sock -/srv -/mnt -/media -/etc/linuxmice
+
+# The internet, nothing inside: loopback stays open (Tailscale Serve
+# reaches the gateway there, and name lookups go to 127.0.0.53); the
+# tailnet, the home network, Docker's bridges and link-local are refused.
+# Allow wins over deny in systemd, so only localhost is allowed explicitly.
+IPAddressAllow=localhost
+IPAddressDeny=100.64.0.0/10 fd7a:115c:a1e0::/48 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 fe80::/10 fc00::/7
+
+# Its FAQ: 1 GB minimum, 2 GB or more advised; 3 GiB as the cap.
+MemoryHigh=2G
+MemoryMax=3G
+CPUQuota=200%
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

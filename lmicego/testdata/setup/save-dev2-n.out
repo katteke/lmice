@@ -1,0 +1,51 @@
+Would write the setup file of dev2 and keep a copy on hub1.
+  dev2:~/.config/linuxmice/setup.toml (arch): 1 packages, 0 flatpaks, 1 tools, 0 repositories, 0 files
+
+# LinuxMice setup of dev2, saved 2026-12-11.
+# `lmice setup apply --like dev2` rebuilds it on another device. Apply only
+# adds: it installs, clones and copies, and never removes or overwrites.
+# Edit freely; `lmice setup save` refreshes the lists and keeps skip, files
+# and rename.
+
+device = "dev2"
+saved = "2026-12-11"
+# The system the package names are written for; others get translations.
+system = "arch"
+
+# Installed on purpose (not part of the base system).
+packages = [
+  "git",
+]
+
+# Never installed by apply (drivers, things only this device needs).
+skip = []
+
+# Programming languages; Omarchy installs them with omarchy-install-dev-env.
+languages = [
+  "node",
+]
+
+# Each language version mise installed (and nvm's default node); apply installs
+# every one, and makes the newest of each mise's default where it has none.
+runtimes = [
+  "node@24.2.0",
+]
+
+# Flathub apps.
+flatpaks = []
+
+# Your own tools (lmice tools); from a release when one is published.
+tools = [
+  "lmice",
+]
+
+# Copied from the source device when missing. Never secrets.
+files = []
+
+# Checkouts in ~/Documents/github: folder = clone URL.
+[repos]
+
+# Your own package names per target system ("" skips it there;
+# lmice installs nothing from the AUR, ADR 0143), e.g.
+# [rename.arch]
+# "intel-gpu-tools" = ""

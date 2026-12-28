@@ -1,0 +1,19 @@
+# lmice is the pure-Go CLI (ADR 0132), with lmice-go linked to lmice for
+# fleet probes and timers.
+target/release/lmice-go|/usr/bin/lmice|0755
+link:lmice|/usr/bin/lmice-go|link
+# The root helper (ADR 0108), where its one sudoers line names it; the line
+# itself is `lmice root install`'s (it names the account), not the package's.
+target/release/lmice-root|/usr/libexec/linuxmice/lmice-root|0755
+components/linuxmice-cli.toml|/usr/share/linuxmice/components.d/linuxmice-cli.toml|0644
+# The integrations' data, where lmice-go reads it (lmicego/guardpush.go,
+# componentsDir), as a release carries it beside its programs.
+components/|/usr/share/linuxmice/components/|0644
+bootstrap/debian/linuxmice-bootstrap|/usr/lib/linuxmice/bootstrap/linuxmice-bootstrap|0755
+bootstrap/debian/mise.toml|/usr/lib/linuxmice/bootstrap/mise.toml|0644
+bootstrap/debian/roles/workstation.packages|/usr/lib/linuxmice/bootstrap/roles/workstation.packages|0644
+bootstrap/debian/roles/development.packages|/usr/lib/linuxmice/bootstrap/roles/development.packages|0644
+bootstrap/debian/roles/laptop.packages|/usr/lib/linuxmice/bootstrap/roles/laptop.packages|0644
+bootstrap/debian/roles/server.packages|/usr/lib/linuxmice/bootstrap/roles/server.packages|0644
+bootstrap/agents/linuxmice-agent-tools|/usr/lib/linuxmice/agents/linuxmice-agent-tools|0755
+bootstrap/agents/merge-agent-config.mjs|/usr/lib/linuxmice/agents/merge-agent-config.mjs|0644

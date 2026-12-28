@@ -1,0 +1,138 @@
+{
+  "schema_version": "linuxmice.upkeep.v1",
+  "executed": true,
+  "devices": [
+    {
+      "device": "pc1",
+      "reachable": true,
+      "health": {
+        "device": "pc1",
+        "status": "warn",
+        "detail": "/ is 91% full (4.2 GB free); load <high> & rising",
+        "os": "Linux",
+        "lmice": "2026.12.01-0123456789",
+        "lmice_committed": 1796000000,
+        "lmice_kept_aside": "",
+        "wsl": false,
+        "tailnet_lock": null,
+        "reboot_pending": {
+          "since": "2026-12-01",
+          "waiting_seconds": 3600,
+          "packages": [
+            "libc6"
+          ]
+        },
+        "findings": [
+          {
+            "severity": "warn",
+            "code": "disk-filling",
+            "detail": "/ is 91% full (4.2 GB free)"
+          },
+          {
+            "severity": "info",
+            "code": "keyring",
+            "detail": "the keyring stays locked",
+            "fix": "type the password once"
+          }
+        ],
+        "arch": "x86_64",
+        "battery": null,
+        "cores": 4,
+        "cpu_percent": 12.5,
+        "notes": [],
+        "schema_version": "linuxmice.health.v1",
+        "zeta": {
+          "a": [
+            1,
+            2.5,
+            null,
+            "x"
+          ],
+          "b": 2,
+          "c": {
+            "y": "Ünïcode",
+            "z": true
+          }
+        }
+      },
+      "updates": [
+        "lmice",
+        "tool-e"
+      ],
+      "held": [
+        "tool-b: 3 uncommitted change(s) in ~/src/tool-b; commit them, then `lmice tools update tool-b --device pc1`",
+        "tool-c: no update recipe",
+        "@FIX@/repo/adapters/brokenapp/build-release.sh: upstream did not answer",
+        "tool-e: lmice-go tools update tool-e --yes --device pc1 --format json: the build of tool-e failed"
+      ],
+      "reclaimable_kib": 206336,
+      "reclaimable_folders": 2,
+      "update_results": [
+        {
+          "schema_version": "linuxmice.tools.update.v1",
+          "device": "pc1",
+          "tool": "lmice",
+          "executed": true,
+          "script": "make install",
+          "success": true,
+          "output": "built <ok> & installed"
+        }
+      ],
+      "clean_result": {
+        "schema_version": "linuxmice.clean.v1",
+        "device": "pc1",
+        "executed": true,
+        "min_age_days": 14,
+        "planned": [
+          {
+            "path": "src/a/target",
+            "kind": "cargo",
+            "kib": 204800,
+            "last_used_unix_seconds": 1790000000,
+            "age_days": 70,
+            "stale": true
+          },
+          {
+            "path": ".cache/go-build",
+            "kind": "go-cache",
+            "kib": 1536,
+            "last_used_unix_seconds": 1790000000,
+            "age_days": 70,
+            "stale": true
+          }
+        ],
+        "removed": [
+          "src/a/target",
+          ".cache/go-build"
+        ],
+        "skipped": [],
+        "failed": [],
+        "freed_kib": 206336
+      },
+      "app_updates": [
+        {
+          "id": "demoapp",
+          "installed": "1.2.0",
+          "latest": "1.10.0"
+        },
+        {
+          "id": "overlayapp",
+          "installed": "2.0.0+overlay",
+          "latest": "2.0.0"
+        }
+      ],
+      "app_results": [
+        {
+          "id": "demoapp",
+          "success": true,
+          "detail": "building demoapp\nline 2\nlmice app update demoapp --yes: done"
+        },
+        {
+          "id": "overlayapp",
+          "success": false,
+          "detail": "building overlayapp\nline 2\nthe build broke"
+        }
+      ]
+    }
+  ]
+}

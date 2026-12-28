@@ -1,0 +1,11 @@
+device = "gone1"
+saved = "2026-11-20"
+system = "arch"
+packages = ["git", "neovim", "python-rich", "foo-bin"]
+skip = []
+languages = []
+flatpaks = []
+tools = []
+files = ["~/.tmux.conf"]
+
+[repos]

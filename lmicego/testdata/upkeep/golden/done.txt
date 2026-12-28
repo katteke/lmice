@@ -1,0 +1,12 @@
+pc1: health warn - / is 91% full (4.2 GB free); load <high> & rising
+  updated lmice
+  updated application demoapp
+  FAILED to update application overlayapp (the previous release keeps running)
+    building overlayapp
+    line 2
+    the build broke
+  removed 2 folder(s) of old build output, caches and versions, freed 201.5 MB
+  left alone: tool-b: 3 uncommitted change(s) in ~/src/tool-b; commit them, then `lmice tools update tool-b --device pc1`
+  left alone: tool-c: no update recipe
+  left alone: @FIX@/repo/adapters/brokenapp/build-release.sh: upstream did not answer
+  left alone: tool-e: lmice-go tools update tool-e --yes --device pc1 --format json: the build of tool-e failed

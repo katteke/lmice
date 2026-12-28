@@ -1,0 +1,14 @@
+# LinuxMice workspace-mirror descriptor schema 1 for Windows.
+# Keep real endpoint and private paths in ignored user configuration.
+schema 1
+id example-windows-mirror
+description Example Windows workspace receive mirror
+mode pull
+source-label private-network-source
+destination ~/Documents/LinuxMiceMirrors/example
+sync-script ~/AppData/Local/LinuxMice/workspace-mirrors/example-pull.ps1
+log-file ~/AppData/Local/LinuxMice/logs/example-windows-mirror.log
+scheduler task-scheduler
+schedule hourly
+deletion-policy backup
+desired-state enabled

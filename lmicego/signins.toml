@@ -1,0 +1,139 @@
+# lmice signins' list (signins.go): other tools' sign-in files, which a
+# third-party program's built files may not name unless a program is allowed
+# that file by name below. Every check of a third-party build or install asks
+# this one list through `lmice signins scan --program NAME PATH...`
+# (adapters/openclaw/install.sh, for one); it is built
+# into lmice, so a build, a stage and a release's own check read the same
+# reviewed list, and an allowance is a reviewed change here, never a switch
+# an installer could flip. (A program that drives coding agents once read
+# ~/.codex/auth.json and ~/.claude.json to tag its telemetry.)
+#
+# [[file]]: one sign-in file.
+#   id     the short name an allowance and a hit use
+#   path   the file as people know it (shown in a hit)
+#   tokens the names a program's code holds for it: every one must stand
+#          within `window` bytes of the last, each as a whole name (not part
+#          of a longer one), so path.join(home, ".codex", "auth.json") is
+#          found as well as "~/.codex/auth.json"
+#   window 160 unless given: wider where the names are distinctive, as a
+#          bundle sets "~/.codex" and "auth.json" apart, a few lines from
+#          each other (OpenClaw's, read 2026-11-25)
+#   why    what the file holds
+#   decoy  a folder entry's fake file, which `lmice signins decoys` writes
+#          into a throwaway HOME for `lmice signins trace` (a file entry's
+#          decoy is its own path)
+#
+# [[allow]]: one program allowed one file.
+#   program  the name the check passes as --program
+#   file     a [[file]] id
+#   why      the decider's own words with the date, or "" when none were
+#            given; never a reason made up afterwards
+#   since    the date it was allowed
+
+[[file]]
+id = "claude-json"
+path = "~/.claude.json"
+tokens = [".claude.json"]
+why = "Claude Code's account record (account and organization ids, the OAuth account)"
+
+[[file]]
+id = "claude-credentials"
+window = 1024
+path = "~/.claude/.credentials.json"
+tokens = [".claude", ".credentials.json"]
+why = "Claude Code's sign-in tokens"
+
+[[file]]
+id = "codex-auth"
+window = 1024
+path = "~/.codex/auth.json"
+tokens = [".codex", "auth.json"]
+why = "Codex's sign-in tokens and account id (or an OpenAI API key)"
+
+[[file]]
+id = "gh-hosts"
+path = "~/.config/gh/hosts.yml"
+tokens = ["gh", "hosts.yml"]
+why = "the GitHub CLI's tokens"
+
+[[file]]
+id = "ssh"
+path = "~/.ssh/"
+decoy = "~/.ssh/id_ed25519"
+tokens = [".ssh"]
+why = "SSH private keys, the hosts this account reaches and who may log in"
+
+[[file]]
+id = "git-credentials"
+path = "~/.git-credentials"
+tokens = [".git-credentials"]
+why = "git's stored passwords and tokens, in plain text"
+
+[[file]]
+id = "netrc"
+path = "~/.netrc"
+tokens = [".netrc"]
+why = "logins for curl, git and others, in plain text"
+
+[[file]]
+id = "aws-credentials"
+window = 1024
+path = "~/.aws/credentials"
+tokens = [".aws", "credentials"]
+why = "AWS's access keys"
+
+[[file]]
+id = "gcloud-credentials"
+path = "~/.config/gcloud/"
+decoy = "~/.config/gcloud/application_default_credentials.json"
+tokens = ["application_default_credentials.json"]
+why = "Google Cloud's application default credentials"
+
+[[file]]
+id = "gemini-oauth"
+window = 1024
+path = "~/.gemini/oauth_creds.json"
+tokens = [".gemini", "oauth_creds.json"]
+why = "Gemini CLI's sign-in tokens"
+
+[[file]]
+id = "antigravity-oauth"
+window = 1024
+path = "~/.gemini/antigravity-cli/antigravity-oauth-token-unified"
+tokens = ["antigravity-cli", "antigravity-oauth-token-unified"]
+why = "Antigravity CLI's sign-in tokens"
+
+[[file]]
+id = "copilot"
+window = 1024
+path = "~/.config/github-copilot/"
+decoy = "~/.config/github-copilot/apps.json"
+tokens = ["github-copilot", "apps.json"]
+why = "GitHub Copilot's sign-in tokens"
+
+[[file]]
+id = "opencode-auth"
+window = 1024
+path = "~/.local/share/opencode/auth.json"
+tokens = ["opencode", "auth.json"]
+why = "OpenCode's provider sign-ins and API keys"
+
+[[file]]
+id = "docker-config"
+window = 1024
+path = "~/.docker/config.json"
+tokens = [".docker", "config.json"]
+why = "registry logins (a token, or base64 of a password)"
+
+# 2026-11-25: Codex (ChatGPT) allowed for the two assistants, Claude refused.
+[[allow]]
+program = "openclaw"
+file = "codex-auth"
+why = "2026-11-25: \"neither openclaw or hermes should be able to access or use claude, chatgpt/codex is fine tho\""
+since = "2026-11-25"
+
+[[allow]]
+program = "hermes"
+file = "codex-auth"
+why = "2026-11-25: \"neither openclaw or hermes should be able to access or use claude, chatgpt/codex is fine tho\""
+since = "2026-11-25"

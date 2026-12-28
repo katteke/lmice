@@ -1,0 +1,7 @@
+set -eu
+c=/etc/wireguard/lmice0.conf
+p=''
+sudo -n cp -p "$c" "$c.bak-$(date +%Y%m%d-%H%M%S)"
+printf '\n# new1 (lmice net add, 2026-12-11)\n[Peer]\nPublicKey = NEWkeyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=\nAllowedIPs = 10.77.0.4/32\n' | sudo -n tee -a "$c" >/dev/null
+sudo -n wg set lmice0 peer 'NEWkeyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=' allowed-ips 10.77.0.4/32
+echo added=1

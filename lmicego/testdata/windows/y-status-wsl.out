@@ -1,0 +1,7 @@
+box-wsl: Microsoft Windows 11 Home (build 26200), LENOVO ThinkBook 15 G2 ITL, up 5 h
+  memory     7.5 GB of 14.9 GB free; WSL holds 0.8 GB
+  C:         465.7 GB of 931.3 GB free
+  security   Defender OFF, firewall on
+  busy       CPU 3%; most memory: vmmemWSL 0.7 GB
+  startup    1 programs: Steam
+  ! Defender real-time protection is off

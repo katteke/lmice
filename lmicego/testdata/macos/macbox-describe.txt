@@ -1,0 +1,41 @@
+system	os	macOS 15.5
+system	memory_mb	16384
+system	cpus	8
+system	host	macbox.local
+system	arch	arm64
+system	kernel	24.5.0
+system	disk	41% of 494 GB used, 290 GB free
+access	user	jane	501	zsh	3	admin	jane@macbox-fleet, linuxmice-fleet@device, linuxmice-fleet@sparebox
+custom	shell	jane	~/.bashrc	alias	ll
+custom	shell	jane	~/.zshrc	alias	gs
+custom	shell	jane	~/.zshrc	alias	ll
+custom	shell	jane	~/.zshrc	export	EDITOR
+custom	shell	jane	~/.zshrc	export	HOMEBREW_NO_ANALYTICS
+custom	shell	jane	~/.zshrc	export	PATH
+custom	shell	jane	~/.zprofile	export	PATH
+custom	user_program	/Users/jane/.local/bin/nightly-pull
+custom	user_program	/Users/jane/.local/bin/npm
+custom	user_program	/Users/jane/.local/bin/npx
+custom	user_program	/Users/jane/.local/bin/tailscale
+access	sshd	Remote Login on (launchd's sshd, port 22); PasswordAuthentication yes (OpenSSH's default)
+access	mdm	Enrolled via DEP: No; MDM enrollment: No
+custom	etc_file	/etc/hosts	2 line(s) added
+network	addr	en0	192.168.1.40/24
+network	addr	utun4	100.64.0.9/32
+network	macos_firewall	1|off|disabled|ENABLED|ENABLED
+network	listen	tcp	*:22	(root's)
+network	listen	tcp	*:49152	rapportd
+network	listen	tcp	*:5000	ControlCe
+network	listen	tcp	*:7000	ControlCe
+network	listen	tcp	100.64.0.9:59001	ExampleRem
+network	listen	tcp	127.0.0.1:49173	(root's)
+runs	launchd	daemon	com.example.remote_service	running	/bin/sh	/Library/LaunchDaemons/com.example.remote_service.plist
+runs	launchd	daemon	com.docker.socket	not loaded	/Library/PrivilegedHelperTools/com.docker.socket	/Library/LaunchDaemons/com.docker.socket.plist
+runs	launchd	daemon	com.docker.vmnetd	not loaded	/Library/PrivilegedHelperTools/com.docker.vmnetd	/Library/LaunchDaemons/com.docker.vmnetd.plist
+runs	launchd	agent	com.example.remote_server	running	/Applications/ExampleRemote.app/Contents/MacOS/ExampleRemote	/Library/LaunchAgents/com.example.remote_server.plist
+runs	launchd	user agent	org.example.tiler	running	/opt/homebrew/bin/tiler	/Users/jane/Library/LaunchAgents/org.example.tiler.plist
+runs	launchd	user agent	com.linuxmice.nightly-pull	loaded, exit 0	/Users/jane/.local/bin/nightly-pull	/Users/jane/Library/LaunchAgents/com.linuxmice.nightly-pull.plist
+meta	note	login items are not read: they need root (sudo sfltool dumpbtm)
+custom	brew	age git go jq node ripgrep tmux wget
+custom	cask	docker-desktop firefox
+custom	pmset	disablesleep	1	sleep off altogether: it stays on with the lid closed, on battery too

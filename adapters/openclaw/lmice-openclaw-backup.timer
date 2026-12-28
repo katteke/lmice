@@ -1,0 +1,10 @@
+[Unit]
+Description=OpenClaw's nightly backup, before the 03:41 export (lmice integration)
+
+[Timer]
+OnCalendar=*-*-* 03:10
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

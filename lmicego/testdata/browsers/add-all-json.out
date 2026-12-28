@@ -1,0 +1,85 @@
+{
+  "schema_version": "linuxmice.browsers.add.v1",
+  "device": "box1",
+  "extension": "level-meter",
+  "executed": false,
+  "stage": {
+    "schema_version": "linuxmice.browsers.stage.v1",
+    "device": "box1",
+    "extension": "level-meter",
+    "version": "2.6",
+    "path": "/home/NAME/.local/share/linuxmice/extensions/level-meter",
+    "result": "planned",
+    "detail": "would copy level-meter 2.6 from ~/src/level-meter"
+  },
+  "profiles": [
+    {
+      "browser": "brave",
+      "profile": "Default",
+      "profile_name": "Personal",
+      "result": "already",
+      "detail": "level-meter 2.5 is in Brave \"Personal\" (lmice's copy is older than the source: lmice browsers update)",
+      "next": []
+    },
+    {
+      "browser": "brave",
+      "profile": "Profile 2",
+      "profile_name": "Work",
+      "result": "already",
+      "detail": "level-meter 2.6 is in Brave \"Work\" (loaded from /home/NAME/src/level-meter)",
+      "next": []
+    },
+    {
+      "browser": "brave",
+      "profile": "Profile 10",
+      "profile_name": "Ten",
+      "result": "planned",
+      "detail": "would open brave://extensions/ in Brave \"Ten\"",
+      "next": [
+        "turn on Developer mode (top right of the extensions page)",
+        "press Load unpacked and choose /home/NAME/.local/share/linuxmice/extensions/level-meter",
+        "check: lmice browsers --device box1 shows level-meter as installed in \"Ten\""
+      ]
+    },
+    {
+      "browser": "brave",
+      "profile": "Guest Profile",
+      "profile_name": "Guest Profile",
+      "result": "planned",
+      "detail": "would open brave://extensions/ in Brave \"Guest Profile\"",
+      "next": [
+        "turn on Developer mode (top right of the extensions page)",
+        "press Load unpacked and choose /home/NAME/.local/share/linuxmice/extensions/level-meter",
+        "check: lmice browsers --device box1 shows level-meter as installed in \"Guest Profile\""
+      ]
+    },
+    {
+      "browser": "chrome",
+      "profile": "Default",
+      "profile_name": "Person 1",
+      "result": "planned",
+      "detail": "would open chrome://extensions/ in Google Chrome \"Person 1\"",
+      "next": [
+        "turn on Developer mode (top right of the extensions page)",
+        "press Load unpacked and choose /home/NAME/.local/share/linuxmice/extensions/level-meter",
+        "check: lmice browsers --device box1 shows level-meter as installed in \"Person 1\""
+      ]
+    },
+    {
+      "browser": "firefox",
+      "profile": "abcd.default-release",
+      "profile_name": "default-release",
+      "result": "already",
+      "detail": "level-meter 2.6 is in Firefox \"default-release\"",
+      "next": []
+    },
+    {
+      "browser": "librewolf",
+      "profile": "wxyz.default",
+      "profile_name": "default",
+      "result": "already",
+      "detail": "level-meter 2.4 is in LibreWolf \"default\"",
+      "next": []
+    }
+  ]
+}

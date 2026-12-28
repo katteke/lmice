@@ -1,0 +1,305 @@
+#!/usr/bin/python3
+"""Relay each MCP request over a short-lived authenticated local socket."""
+import base64
+import json
+import os
+import re
+import sqlite3
+import stat
+from pathlib import Path
+import socket
+import sys
+import time
+
+SOCKET = "/run/lmice-assistant.sock"
+TIMEOUT = 60
+MAX_REPLY = 4 * 1024 * 1024
+
+
+def respond(request):
+    try:
+        message = json.loads(request)
+    except (ValueError, UnicodeDecodeError):
+        return {"jsonrpc": "2.0", "id": None,
+                "error": {"code": -32700, "message": "Invalid JSON"}}
+    if not isinstance(message, dict):
+        return {"jsonrpc": "2.0", "id": None,
+                "error": {"code": -32600, "message": "Invalid request"}}
+    if message.get("id") is None:
+        return None
+    params = message.get("params")
+    handoff = (message.get("method") == "tools/call" and isinstance(params, dict)
+               and params.get("name") == "coding_handoff")
+    delegate = (message.get("method") == "tools/call" and isinstance(params, dict)
+                and params.get("name") == "coding_delegate")
+    if handoff or delegate:
+        try:
+            (verify_delegate if delegate else verify_handoff)(params)
+            request = json.dumps(message, separators=(",", ":")).encode()
+        except (ValueError, OSError, sqlite3.Error, TypeError, AttributeError, KeyError):
+            return {"jsonrpc": "2.0", "id": message["id"],
+                    "error": {"code": -32602, "message": ("Delegation verification failed. Use an explicit coding task request in a direct iPhone message." if delegate else "Handoff verification failed. On iPhone, include Send this to slot A as a separate sentence with the photo or question, using the intended slot letter.")}}
+    deadline = time.monotonic() + TIMEOUT
+    for attempt in range(1 if handoff or delegate else 2):
+        sent = False
+        try:
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as conn:
+                conn.settimeout(max(.001, deadline - time.monotonic()))
+                conn.connect(SOCKET)
+                # Even a failed send may have delivered the request.
+                sent = True
+                conn.settimeout(max(.001, deadline - time.monotonic()))
+                conn.sendall(request.rstrip(b"\r\n") + b"\n")
+                return receive(conn, deadline, message["id"])
+        except ValueError:
+            break
+        except OSError:
+            if attempt or time.monotonic() + .5 >= deadline:
+                break
+            if sent and not safe_read(message):
+                break
+            time.sleep(.5)
+    reason = "Assistant connection failed"
+    if sent and not safe_read(message):
+        reason = "Delivery uncertain. Check status before trying again."
+    return {"jsonrpc": "2.0", "id": message["id"],
+            "error": {"code": -32603, "message": reason}}
+
+
+
+def verify_handoff(params):
+    args = params.get("arguments")
+    if not isinstance(args, dict) or set(args) != {"slot", "message"}:
+        raise ValueError("arguments")
+    slot, text = args["slot"], args["message"]
+    if not isinstance(slot, str) or not re.fullmatch(r"[A-Ja-j]", slot):
+        raise ValueError("slot")
+    if not isinstance(text, str) or len(text) > 4000 or not text.strip():
+        raise ValueError("message")
+    text = text.strip()
+    # Accept only an explicit request to forward this message to one slot.
+    intent = re.compile(
+        r"\b(?:send|forward|communicate|commicate|stuur|verstuur|doorsturen)\s+"
+        r"(?:this(?:\s+(?:message|photo|picture))?|it|dit(?:\s+bericht)?|deze\s+(?:boodschap|foto)|"
+        r"(?:the|het)\s+(?:message|bericht))\s+"
+        r"(?:to|naar)\s+(?:(?:my|mijn)\s+)?(?:[a-z]+\s+)?"
+        r"(?:slot|cell)\s+([a-j])\b", re.I)
+    matches = list(intent.finditer(text))
+    if len(matches) != 1 or matches[0].group(1).lower() != slot.lower():
+        raise ValueError("intent")
+    clause_start = max(text.rfind(delimiter, 0, matches[0].start()) for delimiter in ".?!\n") + 1
+    prefix = text[clause_start:matches[0].start()].strip()
+    if prefix and not re.search(r"(?:^(?:please|plz|graag)|\b(?:can|could|would) (?:you|u)(?: please)?)$", prefix, re.I):
+        raise ValueError("not a direct request")
+    ends = [text.find(delimiter, matches[0].end()) for delimiter in ".?!\n"]
+    clause_end = min((end for end in ends if end >= 0), default=len(text))
+    # A description after a comma can contain a negative statement of its own.
+    # Separate it only when it starts with a payload subject, never a bare veto.
+    description = re.search(r"[,;]\s*(?:my|our|the|mijn|ons|onze|de|het)\s+\w+\s+",
+                            text[matches[0].end():clause_end], re.I)
+    if description:
+        clause_end = matches[0].end() + description.start()
+    if re.search(r"\b(?:not|never|no|don['’]?t|cannot|can['’]?t|niet|geen|nooit|"
+                 r"if|unless|when|until|after|als|indien|tenzij|mits|wanneer|zodra|nadat|pas\s+na)\b",
+                 text[clause_start:clause_end], re.I):
+        raise ValueError("negated or conditional request")
+    # Keep explicit prohibitions anywhere. Recognize conditions on the request
+    # after a pause or conjunction, leaving ordinary payload descriptions intact.
+    if re.search(r"\b(?:(?:do\s+not|don['’]?t|never)\s+(?:send|forward|communicate)|"
+                 r"(?:stuur|verstuur|zend)\b[^.?!,;\n]*\b(?:niet|nooit)|"
+                 r"(?:niet|nooit)\s+(?:doorsturen|versturen|sturen|verzenden))\b|"
+                 r"(?:^|[.?!,;:—\n]|\b(?:but|maar)\b)\s*(?:(?:please|graag)\s+)?"
+                 r"(?:(?:do (?:so|that|it)|send (?:this|it)|doe dat|stuur het)\s+)?"
+                 r"(?:only\s+(?:if|when|after)|(?:alleen|pas)\s+(?:als|wanneer|na))\b|"
+                 r"(?:^|[.?!,;:—\n])\s*(?:(?:please|graag|alstublieft|alsjeblieft)\s+)?"
+                 r"(?:(?:wait|hold on|wacht|wacht even)\b|(?:cancel(?: that| it)?|never mind|annuleer(?: dat)?|annuleren|laat maar|"
+                 r"toch niet|don['’]?t|do not)\s*(?:[.?!,;\n]|$))", text, re.I):
+        raise ValueError("cancelled or conditional request")
+    targets = re.findall(r"\b(?:slot|cell)\s+([a-z])\b", text, re.IGNORECASE)
+    if (len(targets) != 1 or {target.lower() for target in targets} != {slot.lower()}
+            or re.search(r"\b(?:slot|cell)\s+[a-j]\s*(?:or|and|of|en|[,/&])\s*[a-j]\b", text, re.I)):
+        raise ValueError("target")
+    state = Path(os.environ.get("OPENCLAW_STATE_DIR", Path.home() / "openclaw"))
+    db = state / "agents/main/agent/openclaw-agent.sqlite"
+    with sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True) as conn:
+        row = conn.execute("select event_json,created_at from transcript_events "
+                           "where message_role='user' order by created_at desc limit 1").fetchone()
+    if not row or type(row[1]) is not int or not 0 <= time.time() * 1000 - row[1] <= 900000:
+        raise ValueError("event time")
+    event = json.loads(row[0])
+    msg = event["message"]
+    metadata = msg["__openclaw"]
+    origin = metadata["requesterOrigin"]
+    clients = metadata["transport"]["clients"]
+    if (msg["role"] != "user" or msg["content"].strip() != text
+            or msg["__openclaw"]["senderId"] != "gateway-owner"
+            or origin["messageProvider"] != "webchat" or origin["chatType"] != "direct"
+            or origin["operatorProfileId"] != "gateway-owner"
+            or not isinstance(clients, list)
+            or not clients
+            or not all(isinstance(c, dict) and c.get("id") == "openclaw-ios"
+                       and c.get("mode") == "ui" for c in clients)):
+        raise ValueError("origin")
+    media = metadata.get("media", [])
+    if not isinstance(media, list) or len(media) > 1:
+        raise ValueError("media")
+    image = ""
+    if media:
+        item = media[0]
+        if (item["kind"] != "image" or item["contentType"] not in ("image/jpeg", "image/png")
+                or type(item["sizeBytes"]) is not int or not 0 < item["sizeBytes"] <= 2 * 1024 * 1024):
+            raise ValueError("media metadata")
+        url = item["url"]
+        prefix = "media://inbound/"
+        if not isinstance(url, str) or not url.startswith(prefix):
+            raise ValueError("media url")
+        name = url[len(prefix):]
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", name) or name in (".", ".."):
+            raise ValueError("media name")
+        flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY
+        directory = os.open(state, flags)
+        try:
+            for part in ("media", "inbound"):
+                child = os.open(part, flags, dir_fd=directory)
+                os.close(directory)
+                directory = child
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+            try:
+                info = os.fstat(fd)
+                if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size != item["sizeBytes"]:
+                    raise ValueError("media file")
+                with os.fdopen(fd, "rb", closefd=False) as stream:
+                    data = stream.read(2 * 1024 * 1024 + 1)
+                if len(data) != info.st_size:
+                    raise ValueError("media size")
+                image = base64.b64encode(data).decode("ascii")
+            finally:
+                os.close(fd)
+        finally:
+            os.close(directory)
+    params["arguments"] = {"slot": slot, "message": text, "image": image, "source_ms": str(row[1])}
+
+
+def verify_delegate(params):
+    args = params.get("arguments")
+    if not isinstance(args, dict) or set(args) not in ({"action", "id", "message"}, {"action", "id", "message", "wait"}):
+        raise ValueError("arguments")
+    action, ident, text = args["action"], args["id"], args["message"]
+    if "wait" in args and (action not in ("new", "project", "resume") or
+                           not isinstance(args["wait"], str) or
+                           not re.fullmatch(r"[0-9a-f]{16}", args["wait"])):
+        raise ValueError("wait")
+    if action not in ("new", "project", "resume", "read") or not isinstance(ident, str):
+        raise ValueError("action")
+    payload = r"(?:\s*:\s*|\s+begin\s+)\S[\s\S]*$"
+    if action in ("new", "project"):
+        if ident != "":
+            raise ValueError("id")
+        verb = (r"(?:delegate new coding task|delegeer nieuwe programmeertaak)" if action == "new"
+                else r"(?:start project task|start projecttaak)")
+        pattern = r"^" + verb + payload
+    else:
+        if not re.fullmatch(r"(?:latest|[0-9a-f]{16})", ident):
+            raise ValueError("id")
+        verbs = {"resume": r"(?:resume coding task|hervat programmeertaak)",
+                 "read": r"(?:read coding task|lees programmeertaak)"}
+        pattern = r"^" + verbs[action] + r"\s+" + re.escape(ident)
+        if action == "resume":
+            pattern += payload
+        else:
+            pattern += r"\s*[.?!]?\s*$"
+    if not isinstance(text, str) or len(text) > 4000 or not re.search(pattern, text, re.I):
+        raise ValueError("intent")
+    state = Path(os.environ.get("OPENCLAW_STATE_DIR", Path.home() / "openclaw"))
+    db = state / "agents/main/agent/openclaw-agent.sqlite"
+    with sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True) as conn:
+        row = conn.execute("select event_json,created_at from transcript_events "
+                           "where message_role='user' order by created_at desc limit 1").fetchone()
+    # Only receipt-bound waits may outlive the original launch window.
+    max_age = 2100000 if "wait" in args else 900000
+    if not row or type(row[1]) is not int or not 0 <= time.time() * 1000 - row[1] <= max_age:
+        raise ValueError("event time")
+    msg = json.loads(row[0])["message"]
+    metadata = msg["__openclaw"]
+    origin, clients = metadata["requesterOrigin"], metadata["transport"]["clients"]
+    if (msg["role"] != "user" or msg["content"] != text
+            or metadata["senderId"] != "gateway-owner"
+            or origin["messageProvider"] != "webchat" or origin["chatType"] != "direct"
+            or origin["operatorProfileId"] != "gateway-owner"
+            or not isinstance(clients, list) or not clients
+            or not all(isinstance(c, dict) and c.get("id") == "openclaw-ios"
+                       and c.get("mode") == "ui" for c in clients)
+            or metadata.get("media", [])):
+        raise ValueError("origin")
+    args["source_ms"] = str(row[1])
+
+
+def safe_read(message):
+    if message.get("method") in ("initialize", "ping", "tools/list"):
+        return True
+    params = message.get("params")
+    if message.get("method") != "tools/call" or not isinstance(params, dict):
+        return False
+    if params.get("name") in ("fleet_status", "alert_counts", "backup_status", "coding_status"):
+        return True
+    args = params.get("arguments")
+    return (params.get("name") == "coding_slot" and isinstance(args, dict)
+            and args.get("action") == "read")
+
+
+def receive(conn, deadline, request_id):
+    line = b""
+    while b"\n" not in line and len(line) <= MAX_REPLY:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("reply deadline exceeded")
+        conn.settimeout(remaining)
+        chunk = conn.recv(min(65536, MAX_REPLY + 1 - len(line)))
+        if not chunk:
+            raise ConnectionResetError("incomplete reply")
+        line += chunk
+    if not line.endswith(b"\n") or len(line) > MAX_REPLY:
+        raise ValueError("invalid reply size")
+    reply = json.loads(line)
+    if not isinstance(reply, dict) or reply.get("id") != request_id:
+        raise ValueError("invalid reply")
+    return reply
+
+
+def main():
+    for line in sys.stdin.buffer:
+        if not line.strip():
+            continue
+        reply = respond(line)
+        if reply is not None:
+            sys.stdout.write(json.dumps(reply, separators=(",", ":")) + "\n")
+            sys.stdout.flush()
+
+
+def verify_delegate_stream():
+    try:
+        raw = sys.stdin.buffer.readline(16385)
+        if not raw.endswith(b"\n") or len(raw) > 16384:
+            raise ValueError("request")
+        args = json.loads(raw)
+        source_ms = args.pop("source_ms")
+        if not isinstance(source_ms, str):
+            raise ValueError("source")
+        params = {"arguments": args}
+        verify_delegate(params)
+        if params["arguments"]["source_ms"] != source_ms:
+            raise ValueError("event")
+        sys.stdout.write("ok\n")
+        sys.stdout.flush()
+    except (ValueError, OSError, sqlite3.Error, TypeError, AttributeError, KeyError):
+        sys.stdout.write("denied\n")
+        sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--verify-delegate"]:
+        verify_delegate_stream()
+    elif not sys.argv[1:]:
+        main()
+    else:
+        sys.exit(2)

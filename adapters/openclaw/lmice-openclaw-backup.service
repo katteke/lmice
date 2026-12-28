@@ -1,0 +1,38 @@
+# OpenClaw's own backup, as its account, before Plugroot's nightly export
+# (03:41) takes the newest archive (adapters/openclaw/export-snippet.sh).
+# Three days are kept on the machine; the export, the Mac's pull and the USB
+# copy keep the history.
+[Unit]
+Description=OpenClaw's nightly backup (lmice integration)
+After=lmice-openclaw.service
+
+[Service]
+Type=oneshot
+User=lmassist
+Group=lmassist
+Environment=HOME=/var/lib/lmassist
+Environment=OPENCLAW_STATE_DIR=/var/lib/lmassist/openclaw
+Environment=OPENCLAW_NO_AUTO_UPDATE=1
+Environment=DO_NOT_TRACK=1
+UMask=0077
+ExecStart=/opt/openclaw/current/node/bin/node /opt/openclaw/current/lib/node_modules/openclaw/openclaw.mjs backup create --verify --output /var/lib/lmassist/backups
+ExecStartPost=/usr/bin/find /var/lib/lmassist/backups -maxdepth 1 -type f -name *.tar.gz -mtime +2 -delete
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/lmassist
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+# Loopback only: the backup may ask the running gateway; nothing else.
+IPAddressAllow=localhost
+IPAddressDeny=any
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+InaccessiblePaths=-/opt/plugroot-state -/var/lib/lmice-probe -/var/lib/docker -/run/docker.sock -/etc/linuxmice

@@ -1,0 +1,3 @@
+level-meter on box1: skipped (Firefox-family browsers take a packed copy, not a folder)
+  librewolf "default": already. level-meter 2.4 is in LibreWolf "default"
+

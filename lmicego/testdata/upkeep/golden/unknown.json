@@ -1,0 +1,111 @@
+{
+  "schema_version": "linuxmice.upkeep.v1",
+  "executed": false,
+  "devices": [
+    {
+      "device": "pc1",
+      "reachable": true,
+      "health": {
+        "device": "pc1",
+        "status": "warn",
+        "detail": "/ is 91% full (4.2 GB free); load <high> & rising",
+        "os": "Linux",
+        "lmice": "2026.12.01-0123456789",
+        "lmice_committed": 1796000000,
+        "lmice_kept_aside": "",
+        "wsl": false,
+        "tailnet_lock": null,
+        "reboot_pending": {
+          "since": "2026-12-01",
+          "waiting_seconds": 3600,
+          "packages": [
+            "libc6"
+          ]
+        },
+        "findings": [
+          {
+            "severity": "warn",
+            "code": "disk-filling",
+            "detail": "/ is 91% full (4.2 GB free)"
+          },
+          {
+            "severity": "info",
+            "code": "keyring",
+            "detail": "the keyring stays locked",
+            "fix": "type the password once"
+          }
+        ],
+        "arch": "x86_64",
+        "battery": null,
+        "cores": 4,
+        "cpu_percent": 12.5,
+        "notes": [],
+        "schema_version": "linuxmice.health.v1",
+        "zeta": {
+          "a": [
+            1,
+            2.5,
+            null,
+            "x"
+          ],
+          "b": 2,
+          "c": {
+            "y": "Ünïcode",
+            "z": true
+          }
+        }
+      },
+      "updates": [
+        "lmice",
+        "tool-e"
+      ],
+      "held": [
+        "tool-b: 3 uncommitted change(s) in ~/src/tool-b; commit them, then `lmice tools update tool-b --device pc1`",
+        "tool-c: no update recipe",
+        "@FIX@/repo/adapters/brokenapp/build-release.sh: upstream did not answer"
+      ],
+      "reclaimable_kib": 206336,
+      "reclaimable_folders": 2,
+      "update_results": [],
+      "clean_result": null,
+      "app_updates": [
+        {
+          "id": "demoapp",
+          "installed": "1.2.0",
+          "latest": "1.10.0"
+        },
+        {
+          "id": "overlayapp",
+          "installed": "2.0.0+overlay",
+          "latest": "2.0.0"
+        }
+      ],
+      "app_results": []
+    },
+    {
+      "device": "nosuch",
+      "reachable": false,
+      "health": {
+        "device": "",
+        "status": "",
+        "detail": "",
+        "os": "",
+        "lmice": "",
+        "lmice_committed": 0,
+        "lmice_kept_aside": "",
+        "wsl": false,
+        "tailnet_lock": null,
+        "reboot_pending": null,
+        "findings": []
+      },
+      "updates": [],
+      "held": [],
+      "reclaimable_kib": 0,
+      "reclaimable_folders": 0,
+      "update_results": [],
+      "clean_result": null,
+      "app_updates": [],
+      "app_results": []
+    }
+  ]
+}

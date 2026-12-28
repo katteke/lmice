@@ -1,0 +1,3 @@
+target/release/micedale|/usr/bin/micedale|0755
+# A user unit, enabled by each person who wants it (it runs their lmice).
+packaging/systemd/user/micedale.service|/usr/lib/systemd/user/micedale.service|0644

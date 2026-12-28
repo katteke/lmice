@@ -1,0 +1,24 @@
+# micedale: the LinuxMice GUI, as the signed-in person's user service, from
+# the linuxmice-gui package (micedale/deploy/micedale.service is the same
+# unit for a build in ~/.local/bin). Turn it on per person:
+#   systemctl --user enable --now micedale.service
+# It listens on 127.0.0.1:7347; settings and the token are in
+# ~/.config/linuxmice/micedale.env (0600, made on first start), and
+# `micedale token` prints the token. Without a login it needs
+# `loginctl enable-linger USER`.
+[Unit]
+Description=micedale: the LinuxMice GUI
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/micedale serve
+Restart=on-failure
+RestartSec=3
+UMask=0077
+Nice=10
+CPUWeight=25
+IOWeight=25
+
+[Install]
+WantedBy=default.target

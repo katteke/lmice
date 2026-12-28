@@ -1,0 +1,16 @@
+#!/bin/sh
+# OpenClaw's own command line, as its account, with the gateway's settings
+# (installed as /opt/openclaw/openclaw; adapters/openclaw/README.md). Run it
+# through sudo -u lmassist, never as the person's account:
+#   sudo -u lmassist /opt/openclaw/openclaw qr
+#   sudo -u lmassist /opt/openclaw/openclaw security audit
+set -eu
+if [ "$(id -un)" != lmassist ]; then
+	echo "run as the assistant's account: sudo -u lmassist $0 $*" >&2
+	exit 2
+fi
+export HOME=/var/lib/lmassist
+export OPENCLAW_STATE_DIR=/var/lib/lmassist/openclaw
+export OPENCLAW_NO_AUTO_UPDATE=1
+export DO_NOT_TRACK=1
+exec /opt/openclaw/current/node/bin/node /opt/openclaw/current/lib/node_modules/openclaw/openclaw.mjs "$@"

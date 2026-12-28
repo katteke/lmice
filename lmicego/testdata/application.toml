@@ -1,0 +1,75 @@
+schema_version = "linuxmice.application.v1"
+id = "example.sample"
+display_name = "Sample"
+version = "1.0.0"
+summary = "A test application: loopback only, off, nothing starts it."
+publisher = "Example contributors"
+license = "MIT"
+platforms = ["linux", "debian", "ubuntu"]
+documentation = "https://example.org/sample"
+
+[source]
+kind = "git"
+url = "https://example.org/sample.git"
+revision = "d946c4fba6fc9a5cfbca1f3d85184d62ad2fb683"
+
+[overlay]
+version = "1.0.0"
+
+[[overlay.patches]]
+id = "private-defaults"
+path = "overlay/private-defaults.sh"
+digest = "sha256:dd370d47b1382669b198e84ee9b9b19972bd2f44ff605113981dbab5f8cf1c52"
+
+[build]
+strategy = "pinned-overlay"
+package_manager = "go-modules"
+lockfile = "go.sum"
+builder = "trusted-linuxmice"
+artifact_only_on_target = true
+
+[adapter]
+executable = "/usr/libexec/linuxmice/application/sample"
+protocol = "stdio-json"
+
+[runtime]
+service_manager = "systemd-user"
+service = "linuxmice-sample.service"
+runtime = "native"
+entrypoint = "sample"
+state_root = "~/.local/share/sample"
+port = 8317
+
+[data]
+state_owner = "Sample owns its config, credential folder and key-value store under the state root."
+credentials_owner = "No account is signed in; an account would be the provider's and the owner's, decided per provider."
+backup_responsibility = "Nothing to back up while it is off; the client key is made again on a new device."
+linuxmice_boundary = "LinuxMice writes the config, client key and unit; it never starts the proxy, signs in or copies credentials."
+
+[continuity]
+policy = "rebuild-relogin"
+state = "application-owned"
+credentials = "relogin"
+config_paths = []
+supports_export = false
+
+# provider_egress is "disabled": the profile is off.
+[network]
+private_access_only = true
+analytics = "disabled"
+cloud_identity = "disabled"
+remote_assets = "disabled"
+provider_egress = "disabled"
+
+[health]
+kind = "adapter"
+timeout_ms = 5000
+verifies_authenticated_path = true
+
+[update]
+automatic = false
+active_work = "refuse"
+preserve_previous_artifact = true
+
+[resources]
+memory_high_mib = 512

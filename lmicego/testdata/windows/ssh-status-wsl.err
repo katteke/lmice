@@ -1,0 +1,1 @@
+box-wsl is not a plain Windows device; locking is for those: first `lmice windows ssh --device box-wsl`, then `lmice fleet join`

@@ -1,0 +1,280 @@
+# lmice debloat's catalogue (debloat.go, ADR 0131): what lmice can take out
+# of a stock Windows, each item a named change with its reason, made of six
+# kinds of action and nothing else (no scripts):
+#   reg     = ["HKLM\\KEY\\VALUE=dword:N | qword:N | sz:TEXT | absent"]  (HKLM or HKCU:
+#             HKCU is the account lmice logs in with)
+#   service = ["NAME=disabled | manual | auto | delayed-auto"]
+#   task    = ["\\FOLDER\\NAME=disabled | enabled"]
+#   appx    = ["PACKAGE"]   removed for every account and its provisioned copy;
+#             store = ["PACKAGE=STOREID"] lets the undo reinstall it from the
+#             Store with winget (without one the plan says it is one-way)
+#   feature = ["NAME=off | on"]   an optional feature, by DISM's name
+#   uninstall = ["NAME"]   a program installed for the account lmice logs in
+#             with, removed by the UninstallString Windows registered under
+#             HKCU ...\Uninstall\NAME; only names lmice's code lists
+#             (debloatUninstallable, with the winget id its undo installs)
+# and policy = ["HKLM\\KEY\\VALUE"]: a value that, when present (under
+# PolicyManager: set by an MDM), means a policy decides the item, so lmice
+# leaves it alone. A value under SOFTWARE\Policies that is already there with
+# another value is a policy's too, without being listed.
+#
+# Never here (ADR 0131): BitLocker off; Defender, its sample submission,
+# SmartScreen, Windows Update, UAC or the firewall off; anything that
+# downloads code (an undo's reinstall through winget aside); Edge removed;
+# Edge's or OneDrive's updates off; files deleted. Edge and OneDrive are
+# turned off instead, not deleted (decided 2026-11-28), in essential.
+# OneDrive may also be uninstalled, by its own uninstaller, as the separate
+# item onedrive-removed in level extra, which a fleet's join does not apply
+# (later the same day: offered as a separate, reversible item, uninstall
+# with winget as the undo, and approved).
+#
+# Level extra: items a person names (lmice debloat apply ITEM or --level
+# extra); a fleet's [fleet] debloat = "essential" never applies them.
+#
+# Level essential: seeded from WinUtil's "Essential Tweaks" (config/tweaks.json
+# at commit 70c23c8064, 2026-11-18; the dump is
+# fetchedwebpages/winutil/), its data only, rewritten as the kinds
+# above. WinUtil's copyright and permission notice, as its licence asks:
+#
+#   MIT License
+#
+#   Copyright (c) 2022 CT Tech Group LLC
+#
+#   Permission is hereby granted, free of charge, to any person obtaining a copy
+#   of this software and associated documentation files (the "Software"), to deal
+#   in the Software without restriction, including without limitation the rights
+#   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+#   copies of the Software, and to permit persons to whom the Software is
+#   furnished to do so, subject to the following conditions:
+#
+#   The above copyright notice and this permission notice shall be included in all
+#   copies or substantial portions of the Software.
+#
+#   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+#   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+#   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+#   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+#   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+#   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+#   SOFTWARE.
+#
+# WinUtil's Essential Tweaks left out, and why:
+#   BitLocker - Disable: refused (it turns a protection off).
+#   Restore Point - Create: not a setting; lmice's record and undo replace it.
+#   Disk Cleanup - Run, Temporary Files - Remove: they delete files (not
+#     reversible); lmice space and lmice clean are for disk space.
+#   File Explorer Automatic Folder Discovery - Disable: a script that deletes
+#     Explorer's saved folder views (not reversible).
+#   Microsoft Store Recommended Search Results - Disable: a script that
+#     changes a file's permissions (icacls), none of the five kinds.
+#   Start Menu Previous Layout - Enable: a layout preference, not bloat, and
+#     by its own description it no longer works on current Windows.
+# Parts left out of items below are named in a comment there.
+
+[[item]]
+id = "activity-history"
+title = "Activity history not published or uploaded"
+level = "essential"
+why = "Windows stops publishing and uploading what you did (apps, documents, sites) to your account; clipboard history keeps working"
+source = "WinUtil WPFTweaksActivity (70c23c8064)"
+reg = [
+  "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\EnableActivityFeed=dword:1",
+  "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\PublishUserActivities=dword:0",
+  "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\UploadUserActivities=dword:0",
+]
+policy = [
+  "HKLM\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Privacy\\EnableActivityFeed",
+  "HKLM\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Privacy\\PublishUserActivities",
+  "HKLM\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Privacy\\UploadUserActivities",
+]
+
+[[item]]
+id = "hibernation"
+title = "Hibernation off"
+level = "essential"
+why = "No hibernation file the size of the memory on the disk, and no Hibernate in the power menu; Windows reads it at its next start (it also turns Fast Startup off)"
+source = "WinUtil WPFTweaksHiber (70c23c8064)"
+# Left out: WinUtil's `powercfg /hibernate off`, which does the same at once;
+# the value below is what that command writes.
+reg = [
+  "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power\\HibernateEnabled=dword:0",
+  "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FlyoutMenuSettings\\ShowHibernateOption=dword:0",
+]
+
+[[item]]
+id = "widgets"
+title = "Widgets removed"
+level = "essential"
+why = "The Widgets board (news, weather) on the taskbar goes, for every account and for new ones"
+source = "WinUtil WPFTweaksWidget (70c23c8064)"
+# WinUtil's script removes these two packages; its stopping of the Widgets
+# process and restart of Explorer are left out (the read-back says when a
+# removal did not take). No Store id is known for them, so lmice's undo
+# cannot reinstall them: the plan says so before -y.
+appx = ["Microsoft.WidgetsPlatformRuntime", "MicrosoftWindows.Client.WebExperience"]
+
+[[item]]
+id = "location"
+title = "Location tracking off"
+level = "essential"
+why = "Apps are denied the PC's location, the location service does not start, and offline maps do not update themselves"
+source = "WinUtil WPFTweaksLocation (70c23c8064)"
+reg = [
+  "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location\\Value=sz:Deny",
+  "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Sensor\\Overrides\\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}\\SensorPermissionState=dword:0",
+  "HKLM\\SYSTEM\\Maps\\AutoUpdateEnabled=dword:0",
+]
+service = ["lfsvc=disabled"]
+
+[[item]]
+id = "services-manual"
+title = "Services that need not start with Windows"
+level = "essential"
+why = "Offline Files and Internet Connection Sharing are off, Maps and Storage start when needed; Mobile hotspot uses Internet Connection Sharing, so it stops working"
+source = "WinUtil WPFTweaksServices (70c23c8064)"
+# WinUtil's DiagTrack line is in telemetry below (one action, one item).
+service = ["CscService=disabled", "MapsBroker=manual", "StorSvc=manual", "SharedAccess=disabled"]
+
+[[item]]
+id = "consumer-features"
+title = "No promoted apps installed"
+level = "essential"
+why = "Windows stops installing promoted Store apps and shows fewer app suggestions"
+source = "WinUtil WPFTweaksConsumerFeatures (70c23c8064)"
+reg = ["HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent\\DisableWindowsConsumerFeatures=dword:1"]
+policy = ["HKLM\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Experience\\AllowWindowsConsumerFeatures"]
+
+[[item]]
+id = "telemetry"
+title = "Telemetry and personalised ads off"
+level = "essential"
+why = "Diagnostic data at its lowest level, the telemetry and error-report services off, no advertising id, tailored experiences, online speech, inking and typing collection or feedback prompts; PowerShell 7 sends no telemetry"
+source = "WinUtil WPFTweaksTelemetry (70c23c8064)"
+# Left out: Defender's sample submission (lmice never turns Defender's
+# protection down); PeriodInNanoSeconds (WinUtil's value and its original are
+# both "absent", nothing to set); PublishUserActivities (in activity-history).
+# PowerShell 7's opt-out is the machine environment variable WinUtil sets,
+# written as the registry value Windows keeps it in.
+reg = [
+  "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo\\Enabled=dword:0",
+  "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy\\TailoredExperiencesWithDiagnosticDataEnabled=dword:0",
+  "HKCU\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy\\HasAccepted=dword:0",
+  "HKCU\\Software\\Microsoft\\Input\\TIPC\\Enabled=dword:0",
+  "HKCU\\Software\\Microsoft\\InputPersonalization\\RestrictImplicitInkCollection=dword:1",
+  "HKCU\\Software\\Microsoft\\InputPersonalization\\RestrictImplicitTextCollection=dword:1",
+  "HKCU\\Software\\Microsoft\\InputPersonalization\\TrainedDataStore\\HarvestContacts=dword:0",
+  "HKCU\\Software\\Microsoft\\Personalization\\Settings\\AcceptedPrivacyPolicy=dword:0",
+  "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\Start_TrackProgs=dword:0",
+  "HKCU\\Software\\Microsoft\\Siuf\\Rules\\NumberOfSIUFInPeriod=dword:0",
+  "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection\\AllowTelemetry=dword:0",
+  "HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment\\POWERSHELL_TELEMETRY_OPTOUT=sz:1",
+]
+service = ["DiagTrack=disabled", "WerSvc=disabled"]
+policy = [
+  "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection\\AllowTelemetry",
+  "HKLM\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\System\\AllowTelemetry",
+]
+
+[[item]]
+id = "delivery-optimization"
+title = "Updates not shared with other PCs"
+level = "essential"
+why = "Windows Update downloads from Microsoft only and stops uploading updates to other PCs on the network or the internet; updates themselves keep coming"
+source = "WinUtil WPFTweaksDeliveryOptimization (70c23c8064)"
+reg = ["HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization\\DODownloadMode=dword:0"]
+policy = ["HKLM\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\DeliveryOptimization\\DODownloadMode"]
+
+[[item]]
+id = "end-task"
+title = "End task on the taskbar's right-click"
+level = "essential"
+why = "Right-clicking a program on the taskbar offers End task, for one that hangs"
+source = "WinUtil WPFTweaksEndTaskOnTaskbar (70c23c8064)"
+reg = ["HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings\\TaskbarEndTask=dword:1"]
+
+[[item]]
+id = "wpbt"
+title = "No vendor programs run from the firmware"
+level = "essential"
+why = "Windows no longer runs a program the PC's firmware hands it at start (the Windows Platform Binary Table: a vendor's anti-theft or installer)"
+source = "WinUtil WPFTweaksWPBT (70c23c8064)"
+reg = ["HKLM\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\DisableWpbtExecution=dword:1"]
+
+[[item]]
+id = "device-metadata"
+title = "No companion apps for plugged-in devices"
+level = "essential"
+why = "Windows does not fetch a device maker's app and pictures from the internet when a device (a monitor, a mouse) is plugged in"
+source = "WinUtil WPFTweaksPreventDeviceMetadataFromNetwork (70c23c8064)"
+reg = ["HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\Device Metadata\\PreventDeviceMetadataFromNetwork=dword:1"]
+
+# Edge and OneDrive turned off, not removed (2026-11-28). WinUtil only
+# removes them (WPFTweaksRemoveEdge, WPFTweaksRemoveOneDrive) or sets Edge
+# policies about its look and data (WPFTweaksEdgeDebloat, an Advanced tweak);
+# what keeps them from running unasked is from Microsoft's own pages, dumped
+# in fetchedwebpages/windows-debloat/ (read 2026-11-28). Left out:
+#   OneDrive's DisableFileSyncNGSC ("Prevent the usage of OneDrive for file
+#     storage"): OneDrive could no longer be started at all and files only in
+#     the cloud would not open; not "off until you start it".
+#   OneDrive's PreventNetworkTrafficPreUserSignIn: by Microsoft's page "the
+#     last configuration remains in effect" when it is taken away again, so
+#     lmice's undo could not put it back.
+#   Edge's MicrosoftEdgeAutoLaunch_<hash> Run entry: StartupBoostEnabled is
+#     Microsoft's switch for Edge starting at sign-in; whether Edge drops that
+#     entry itself under the policy is not confirmed (a real PC's read says).
+#   Edge's and OneDrive's update tasks and services: updates stay on.
+
+[[item]]
+id = "edge-background"
+title = "Edge not started at sign-in or kept running in the background"
+level = "essential"
+why = "Edge no longer starts when you sign in (startup boost) and closes with its last window instead of running on in the background; Edge itself, its updates and its own settings stay, and it starts as usual when you open it"
+source = "Microsoft Edge policies StartupBoostEnabled and BackgroundModeEnabled (learn.microsoft.com/deployedge, read 2026-11-28)"
+# The mandatory policy path: Edge shows it is managed while a policy is set.
+reg = [
+  "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\StartupBoostEnabled=dword:0",
+  "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge\\BackgroundModeEnabled=dword:0",
+]
+
+[[item]]
+id = "onedrive-autostart"
+title = "OneDrive not started at sign-in"
+level = "essential"
+why = "OneDrive no longer starts and syncs when you sign in; it stays installed, your files stay where they are, and opening OneDrive starts it and its sync again"
+source = "OneDrive's own Run entry, HKCU ...\\Run\\OneDrive (the sync app's start at sign-in; the name is OneDrive's convention, not in an archived Microsoft page); the policy EnableAutoStart that forces it (learn.microsoft.com/sharepoint/use-group-policy, read 2026-11-28)"
+# The value holds the path in quotes ("...\OneDrive.exe" /background); lmice
+# keeps it whole as the value before, and the undo writes it back as it was.
+reg = ["HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\OneDrive=absent"]
+policy = ["HKCU\\Software\\Policies\\Microsoft\\OneDrive\\EnableAutoStart"]
+
+# OneDrive uninstalled (level extra, 2026-11-28; the decision is at
+# the top of this file). OneDrive on Windows 11 is installed for each
+# account (not an appx): HKCU ...\Uninstall\OneDriveSetup.exe's
+# UninstallString is "%LOCALAPPDATA%\Microsoft\OneDrive\<version>\OneDriveSetup.exe"
+# /uninstall, the same as Settings, Apps, Uninstall runs (Microsoft's
+# "Turn off, disable, or uninstall OneDrive"; dump
+# fetchedwebpages/windows-debloat/2026-11-28-support-microsoft-com-*).
+# Seen on a real PC on 2026-11-28 (version 26.212.1029.0006): exit 0, the
+# registration gone, OneDrive stopped, the OneDrive folder left as it was.
+# WinUtil's WPFTweaksRemoveOneDrive (dump 2026-11-28-winutil-config-tweaks-json)
+# runs System32's OneDriveSetup.exe /uninstall and its undo is winget
+# install Microsoft.OneDrive --source winget, which lmice's undo runs too.
+# Left out of WinUtil's: denying the folder's deletion with icacls, deleting
+# OneDrive's leftover folders and the empty OneDrive folder, clearing the
+# OneDrive environment variable, OneSyncSvc off (files deleted, or not one
+# of lmice's kinds). A per-machine OneDrive (HKLM's Uninstall) is not
+# touched: on such a PC the item reads as already so.
+# winget over SSH: Microsoft's winget-cli issues 5598 ("Access is denied"
+# over ssh) and 6334 (sources fail in a non-interactive session), dumps
+# 2026-11-28-winget-cli-issue-*: the undo tries it and, when it does not run,
+# says the command to type at the PC; the record stays until it is back.
+# Undoing onedrive-autostart while OneDrive is uninstalled writes back a
+# Run entry for a program that is not there; undo this item first.
+
+[[item]]
+id = "onedrive-removed"
+title = "OneDrive uninstalled"
+level = "extra"
+why = "OneDrive is uninstalled for the account lmice logs in with, by its own uninstaller (as Settings, Apps, Uninstall does); the OneDrive folder and its files stay where they are and nothing in the cloud is deleted. lmice debloat undo installs it again with winget"
+source = "OneDrive's registered uninstaller, HKCU ...\\Uninstall\\OneDriveSetup.exe (support.microsoft.com, Turn off, disable, or uninstall OneDrive, read 2026-11-28); the undo as WinUtil WPFTweaksRemoveOneDrive's (config/tweaks.json, read 2026-11-28)"
+uninstall = ["OneDriveSetup.exe"]

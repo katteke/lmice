@@ -1,0 +1,6 @@
+date=2026-12-11
+system=arch
+inst=git
+inst=neovim
+user=git
+user=neovim

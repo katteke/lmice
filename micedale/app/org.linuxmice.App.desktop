@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=LinuxMice
+GenericName=Fleet manager
+Comment=The lmice GUI in a window of its own
+Exec=lmice-app
+Icon=linuxmice
+Terminal=false
+Categories=System;Monitor;
+StartupNotify=true
+StartupWMClass=org.linuxmice.App

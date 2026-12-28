@@ -1,0 +1,40 @@
+schema_version = "linuxmice.component.v1"
+id = "linuxmice.cli"
+display_name = "LinuxMice CLI"
+version = "0.1.0"
+summary = "Human and machine-readable administration facade for independently installed LinuxMice components."
+component_type = "integration"
+standalone = true
+platforms = ["debian-13", "ubuntu-24.04"]
+documentation = "https://github.com/katteke/lmice"
+
+[installation]
+package = "linuxmice-cli"
+
+[capabilities]
+provides = ["cli.administration", "component.discovery"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "command"
+commands = ["/usr/bin/lmice guide -o json"]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "The CLI owns no shared service data and reads declared component metadata."
+backup_responsibility = "No CLI data backup is required; operators back up configuration at its owning component."
+
+[health]
+kind = "command"
+read_only = true
+timeout_ms = 1500
+
+[health.command]
+executable = "/usr/bin/lmice"
+args = ["--version"]

@@ -1,0 +1,407 @@
+package gui
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	oidcFlowCookie = "micedale_oidc_flow"
+	oidcFlowTTL    = 10 * time.Minute
+	oidcMaxFlows   = 64
+)
+
+type OIDCConfig struct {
+	Issuer       string
+	ClientID     string
+	ClientSecret string
+	// RedirectURL is the first of MICEDALE_OIDC_REDIRECT_URL's comma-separated
+	// callbacks; RedirectURLs holds them all, one per address micedale is
+	// reached at (for example a tailnet name and an internal name).
+	RedirectURL     string
+	RedirectURLs    []string
+	AllowedSubjects map[string]struct{}
+	// PasswordIsPerson: MICEDALE_OIDC_PASSWORD_PERSON=1 makes a password
+	// sign-in without the authenticator app a person session too, for an
+	// owner who keeps no second device. The sign-in service still asks the
+	// app of an account that has one.
+	PasswordIsPerson bool
+	// Name: what the sign-in pages call the sign-in service, as in "Sign in
+	// with NAME" (MICEDALE_OIDC_NAME, optional: a few plain words); without
+	// it they say "Sign in with your password".
+	Name string
+}
+
+// oidcNamePattern is a sign-in service's name: a few plain words.
+var oidcNamePattern = regexp.MustCompile(`^[\p{L}\p{N}][\p{L}\p{N} .&'-]{0,39}$`)
+
+// redirectFor picks the callback on the address the browser used, so a
+// sign-in started at one address comes back to it; the first otherwise.
+func (c *OIDCConfig) redirectFor(host string) string {
+	for _, candidate := range c.RedirectURLs {
+		if parsed, err := url.Parse(candidate); err == nil && strings.EqualFold(parsed.Host, host) {
+			return candidate
+		}
+	}
+	return c.RedirectURL
+}
+
+type oidcPendingFlow struct {
+	browserTokenHash [32]byte
+	nonce            string
+	verifier         string
+	redirectURL      string
+	// view: the GUI view the sign-in started from, one of guiViews or "".
+	view      string
+	expiresAt time.Time
+}
+
+type oidcRuntime struct {
+	config *OIDCConfig
+	keySet *oidcKeySet
+	mu     sync.Mutex
+	flows  map[string]oidcPendingFlow
+}
+
+func loadOIDCConfig() (*OIDCConfig, error) {
+	values := []string{
+		strings.TrimSpace(os.Getenv("MICEDALE_OIDC_ISSUER")),
+		strings.TrimSpace(os.Getenv("MICEDALE_OIDC_CLIENT_ID")),
+		strings.TrimSpace(os.Getenv("MICEDALE_OIDC_CLIENT_SECRET")),
+		strings.TrimSpace(os.Getenv("MICEDALE_OIDC_REDIRECT_URL")),
+		strings.TrimSpace(os.Getenv("MICEDALE_OIDC_ALLOWED_SUBJECTS")),
+	}
+	configured := 0
+	for _, value := range values {
+		if value != "" {
+			configured++
+		}
+	}
+	if configured == 0 {
+		return nil, nil
+	}
+	if configured != len(values) {
+		return nil, errors.New("MICEDALE_OIDC_ISSUER, MICEDALE_OIDC_CLIENT_ID, MICEDALE_OIDC_CLIENT_SECRET, MICEDALE_OIDC_REDIRECT_URL, and MICEDALE_OIDC_ALLOWED_SUBJECTS must be set together")
+	}
+	if err := validateOIDCURL("MICEDALE_OIDC_ISSUER", values[0], false); err != nil {
+		return nil, err
+	}
+	// MICEDALE_OIDC_EXTRA_REDIRECT_URLS adds callbacks outside the secret .env
+	// (a systemd drop-in), e.g. the GUI's internal name.
+	var redirects []string
+	for _, redirect := range strings.Split(values[3]+","+os.Getenv("MICEDALE_OIDC_EXTRA_REDIRECT_URLS"), ",") {
+		if redirect = strings.TrimSpace(redirect); redirect == "" {
+			continue
+		}
+		if err := validateOIDCURL("MICEDALE_OIDC_REDIRECT_URL", redirect, true); err != nil {
+			return nil, err
+		}
+		redirects = append(redirects, redirect)
+	}
+	if len(redirects) == 0 {
+		return nil, errors.New("MICEDALE_OIDC_REDIRECT_URL must contain at least one callback")
+	}
+	allowed := make(map[string]struct{})
+	for _, subject := range strings.Split(values[4], ",") {
+		if subject = strings.TrimSpace(subject); subject != "" {
+			allowed[subject] = struct{}{}
+		}
+	}
+	if len(allowed) == 0 {
+		return nil, errors.New("MICEDALE_OIDC_ALLOWED_SUBJECTS must contain at least one subject")
+	}
+	name := strings.TrimSpace(os.Getenv("MICEDALE_OIDC_NAME"))
+	if name != "" && !oidcNamePattern.MatchString(name) {
+		return nil, errors.New("MICEDALE_OIDC_NAME must be a few plain words (letters, digits, spaces, . & ' -), at most 40 characters")
+	}
+	return &OIDCConfig{
+		Issuer: values[0], ClientID: values[1], ClientSecret: values[2],
+		RedirectURL: redirects[0], RedirectURLs: redirects, AllowedSubjects: allowed,
+		PasswordIsPerson: strings.TrimSpace(os.Getenv("MICEDALE_OIDC_PASSWORD_PERSON")) == "1",
+		Name:             name,
+	}, nil
+}
+
+func validateOIDCURL(name, raw string, callback bool) error {
+	parsed, err := url.Parse(raw)
+	if err != nil || !parsed.IsAbs() || parsed.Host == "" {
+		return fmt.Errorf("%s must be an absolute URL", name)
+	}
+	if parsed.User != nil || parsed.RawQuery != "" || parsed.Fragment != "" {
+		return fmt.Errorf("%s contains forbidden URL parts", name)
+	}
+	secure := parsed.Scheme == "https"
+	if parsed.Scheme == "http" {
+		host := parsed.Hostname()
+		ip := net.ParseIP(host)
+		secure = strings.EqualFold(host, "localhost") || (ip != nil && ip.IsLoopback())
+	}
+	if !secure {
+		return fmt.Errorf("%s must use HTTPS; HTTP is allowed only for loopback testing", name)
+	}
+	if callback && parsed.Path != "/auth/oidc/callback" {
+		return fmt.Errorf("%s must use the exact /auth/oidc/callback path", name)
+	}
+	return nil
+}
+
+func newOIDCRuntime(config *OIDCConfig) *oidcRuntime {
+	if config == nil {
+		return nil
+	}
+	return &oidcRuntime{
+		config: config, keySet: &oidcKeySet{},
+		flows: make(map[string]oidcPendingFlow),
+	}
+}
+
+func isOIDCRoute(r *http.Request) bool {
+	return r.Method == http.MethodGet &&
+		(r.URL.Path == "/auth/oidc/start" || r.URL.Path == "/auth/oidc/callback")
+}
+
+func (s *Server) handleOIDCStart(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if s.oidc == nil {
+		http.NotFound(w, r)
+		return
+	}
+	provider, err := s.oidc.provider(r.Context())
+	if err != nil {
+		http.Error(w, "lmice sign-in is temporarily unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	state, err := randomURLToken(32)
+	if err != nil {
+		http.Error(w, "Could not start sign-in", http.StatusInternalServerError)
+		return
+	}
+	nonce, err := randomURLToken(32)
+	if err != nil {
+		http.Error(w, "Could not start sign-in", http.StatusInternalServerError)
+		return
+	}
+	verifier, err := randomURLToken(48)
+	if err != nil {
+		http.Error(w, "Could not start sign-in", http.StatusInternalServerError)
+		return
+	}
+	browserToken, err := randomURLToken(32)
+	if err != nil {
+		http.Error(w, "Could not start sign-in", http.StatusInternalServerError)
+		return
+	}
+	if !s.oidc.storeFlow(state, oidcPendingFlow{
+		browserTokenHash: sha256.Sum256([]byte(browserToken)),
+		nonce:            nonce, verifier: verifier, expiresAt: time.Now().Add(oidcFlowTTL),
+		redirectURL: s.oidc.config.redirectFor(r.Host),
+		view:        guiView(r.URL.Query().Get("view")),
+	}) {
+		http.Error(w, "Too many pending sign-ins", http.StatusTooManyRequests)
+		return
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name: oidcFlowCookie, Value: browserToken, Path: "/auth/oidc/callback",
+		MaxAge: int(oidcFlowTTL.Seconds()), HttpOnly: true, Secure: s.oidc.secureCookie(),
+		SameSite: http.SameSiteLaxMode,
+	})
+	challenge := base64.RawURLEncoding.EncodeToString(sha256Bytes(verifier))
+	config := *s.oidc.config
+	config.RedirectURL = config.redirectFor(r.Host)
+	authURL, err := provider.authCodeURL(&config, state, nonce, challenge)
+	if err != nil {
+		http.Error(w, "lmice sign-in is temporarily unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	http.Redirect(w, r, authURL, http.StatusSeeOther)
+}
+
+func (s *Server) handleOIDCCallback(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+		return
+	}
+	if s.oidc == nil {
+		http.NotFound(w, r)
+		return
+	}
+	if r.URL.Query().Get("error") != "" {
+		http.Error(w, "lmice sign-in was not completed", http.StatusUnauthorized)
+		return
+	}
+	code, state := r.URL.Query().Get("code"), r.URL.Query().Get("state")
+	flowCookie, err := r.Cookie(oidcFlowCookie)
+	if code == "" || state == "" || err != nil {
+		http.Error(w, "Invalid lmice sign-in response", http.StatusBadRequest)
+		return
+	}
+	flow, ok := s.oidc.takeFlow(state, flowCookie.Value)
+	if !ok {
+		http.Error(w, "lmice sign-in expired or failed browser verification", http.StatusBadRequest)
+		return
+	}
+	provider, err := s.oidc.provider(r.Context())
+	if err != nil {
+		http.Error(w, "lmice sign-in is temporarily unavailable", http.StatusServiceUnavailable)
+		return
+	}
+	config := *s.oidc.config
+	if flow.redirectURL != "" {
+		config.RedirectURL = flow.redirectURL
+	}
+	token, err := provider.exchangeCode(r.Context(), &config, code, flow.verifier)
+	if err != nil {
+		http.Error(w, "lmice sign-in failed", http.StatusBadGateway)
+		return
+	}
+	rawIDToken := token.IDToken
+	if rawIDToken == "" {
+		http.Error(w, "lmice returned no identity", http.StatusBadGateway)
+		return
+	}
+	claims, err := provider.verifyIDToken(rawIDToken, s.oidc.config.ClientID)
+	if err != nil {
+		http.Error(w, "lmice identity verification failed", http.StatusUnauthorized)
+		return
+	}
+	if subtle.ConstantTimeCompare([]byte(claims.Nonce), []byte(flow.nonce)) != 1 {
+		http.Error(w, "lmice identity verification failed", http.StatusUnauthorized)
+		return
+	}
+	if _, allowed := s.oidc.config.AllowedSubjects[claims.Subject]; !allowed {
+		http.Error(w, "This lmice identity is not allowed", http.StatusForbidden)
+		return
+	}
+	// The password with the authenticator app makes a person session: the
+	// only kind that opens the vault (signin.go); the password alone too
+	// where the owner chose it (PasswordIsPerson).
+	session := storedSession{Subject: claims.Subject, How: "password", Browser: shortBrowser(r.UserAgent())}
+	if claims.secondFactor() {
+		session.How, session.Person = "password and authenticator app", true
+	} else if s.oidc.config.PasswordIsPerson {
+		session.Person = true
+	}
+	if identityUsernamePattern.MatchString(claims.PreferredUsername) {
+		session.Name = claims.PreferredUsername
+	}
+	sessionToken, err := s.sessions.add(session)
+	if err != nil {
+		http.Error(w, "Could not create a session", http.StatusInternalServerError)
+		return
+	}
+	s.setSessionCookie(w, r, sessionToken)
+	http.SetCookie(w, &http.Cookie{
+		Name: oidcFlowCookie, Value: "", Path: "/auth/oidc/callback",
+		MaxAge: -1, HttpOnly: true, Secure: s.oidc.secureCookie(), SameSite: http.SameSiteLaxMode,
+	})
+	http.Redirect(w, r, oidcReturnPath(flow.view), http.StatusSeeOther)
+}
+
+// guiViews are the GUI's own view names, read from its page's buttons
+// (data-tab), so a sign-in returns only to one of them, never to an address
+// a link brought.
+var guiViews = func() map[string]bool {
+	views := map[string]bool{}
+	for _, match := range regexp.MustCompile(`data-tab="([a-z-]+)"`).FindAllStringSubmatch(fleetHTML, -1) {
+		views[match[1]] = true
+	}
+	return views
+}()
+
+// guiView is name when it is one of the GUI's views, else "".
+func guiView(name string) string {
+	if guiViews[name] {
+		return name
+	}
+	return ""
+}
+
+// oidcReturnPath is where a finished sign-in lands: the view it started
+// from (the page chooses a view by its hash), else the GUI's default.
+func oidcReturnPath(view string) string {
+	if view = guiView(view); view != "" {
+		return "/fleet#" + view
+	}
+	return "/fleet"
+}
+
+// provider fetches the OIDC discovery document. The public key set is
+// cached on the runtime so signatures can be verified across flows even
+// when discovery is refetched.
+func (o *oidcRuntime) provider(ctx context.Context) (*oidcProvider, error) {
+	provider, err := fetchOIDCDiscovery(ctx, o.config.Issuer)
+	if err != nil {
+		return nil, err
+	}
+	o.keySet.mu.Lock()
+	if o.keySet.jwksURL == "" {
+		o.keySet.jwksURL = provider.discovery.JWKSURL
+	}
+	o.keySet.mu.Unlock()
+	provider.keySet = o.keySet
+	return provider, nil
+}
+
+func (o *oidcRuntime) storeFlow(state string, flow oidcPendingFlow) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	now := time.Now()
+	for key, candidate := range o.flows {
+		if !candidate.expiresAt.After(now) {
+			delete(o.flows, key)
+		}
+	}
+	if len(o.flows) >= oidcMaxFlows {
+		return false
+	}
+	o.flows[state] = flow
+	return true
+}
+
+func (o *oidcRuntime) takeFlow(state, browserToken string) (oidcPendingFlow, bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	flow, ok := o.flows[state]
+	delete(o.flows, state)
+	if !ok || !flow.expiresAt.After(time.Now()) {
+		return oidcPendingFlow{}, false
+	}
+	got := sha256.Sum256([]byte(browserToken))
+	if subtle.ConstantTimeCompare(got[:], flow.browserTokenHash[:]) != 1 {
+		return oidcPendingFlow{}, false
+	}
+	return flow, true
+}
+
+func (o *oidcRuntime) secureCookie() bool {
+	return strings.HasPrefix(o.config.RedirectURL, "https://")
+}
+
+func randomURLToken(bytes int) (string, error) {
+	buffer := make([]byte, bytes)
+	if _, err := rand.Read(buffer); err != nil {
+		return "", err
+	}
+	return base64.RawURLEncoding.EncodeToString(buffer), nil
+}
+
+func sha256Bytes(value string) []byte {
+	sum := sha256.Sum256([]byte(value))
+	return sum[:]
+}

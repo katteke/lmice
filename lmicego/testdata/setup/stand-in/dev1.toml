@@ -1,0 +1,60 @@
+device = "dev1"
+saved = "2026-12-01"
+system = "debian"
+packages = [
+  "git",
+  "ripgrep",
+  "fd-find",
+  "python3-requests",
+  "wireguard-tools",
+  "libfoo-dev",
+  "mint-meta",
+  "localpkg",
+  "nosuchpkg",
+  "twinpkg",
+  "golang-go",
+  "code",
+  "htop",
+  "newtool",
+]
+skip = ["mint-meta"]
+languages = ["go", "node"]
+runtimes = ["node@22.1.0", "node@24.2.0", "uv@0.5.1"]
+mise_activate = ["bash"]
+flatpaks = ["org.example.App", "org.example.Other"]
+tools = ["lmice"]
+files = ["~/.gitconfig", "~/.config/mise/config.toml"]
+
+[repos]
+"proj" = "git@example.org:alice/proj.git"
+"other" = "git@example.org:alice/other.git"
+
+[rename.arch]
+"wireguard-tools" = "wireguard-tools"
+"htop" = ""
+
+[downloaded."localpkg"]
+version = "1.2"
+source = "https://example.org/localpkg"
+url = "https://example.org/dl/localpkg_1.2_amd64.deb"
+sha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+
+[downloaded."tool1"]
+version = "0.3"
+source = "https://example.org/tool1"
+url = "https://example.org/dl/tool1-0.3.tar.gz"
+sha256 = "BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB"
+signature = "https://example.org/dl/tool1-0.3.tar.gz.asc"
+key = "https://example.org/key.asc"
+fingerprint = "0123456789abcdef0123456789ABCDEF01234567"
+bin = "tool1"
+
+[downloaded."tool2"]
+version = "1.0"
+source = "https://example.org/tool2"
+bin = "tool2"
+
+[package_files]
+"nosuchpkg" = ["nosuch", "nosuch.service"]
+"twinpkg" = ["twin-posix"]
+"newtool" = ["newtool"]

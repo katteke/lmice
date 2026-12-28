@@ -1,0 +1,3 @@
+Would write "nosuchpkg" = "nosuch-tools" into [rename.arch] of the setup of dev1 (read from dev1:~/.config/linuxmice/setup.toml) and its copy on hub1.
+  [rename.arch] "nosuchpkg" = "nosuch-tools"
+  already: fd-find (fd, trusted already)

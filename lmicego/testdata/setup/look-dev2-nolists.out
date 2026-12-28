@@ -1,0 +1,34 @@
+dev2: 21 to add, 0 to confirm first, 4 can't be added (the setup of dev1)
+  setup file dev1:~/.config/linuxmice/setup.toml (debian); dev2 is arch (Omarchy)
+  packages  2 of 15 in place
+    missing: fd-find (fd), wireguard-tools - in extra, packaged by Arch Packager <arch@example.org>
+    missing: python3-requests (python-requests) - in extra, packaged by Some One <one@example.org>: an official package, confirmed automatically
+    missing: flatpak - needed for the flatpaks; in extra, packaged by Arch Packager <arch@example.org>
+    missing: nosuchpkg (nosuch-tools) - no package of this name here; nosuch-tools ships its files (nosuch, nosuch.service): in extra, packaged by Tool Packer <tp@example.org>: an official package, confirmed automatically
+    missing: code (visual-studio-code-bin) - with Omarchy's omarchy-install-editor-vscode; in omarchy, packaged by Omarchy <o@example.org>
+    unavailable: localpkg - https://example.org/dl/localpkg_1.2_amd64.deb is no package arch installs (a .deb on Debian, a .pkg.tar.zst on Arch)
+    unavailable: newtool - no package of this name in the official repositories (Arch's, Omarchy's): not installed (lmice installs nothing from the AUR, ADR 0143); use the vendor's signed release, a container, a verified Flathub app, or drop it; or add a [rename.arch] entry; its files (newtool) were not looked up: pacman's file lists are not synced here (apply syncs them with passwordless sudo: sudo pacman -Fy, read-only package metadata from the official mirrors)
+    unavailable: twinpkg - no package of this name in the official repositories (Arch's, Omarchy's): not installed (lmice installs nothing from the AUR, ADR 0143); use the vendor's signed release, a container, a verified Flathub app, or drop it; or add a [rename.arch] entry; its files (twin-posix) are in several official packages here, as many in each and their names as close: extra/twin-a, extra/twin-b (none confirmed; lmice setup confirm twinpkg=NAME --for arch picks one)
+    skipped: 1 covered by the go language (omarchy-install-dev-env); 1 headers come with Arch packages; 1 listed under skip; 1 skipped on arch in [rename.arch]
+  languages 1 of 2 in place
+    missing: go - omarchy-install-dev-env go
+  runtimes  1 of 3 in place
+    missing: node@22.1.0, uv@0.5.1 - with mise
+  shell     0 of 2 in place
+    missing: bash - mise's programs on PATH (~/.bashrc)
+    missing: shims - mise's programs on PATH (~/.profile)
+  flatpaks  0 of 2 in place
+    missing: org.example.App, org.example.Other
+  repos     0 of 2 in place
+    missing: other, proj
+  tools     1 of 1 in place
+  programs  0 of 3 in place
+    missing: mise - from Arch's own package (pacman -S mise)
+    missing: tool1 - from its vendor's release https://example.org/dl/tool1-0.3.tar.gz, checked against its published sha256 and its vendor's signature
+    unavailable: tool2 - no checkable source (its vendor: https://example.org/tool2): put its vendor's release file in url and the sha256 its vendor published in sha256, or install it by hand; never installed unchecked
+  files     0 of 2 in place
+    missing: ~/.gitconfig, ~/.config/mise/config.toml - copied from dev1
+  Confirmed by lmice in the official repositories:
+    python3-requests → python-requests (extra, Some One <one@example.org>)
+    nosuchpkg → nosuch-tools (extra, Tool Packer <tp@example.org>)
+  Add them: lmice setup apply --device dev2 --like dev1

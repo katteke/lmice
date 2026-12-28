@@ -1,0 +1,14 @@
+timer=attention|1||Fri 2026-12-11 14:26:10 UTC|success|LinuxMice: record what needs attention and notify (lmice attention notify)
+timer=backups|1|Sat 2026-12-12 10:38:00 UTC|Fri 2026-12-11 10:38:58 UTC|success|LinuxMice: pull backups from other machines (lmice backups)
+timer=checkouts|1|Fri 2026-12-11 15:05:31 UTC|Fri 2026-12-11 14:05:58 UTC|success|LinuxMice: pull the fleet file's checkouts on this device, fast-forward only (lmice checkouts pull)
+timer=clean|1||Fri 2026-12-11 14:33:11 UTC|success|LinuxMice: clear rebuildable build output when the disk is critical, and old program copies once a day (lmice clean --emergency --auto)
+timer=conversations|1|Sat 2026-12-12 03:17:22 UTC|Fri 2026-12-11 03:12:36 UTC|success|LinuxMice: keep conversation history on both devices (lmice conversations copy)
+timer=fleet|1|Sat 2026-12-12 03:49:41 UTC|Fri 2026-12-11 03:42:22 UTC|success|LinuxMice: copy what every device runs into the fleet file and push it (lmice fleet capture)
+timer=github|1|Sat 2026-12-12 02:46:10 UTC|Fri 2026-12-11 02:32:28 UTC|success|LinuxMice: copy your GitHub repositories (lmice github mirror)
+timer=heat|1||Fri 2026-12-11 14:32:59 UTC|success|LinuxMice: note the CPU's temperature and what used the CPU (lmice heat sample)
+timer=https|1|Sat 2026-12-12 05:24:02 UTC|Fri 2026-12-11 05:11:39 UTC|success|LinuxMice: renew HTTPS certificates when due (lmice https apply)
+timer=malware|1|Sat 2026-12-12 01:43:07 UTC|Fri 2026-12-11 01:32:09 UTC|success|LinuxMice: scan the folders where files arrive for known malware (lmice malware run)
+timer=pages|1|Sat 2026-12-12 06:34:15 UTC|Fri 2026-12-11 06:34:58 UTC|success|LinuxMice: copy the pages the fleet file declares to this machine (lmice pages fetch --due)
+timer=tests|1|Sat 2026-12-12 04:35:00 UTC|Fri 2026-12-11 04:38:11 UTC|success|LinuxMice: run the repositories' tests (lmice tests)
+timer=tools|1|Sat 2026-12-12 05:41:25 UTC|Fri 2026-12-11 05:49:40 UTC|success|LinuxMice: install newer releases of lmice and the tools installed here from one (lmice tools install --update), then each tool's daily step
+linger=yes

@@ -1,0 +1,410 @@
+#!/bin/sh
+# vaultwardenctl: Vaultwarden (a Bitwarden-compatible server, AGPL-3.0) on
+# one Linux host with Docker, set up the same way everywhere: on 127.0.0.1
+# only behind the host's HTTPS front, sign-ups off, no admin page, an account
+# only by invitation. The settings are compose.yaml beside this script; the
+# host's own values (address, port, data folder) are the .env file it writes
+# in the folder it runs from.
+#
+#   vaultwardenctl install DIR --domain https://NAME[:PORT] [--port N] [--data PATH] [--name NAME] [-y|-n]
+#   vaultwardenctl install [-y|-n]
+#   vaultwardenctl invite ADDRESS [-y|-n]
+#   vaultwardenctl status [--format json]
+#   vaultwardenctl backup [FOLDER] [--dir DIR] [-y|-n]
+#   vaultwardenctl restore FILE [--dir DIR] [-y|-n]
+#
+# install puts compose.yaml and .env in DIR (a changed file is kept as
+# .bak-DATE first), itself in ~/.local/bin, and starts the service; run again
+# later (no DIR needed) it brings a newer compose.yaml with the same values.
+# It runs from the folder that carries compose.yaml (lmice's
+# adapters/vaultwarden). invite stops the service for about 15 seconds, runs
+# the same image once on its data with no network and its admin API open,
+# invites ADDRESS and starts the service again; the person then signs up with
+# that address in a Bitwarden app set to "Self-hosted". status says whether it
+# answers (exit 1 when not). invite and status take --dir DIR; without it,
+# the folder install recorded.
+#
+# backup stops the service for a few seconds, so its databases are copied
+# whole, packs its data folder into FOLDER/NAME-DATE-TIME.tar.gz (FOLDER is
+# DIR/backups unless given; only this account may read it; nothing older is
+# removed) and starts it again; the file is a backup once the host's own
+# backup or a copy takes it off this host. restore FILE checks the archive
+# (plain files under ./ only, and db.sqlite3, which every copy of this data
+# holds), stops the service, keeps the data folder as DATA.bak-DATE-TIME,
+# unpacks the copy and starts it again. Both take --dir DIR.
+#
+# A change without -y prints its plan and exits 3; -n prints it and exits 0.
+# Exit codes: 0 done, 1 failed, 2 usage, 3 needs approval.
+set -eu
+
+die() { echo "vaultwardenctl: $*" >&2; exit 1; }
+usage() {
+	[ $# -eq 0 ] || echo "vaultwardenctl: $*" >&2
+	sed -n 's/^#   vaultwardenctl/usage: vaultwardenctl/p' "$0" >&2
+	exit 2
+}
+record_file() { printf '%s/vaultwardenctl/folder' "${XDG_CONFIG_HOME:-$HOME/.config}"; }
+recorded() { if [ -r "$(record_file)" ]; then head -n 1 "$(record_file)"; fi; }
+# The last value of KEY in an env file (read, never sourced).
+env_get() { if [ -r "$1" ]; then sed -n "s/^$2=//p" "$1" | tail -n 1; fi; }
+
+valid_domain() { printf '%s' "$1" | grep -Eq '^https://[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?$'; }
+valid_port() { case $1 in '' | *[!0-9]*) return 1 ;; esac; [ "$1" -ge 1 ] && [ "$1" -le 65535 ]; }
+valid_path() { printf '%s' "$1" | grep -Eq '^/[A-Za-z0-9._/-]+$'; }
+valid_name() { printf '%s' "$1" | grep -Eq '^[a-z0-9][a-z0-9_.-]{0,62}$'; }
+valid_id() { case $1 in '' | *[!0-9]*) return 1 ;; esac; }
+valid_tz() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9_+/-]{1,64}$'; }
+valid_orgs() { printf '%s' "$1" | grep -Eq '^(none|all|[A-Za-z0-9._%+@,-]+)$'; }
+valid_address() { printf '%s' "$1" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'; }
+
+compose() { docker compose --project-directory "$dir" -f "$dir/compose.yaml" "$@"; }
+
+# Waits up to a minute for Vaultwarden on 127.0.0.1:$1; prints its version.
+wait_version() {
+	tries=0
+	while :; do
+		v=$(curl -fsS --max-time 3 "http://127.0.0.1:$1/api/version" 2>/dev/null | tr -cd '0-9A-Za-z.+-') || v=""
+		if [ -n "$v" ]; then printf '%s\n' "$v"; return 0; fi
+		tries=$((tries + 1))
+		[ "$tries" -lt 60 ] || return 1
+		sleep 1
+	done
+}
+
+# The folder for invite and status: --dir, else the recorded one.
+pick_dir() {
+	dir=${1:-$(recorded)}
+	[ -n "$dir" ] || die "no Vaultwarden set up here: vaultwardenctl install DIR --domain https://NAME[:PORT] -y"
+	{ [ -r "$dir/.env" ] && [ -r "$dir/compose.yaml" ]; } || die "$dir holds no .env and compose.yaml: vaultwardenctl install DIR --domain https://NAME[:PORT] -y"
+}
+
+# "new", "changed" or "same" for putting file $2 where $1 is.
+compare() {
+	if [ ! -e "$1" ]; then echo new; elif cmp -s "$1" "$2"; then echo same; else echo changed; fi
+}
+
+# Puts $2 at $1 with mode $3, keeping a changed one as .bak-DATE first.
+place() {
+	case $(compare "$1" "$2") in
+	same) return 0 ;;
+	changed) [ -e "$1.bak-$today" ] || cp -p "$1" "$1.bak-$today" ;;
+	esac
+	cp "$2" "$1.new"
+	chmod "$3" "$1.new"
+	mv "$1.new" "$1"
+}
+
+cmd_install() {
+	dir="" domain="" port="" data="" name="" mode=ask
+	while [ $# -gt 0 ]; do
+		case $1 in
+		--domain | --port | --data | --name)
+			[ $# -ge 2 ] || usage "$1 needs a value"
+			case $1 in
+			--domain) domain=$2 ;; --port) port=$2 ;; --data) data=$2 ;; --name) name=$2 ;;
+			esac
+			shift 2
+			;;
+		-y | --yes) mode=yes; shift ;;
+		-n | --dry-run) mode=plan; shift ;;
+		-*) usage "unknown option $1" ;;
+		*) [ -z "$dir" ] || usage "one folder only"; dir=$1; shift ;;
+		esac
+	done
+	dir=${dir:-$(recorded)}
+	[ -n "$dir" ] || usage "the first install needs a folder"
+	valid_path "$dir" || usage "the folder must be an absolute path of letters, digits and ._/-"
+	envf=$dir/.env
+	domain=${domain:-$(env_get "$envf" VAULTWARDEN_DOMAIN)}
+	[ -n "$domain" ] || usage "the first install needs --domain https://NAME[:PORT], the address people type in their Bitwarden apps"
+	port=${port:-$(env_get "$envf" VAULTWARDEN_PORT)}
+	port=${port:-8449}
+	data=${data:-$(env_get "$envf" VAULTWARDEN_DATA)}
+	data=${data:-$dir/data}
+	name=${name:-$(env_get "$envf" VAULTWARDEN_NAME)}
+	name=${name:-vaultwarden}
+	orgs=$(env_get "$envf" VAULTWARDEN_ORG_CREATION_USERS)
+	orgs=${orgs:-none}
+	puid=$(env_get "$envf" PUID)
+	puid=${puid:-$(id -u)}
+	pgid=$(env_get "$envf" PGID)
+	pgid=${pgid:-$(id -g)}
+	tz=$(env_get "$envf" TZ)
+	[ -n "$tz" ] || tz=$(cat /etc/timezone 2>/dev/null || true)
+	tz=${tz:-UTC}
+	valid_domain "$domain" || usage "--domain must be https://NAME or https://NAME:PORT"
+	valid_port "$port" || usage "--port must be 1 to 65535"
+	valid_path "$data" || usage "--data must be an absolute path of letters, digits and ._/-"
+	valid_name "$name" || usage "--name must be lowercase letters, digits and ._-"
+	{ valid_id "$puid" && valid_id "$pgid"; } || die "PUID and PGID in $envf must be numbers"
+	[ "$puid" != 0 ] || die "the service would run as root (PUID 0): run install as an ordinary account in the docker group, or set PUID in $envf"
+	valid_tz "$tz" || die "TZ in $envf is not a time zone name"
+	valid_orgs "$orgs" || die "VAULTWARDEN_ORG_CREATION_USERS in $envf must be none, all or addresses"
+
+	here=$(cd "$(dirname "$0")" && pwd)
+	[ -r "$here/compose.yaml" ] || die "no compose.yaml beside $0: run install from lmice's adapters/vaultwarden folder"
+	today=$(date +%F)
+	work=$(mktemp -d)
+	trap 'rm -rf "$work"' EXIT
+	cat >"$work/env" <<EOF
+# Written by vaultwardenctl install: this host's values for compose.yaml.
+VAULTWARDEN_DOMAIN=$domain
+VAULTWARDEN_PORT=$port
+VAULTWARDEN_DATA=$data
+VAULTWARDEN_NAME=$name
+VAULTWARDEN_ORG_CREATION_USERS=$orgs
+PUID=$puid
+PGID=$pgid
+TZ=$tz
+EOF
+	bin=$HOME/.local/bin/vaultwardenctl
+	if [ -d "$data" ]; then data_state=exists; else data_state=new; fi
+	echo "folder $dir: compose.yaml $(compare "$dir/compose.yaml" "$here/compose.yaml"), .env $(compare "$envf" "$work/env") (a changed file is kept as .bak-$today)"
+	echo "data $data: $data_state (only $puid:$pgid may read it)"
+	echo "start: docker compose up -d, container $name on 127.0.0.1:$port, for $domain"
+	echo "this script: $bin $(compare "$bin" "$0")"
+	case $mode in
+	plan) return 0 ;;
+	ask) echo "nothing changed: run it again with -y"; exit 3 ;;
+	esac
+
+	command -v docker >/dev/null 2>&1 || die "docker is not installed here"
+	command -v curl >/dev/null 2>&1 || die "curl is not installed here"
+	mkdir -p "$dir"
+	if [ ! -d "$data" ]; then mkdir -p "$data"; chmod 700 "$data"; fi
+	place "$envf" "$work/env" 600
+	place "$dir/compose.yaml" "$here/compose.yaml" 644
+	mkdir -p "$HOME/.local/bin" "$(dirname "$(record_file)")"
+	if [ "$(compare "$bin" "$0")" != same ]; then place "$bin" "$0" 755; fi
+	printf '%s\n' "$dir" >"$(record_file)"
+	out=$(compose up -d --remove-orphans 2>&1) || die "docker compose up failed: $out"
+	version=$(wait_version "$port") || die "Vaultwarden did not answer on 127.0.0.1:$port within a minute: docker logs $name"
+	https_port=${domain##*:}
+	case $https_port in *[!0-9]*) https_port=443 ;; esac
+	echo "Vaultwarden $version answers on 127.0.0.1:$port."
+	echo "People reach it at $domain once the host's HTTPS front points there; on a tailnet host: tailscale serve --bg --https=$https_port http://127.0.0.1:$port"
+	echo "Accounts: vaultwardenctl invite ADDRESS -y, then the person signs up with that address in a Bitwarden app (Self-hosted, $domain)."
+}
+
+cmd_invite() {
+	address="" mode=ask dir_arg=""
+	while [ $# -gt 0 ]; do
+		case $1 in
+		--dir) [ $# -ge 2 ] || usage "--dir needs a value"; dir_arg=$2; shift 2 ;;
+		-y | --yes) mode=yes; shift ;;
+		-n | --dry-run) mode=plan; shift ;;
+		-*) usage "unknown option $1" ;;
+		*) [ -z "$address" ] || usage "one address only"; address=$1; shift ;;
+		esac
+	done
+	valid_address "$address" || usage "invite needs one e-mail address"
+	pick_dir "$dir_arg"
+	domain=$(env_get "$dir/.env" VAULTWARDEN_DOMAIN)
+	data=$(env_get "$dir/.env" VAULTWARDEN_DATA)
+	name=$(env_get "$dir/.env" VAULTWARDEN_NAME)
+	port=$(env_get "$dir/.env" VAULTWARDEN_PORT)
+	{ valid_domain "$domain" && valid_path "$data" && valid_name "$name" && valid_port "$port"; } || die "$dir/.env is incomplete: vaultwardenctl install -y"
+	image=$(sed -n 's/^ *image: *//p' "$dir/compose.yaml" | head -n 1)
+	echo "invite $address on $domain: stops $name for about 15 seconds, runs $image once on its data with no network and its admin API open, invites, starts $name again"
+	case $mode in
+	plan) return 0 ;;
+	ask) echo "nothing changed: run it again with -y"; exit 3 ;;
+	esac
+
+	owner=$(stat -c '%u:%g' "$data")
+	oneoff=$name-invite
+	compose stop >/dev/null 2>&1
+	# On every way out: the one-off server goes, the service starts again and
+	# answers before this returns.
+	trap 'docker stop "$oneoff" >/dev/null 2>&1 || true; { compose start >/dev/null 2>&1 && wait_version "$port" >/dev/null; } || echo "vaultwardenctl: $name did not start again: docker compose --project-directory $dir up -d" >&2' EXIT
+	docker run -d --rm --name "$oneoff" --network none --user "$owner" \
+		--cap-drop ALL --security-opt no-new-privileges:true --read-only --tmpfs /tmp \
+		-e ROCKET_PORT=8080 -e SIGNUPS_ALLOWED=false -e DISABLE_ADMIN_TOKEN=true \
+		-e DOMAIN="$domain" -v "$data:/data" "$image" >/dev/null
+	tries=0
+	until docker exec "$oneoff" curl -fsS -o /dev/null http://127.0.0.1:8080/alive 2>/dev/null; do
+		tries=$((tries + 1))
+		[ "$tries" -lt 30 ] || die "the one-off server did not start"
+		sleep 1
+	done
+	status=$(docker exec "$oneoff" curl -s -o /dev/null -w '%{http_code}' -X POST \
+		-H 'Content-Type: application/json' -d "{\"email\":\"$address\"}" \
+		http://127.0.0.1:8080/admin/invite)
+	case $status in
+	200) echo "invited $address: the person signs up with exactly this address in a Bitwarden app (Self-hosted, $domain)" ;;
+	409) echo "$address already has an account or an invitation" ;;
+	*) die "the invitation failed (HTTP $status)" ;;
+	esac
+}
+
+cmd_status() {
+	format=text dir_arg=""
+	while [ $# -gt 0 ]; do
+		case $1 in
+		--dir) [ $# -ge 2 ] || usage "--dir needs a value"; dir_arg=$2; shift 2 ;;
+		--format)
+			[ $# -ge 2 ] || usage "--format needs text or json"
+			case $2 in text | json) format=$2 ;; *) usage "--format needs text or json" ;; esac
+			shift 2
+			;;
+		*) usage "unknown argument $1" ;;
+		esac
+	done
+	dir=${dir_arg:-$(recorded)}
+	if [ -z "$dir" ] || [ ! -r "$dir/.env" ]; then
+		detail="not set up on this host: vaultwardenctl install DIR --domain https://NAME[:PORT] -y"
+		if [ "$format" = json ]; then printf '{"detail":"%s"}\n' "$detail"; else echo "$detail"; fi
+		exit 1
+	fi
+	domain=$(env_get "$dir/.env" VAULTWARDEN_DOMAIN)
+	port=$(env_get "$dir/.env" VAULTWARDEN_PORT)
+	name=$(env_get "$dir/.env" VAULTWARDEN_NAME)
+	{ valid_domain "$domain" && valid_port "$port" && valid_name "$name"; } || die "$dir/.env is incomplete: vaultwardenctl install -y"
+	state=$(docker inspect -f '{{.State.Status}}' "$name" 2>/dev/null | tr -cd '[:lower:]') || state=""
+	state=${state:-missing}
+	version=$(curl -fsS --max-time 5 "http://127.0.0.1:$port/api/version" 2>/dev/null | tr -cd '0-9A-Za-z.+-') || version=""
+	if [ -n "$version" ]; then
+		code=0 detail="Vaultwarden $version answers for $domain (container $name $state)"
+	else
+		code=1 detail="Vaultwarden does not answer on 127.0.0.1:$port (container $name $state): docker logs $name, then vaultwardenctl install -y"
+	fi
+	if [ "$format" = json ]; then
+		printf '{"detail":"%s","domain":"%s","version":"%s","container":"%s","state":"%s","folder":"%s"}\n' \
+			"$detail" "$domain" "$version" "$name" "$state" "$dir"
+	else
+		echo "$detail"
+	fi
+	exit "$code"
+}
+
+# Backup and restore: the same block in ntfyctl, rustdeskctl and
+# vaultwardenctl, but for its first line (the script, its .env prefix and the
+# file every copy of its data holds).
+bk_ctl=vaultwardenctl bk_prefix=VAULTWARDEN bk_mark=db.sqlite3
+
+# The set-up service for backup and restore: --dir, else the recorded
+# folder; sets dir, name (the container) and data.
+bk_pick() {
+	dir=${1:-$(recorded)}
+	{ [ -n "$dir" ] && [ -r "$dir/.env" ] && [ -r "$dir/compose.yaml" ]; } || die "nothing set up here to back up: $bk_ctl install first, or --dir DIR"
+	name=$(env_get "$dir/.env" "${bk_prefix}_NAME")
+	data=$(env_get "$dir/.env" "${bk_prefix}_DATA")
+	{ valid_name "$name" && valid_path "$data"; } || die "$dir/.env is incomplete: $bk_ctl install -y"
+	[ -d "$data" ] || die "the data folder $data is missing"
+}
+
+# Waits up to a minute for status to answer after a start.
+bk_ready() {
+	tries=0
+	until (cmd_status --dir "$dir") >/dev/null 2>&1; do
+		tries=$((tries + 1))
+		[ "$tries" -lt 60 ] || return 1
+		sleep 1
+	done
+}
+
+# Refuses an archive with anything but plain files and folders under ./, a
+# .. in a name, or no $bk_mark (then it is not this service's data).
+bk_check() {
+	listing=$(tar -tvzf "$1" 2>/dev/null) || die "$1 is not a gzip tar archive"
+	types=$(printf '%s\n' "$listing" | cut -c 1 | sort -u | tr -d '\n')
+	case $types in *[!d-]*) die "$1 holds links or special files: refused" ;; esac
+	names=$(tar -tzf "$1")
+	if printf '%s\n' "$names" | grep -qv '^\./'; then die "$1 holds a name outside ./: refused"; fi
+	if printf '%s\n' "$names" | grep -Eq '(^|/)\.\.(/|$)'; then die "$1 holds a .. in a name: refused"; fi
+	printf '%s\n' "$names" | grep -qx "\./$bk_mark" || die "$1 holds no $bk_mark: not a copy of this service's data"
+}
+
+# The parsing both commands share: one positional value, --dir, -y, -n.
+bk_args() {
+	arg="" mode=ask dir_arg=""
+	while [ $# -gt 0 ]; do
+		case $1 in
+		--dir) [ $# -ge 2 ] || usage "--dir needs a value"; dir_arg=$2; shift 2 ;;
+		-y | --yes) mode=yes; shift ;;
+		-n | --dry-run) mode=plan; shift ;;
+		-*) usage "unknown option $1" ;;
+		*) [ -z "$arg" ] || usage "one value only"; arg=$1; shift ;;
+		esac
+	done
+}
+
+bk_decide() {
+	case $mode in
+	plan) exit 0 ;;
+	ask) echo "nothing changed: run it again with -y"; exit 3 ;;
+	esac
+}
+
+cmd_backup() {
+	bk_args "$@"
+	bk_pick "$dir_arg"
+	dest=${arg:-$dir/backups}
+	valid_path "$dest" || usage "the folder for copies must be an absolute path of letters, digits and ._/-"
+	case $dest/ in "$data"/*) usage "the copies cannot go inside the data folder $data" ;; esac
+	file=$dest/$name-$(date +%Y%m%d-%H%M%S).tar.gz
+	echo "backup of $data: $name stopped for a few seconds (its databases copied whole), written to $file (only this account may read it), $name started again"
+	bk_decide
+	command -v tar >/dev/null 2>&1 || die "tar is not installed here"
+	mkdir -p "$dest"
+	chmod 700 "$dest"
+	out=$(compose stop 2>&1) || die "docker compose stop failed: $out"
+	trap 'compose start >/dev/null 2>&1 || true' EXIT
+	rc=0
+	(umask 077 && tar -C "$data" -czf "$file.part" .) || rc=$?
+	out=$(compose start 2>&1) || die "docker compose start failed: $out"
+	trap - EXIT
+	if [ "$rc" -ne 0 ]; then
+		rm -f "$file.part"
+		die "tar failed (exit $rc); $name runs again, no copy was kept"
+	fi
+	mv "$file.part" "$file"
+	bk_ready || die "$name did not answer within a minute of its start: $bk_ctl status (the copy is $file)"
+	echo "backed up: $file ($(du -h "$file" | cut -f 1), sha256 $(sha256sum "$file" | cut -c 1-64))"
+	echo "it is a backup once it is off this host: the host's own backup takes $dest, or copy the file elsewhere"
+}
+
+cmd_restore() {
+	bk_args "$@"
+	file=$arg
+	[ -n "$file" ] || usage "restore needs the backup file"
+	{ [ -f "$file" ] && [ -r "$file" ]; } || die "cannot read $file"
+	bk_pick "$dir_arg"
+	command -v tar >/dev/null 2>&1 || die "tar is not installed here"
+	bk_check "$file"
+	stamp=$(date +%Y%m%d-%H%M%S)
+	aside=$data.bak-$stamp
+	echo "restore $file into $data: $name stopped, its data now kept as $aside, the copy unpacked, $name started again"
+	bk_decide
+	puid=$(env_get "$dir/.env" PUID)
+	pgid=$(env_get "$dir/.env" PGID)
+	{ valid_id "$puid" && valid_id "$pgid"; } || die "PUID and PGID in $dir/.env must be numbers"
+	out=$(compose stop 2>&1) || die "docker compose stop failed: $out"
+	trap 'compose start >/dev/null 2>&1 || true' EXIT
+	mv "$data" "$aside"
+	mkdir -m 700 "$data"
+	if ! (umask 077 && tar -C "$data" --no-same-owner -xzf "$file"); then
+		mv "$data" "$data.failed-$stamp"
+		mv "$aside" "$data"
+		die "unpacking failed: $data is as it was, the half-unpacked copy is $data.failed-$stamp; $name started again"
+	fi
+	# As root the files would be root's: the containers run as PUID:PGID.
+	if [ "$(id -u)" = 0 ]; then chown -R "$puid:$pgid" "$data"; fi
+	out=$(compose start 2>&1) || die "docker compose start failed: $out"
+	trap - EXIT
+	bk_ready || die "$name did not answer within a minute of its start: $bk_ctl status (the data before the restore is $aside)"
+	echo "restored $file; the data from before is kept as $aside"
+}
+
+[ $# -ge 1 ] || usage
+command=$1
+shift
+case $command in
+install) cmd_install "$@" ;;
+invite) cmd_invite "$@" ;;
+status) cmd_status "$@" ;;
+backup) cmd_backup "$@" ;;
+restore) cmd_restore "$@" ;;
+-h | --help | help) sed -n '2,/^set -eu/{/^set -eu/d;s/^# \{0,1\}//;p}' "$0"; exit 0 ;;
+*) usage "unknown command $command" ;;
+esac

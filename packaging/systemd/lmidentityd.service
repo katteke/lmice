@@ -1,0 +1,32 @@
+[Unit]
+Description=LinuxMice identity provider (dogfood alpha)
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/etc/linuxmice/identity.env
+
+[Service]
+Type=simple
+User=linuxmice-identity
+Group=linuxmice-identity
+StateDirectory=linuxmice-identity
+EnvironmentFile=/etc/linuxmice/identity.env
+ExecStart=/usr/bin/lmidentityd serve --issuer ${LINUXMICE_IDENTITY_ISSUER} --signing-key ${LINUXMICE_IDENTITY_SIGNING_KEY} --bind 127.0.0.1:8443
+Restart=on-failure
+RestartSec=3s
+NoNewPrivileges=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

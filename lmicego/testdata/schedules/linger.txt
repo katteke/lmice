@@ -1,0 +1,6 @@
+Schedules on box1: 4 schedule(s), 3 on, 1 failed last time; they stop when this account's last login ends, as systemd's linger is off: lmice schedules on NAME turns it on (loginctl enable-linger, no root for one's own account)
+  attention  on  check what needs you every 30 minutes and notify; next Sat 2026-12-12 09:30:00 UTC; last Sat 2026-12-12 09:00:00 UTC
+  custom     on  Something else   with a bar
+  fleet      off capture and commit the fleet nightly
+  tests      on  run the repositories' tests nightly; next Sun 2026-12-13 04:35:00 UTC; FAILED last time (Sat 2026-12-12 04:38:11 UTC)
+  not set up here: tools, clean, heat (lmice schedules on NAME)

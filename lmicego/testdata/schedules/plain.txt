@@ -1,0 +1,14 @@
+Schedules on box1: 13 schedule(s), 13 on
+  attention  on  check what needs you every 30 minutes and notify; last Fri 2026-12-11 14:26:10 UTC
+  backups    on  pull backups from other machines daily; next Sat 2026-12-12 10:38:00 UTC; last Fri 2026-12-11 10:38:58 UTC
+  checkouts  on  pull the fleet file's checkouts on this device every hour, fast-forward only; next Fri 2026-12-11 15:05:31 UTC; last Fri 2026-12-11 14:05:58 UTC
+  clean      on  check the disk every 5 minutes; when it is critical, clear rebuildable build output; last Fri 2026-12-11 14:33:11 UTC
+  conversations on  keep Claude and Codex conversation history on both devices, nightly; next Sat 2026-12-12 03:17:22 UTC; last Fri 2026-12-11 03:12:36 UTC
+  fleet      on  capture and commit the fleet nightly; next Sat 2026-12-12 03:49:41 UTC; last Fri 2026-12-11 03:42:22 UTC
+  github     on  copy your GitHub repositories nightly; next Sat 2026-12-12 02:46:10 UTC; last Fri 2026-12-11 02:32:28 UTC
+  heat       on  note the CPU's temperature and what used the CPU, every minute; last Fri 2026-12-11 14:32:59 UTC
+  https      on  renew HTTPS certificates daily; next Sat 2026-12-12 05:24:02 UTC; last Fri 2026-12-11 05:11:39 UTC
+  malware    on  scan the folders where files arrive for known malware, daily; next Sat 2026-12-12 01:43:07 UTC; last Fri 2026-12-11 01:32:09 UTC
+  pages      on  copy the pages the fleet file declares to this machine, daily; next Sat 2026-12-12 06:34:15 UTC; last Fri 2026-12-11 06:34:58 UTC
+  tests      on  run the repositories' tests nightly; next Sat 2026-12-12 04:35:00 UTC; last Fri 2026-12-11 04:38:11 UTC
+  tools      on  install newer releases of lmice and every tool installed from one, daily and after a restart; next Sat 2026-12-12 05:41:25 UTC; last Fri 2026-12-11 05:49:40 UTC

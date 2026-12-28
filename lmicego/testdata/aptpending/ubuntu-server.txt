@@ -1,0 +1,159 @@
+apt_up=apt-transport-https/resolute-updates 3.2.2ubuntu0.1 all [upgradable from: 3.2.1ubuntu0.1]
+apt_up=apt-utils/resolute-updates 3.2.2ubuntu0.1 arm64 [upgradable from: 3.2.1ubuntu0.1]
+apt_up=apt/resolute-updates 3.2.2ubuntu0.1 arm64 [upgradable from: 3.2.1ubuntu0.1]
+apt_up=dirmngr/resolute-updates 2.4.8-4ubuntu3.2 arm64 [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gcc-16-base/resolute-security 16-20260322-1ubuntu1.1 arm64 [upgradable from: 16-20260322-1ubuntu1]
+apt_up=gnupg-l10n/resolute-updates 2.4.8-4ubuntu3.2 all [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gnupg-utils/resolute-updates 2.4.8-4ubuntu3.2 arm64 [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gnupg2/resolute-updates 2.4.8-4ubuntu3.2 all [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gnupg/resolute-updates 2.4.8-4ubuntu3.2 all [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gpg-agent/resolute-updates 2.4.8-4ubuntu3.2 arm64 [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gpg-wks-client/resolute-updates 2.4.8-4ubuntu3.2 arm64 [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gpg/resolute-updates 2.4.8-4ubuntu3.2 arm64 [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gpgconf/resolute-updates 2.4.8-4ubuntu3.2 arm64 [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gpgsm/resolute-updates 2.4.8-4ubuntu3.2 arm64 [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=gpgv/resolute-updates 2.4.8-4ubuntu3.2 arm64 [upgradable from: 2.4.8-4ubuntu3.1]
+apt_up=libapt-pkg7.0/resolute-updates 3.2.2ubuntu0.1 arm64 [upgradable from: 3.2.1ubuntu0.1]
+apt_up=libatomic1/resolute-security 16-20260322-1ubuntu1.1 arm64 [upgradable from: 16-20260322-1ubuntu1]
+apt_up=libgcc-s1/resolute-security 16-20260322-1ubuntu1.1 arm64 [upgradable from: 16-20260322-1ubuntu1]
+apt_up=libldap-common/resolute-updates 2.6.13+dfsg-0ubuntu0.26.04.1 all [upgradable from: 2.6.10+dfsg-1ubuntu5]
+apt_up=libldap2/resolute-updates 2.6.13+dfsg-0ubuntu0.26.04.1 arm64 [upgradable from: 2.6.10+dfsg-1ubuntu5]
+apt_up=libstdc++6/resolute-security 16-20260322-1ubuntu1.1 arm64 [upgradable from: 16-20260322-1ubuntu1]
+apt_up=qemu-guest-agent/resolute-updates 1:10.2.1+ds-1ubuntu3.4 arm64 [upgradable from: 1:10.2.1+ds-1ubuntu3.3]
+apt_up=tailscale/unknown 1.106.5 arm64 [upgradable from: 1.106.3]
+apt_up=tmux/resolute-updates 3.6a-2ubuntu0.3 arm64 [upgradable from: 3.6a-2ubuntu0.2]
+apt_up=ubuntu-virt/resolute-updates 1:10.2.1+ds-1ubuntu3.4 arm64 [upgradable from: 1:10.2.1+ds-1ubuntu3.3]
+apt_release=/var/lib/dpkg/status|a=now|
+apt_release=http://security.ubuntu.com/ubuntu resolute-security/multiverse arm64 Packages|v=26.04,o=Ubuntu,a=resolute-security,n=resolute,l=Ubuntu,c=multiverse,b=arm64|security.ubuntu.com
+apt_release=http://security.ubuntu.com/ubuntu resolute-security/universe arm64 Packages|v=26.04,o=Ubuntu,a=resolute-security,n=resolute,l=Ubuntu,c=universe,b=arm64|security.ubuntu.com
+apt_release=http://security.ubuntu.com/ubuntu resolute-security/restricted arm64 Packages|v=26.04,o=Ubuntu,a=resolute-security,n=resolute,l=Ubuntu,c=restricted,b=arm64|security.ubuntu.com
+apt_release=http://security.ubuntu.com/ubuntu resolute-security/main arm64 Packages|v=26.04,o=Ubuntu,a=resolute-security,n=resolute,l=Ubuntu,c=main,b=arm64|security.ubuntu.com
+apt_release=http://archive.ubuntu.com/ubuntu resolute-updates/multiverse arm64 Packages|v=26.04,o=Ubuntu,a=resolute-updates,n=resolute,l=Ubuntu,c=multiverse,b=arm64|archive.ubuntu.com
+apt_release=http://archive.ubuntu.com/ubuntu resolute-updates/universe arm64 Packages|v=26.04,o=Ubuntu,a=resolute-updates,n=resolute,l=Ubuntu,c=universe,b=arm64|archive.ubuntu.com
+apt_release=http://archive.ubuntu.com/ubuntu resolute-updates/restricted arm64 Packages|v=26.04,o=Ubuntu,a=resolute-updates,n=resolute,l=Ubuntu,c=restricted,b=arm64|archive.ubuntu.com
+apt_release=http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages|v=26.04,o=Ubuntu,a=resolute-updates,n=resolute,l=Ubuntu,c=main,b=arm64|archive.ubuntu.com
+apt_release=http://archive.ubuntu.com/ubuntu resolute/multiverse arm64 Packages|v=26.04,o=Ubuntu,a=resolute,n=resolute,l=Ubuntu,c=multiverse,b=arm64|archive.ubuntu.com
+apt_release=http://archive.ubuntu.com/ubuntu resolute/universe arm64 Packages|v=26.04,o=Ubuntu,a=resolute,n=resolute,l=Ubuntu,c=universe,b=arm64|archive.ubuntu.com
+apt_release=http://archive.ubuntu.com/ubuntu resolute/restricted arm64 Packages|v=26.04,o=Ubuntu,a=resolute,n=resolute,l=Ubuntu,c=restricted,b=arm64|archive.ubuntu.com
+apt_release=http://archive.ubuntu.com/ubuntu resolute/main arm64 Packages|v=26.04,o=Ubuntu,a=resolute,n=resolute,l=Ubuntu,c=main,b=arm64|archive.ubuntu.com
+apt_release=https://pkgs.tailscale.com/stable/ubuntu resolute/main all Packages|o=Tailscale,n=resolute,l=Tailscale,c=main,b=all|pkgs.tailscale.com
+apt_release=https://pkgs.tailscale.com/stable/ubuntu resolute/main arm64 Packages|o=Tailscale,n=resolute,l=Tailscale,c=main,b=arm64|pkgs.tailscale.com
+apt_release=https://download.docker.com/linux/ubuntu resolute/stable arm64 Packages|o=Docker,a=resolute,l=Docker CE,c=stable,b=arm64|download.docker.com
+apt_release=https://dl.cloudsmith.io/public/caddy/stable/deb/debian any-version/main arm64 Packages|o=cloudsmith/caddy/stable,a=any-version,n=any-version,l=source=none,c=main,b=arm64|dl.cloudsmith.io
+apt_phased=apt|80
+apt_cand=apt|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=apt-transport-https|80
+apt_cand=apt-transport-https|http://archive.ubuntu.com/ubuntu resolute-updates/universe arm64 Packages
+apt_phased=apt-utils|80
+apt_cand=apt-utils|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=dirmngr|40
+apt_cand=dirmngr|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_cand=gcc-16-base|http://security.ubuntu.com/ubuntu resolute-security/main arm64 Packages
+apt_phased=gnupg|40
+apt_cand=gnupg|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=gnupg2|40
+apt_cand=gnupg2|http://archive.ubuntu.com/ubuntu resolute-updates/universe arm64 Packages
+apt_phased=gnupg-l10n|40
+apt_cand=gnupg-l10n|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=gnupg-utils|40
+apt_cand=gnupg-utils|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=gpg|40
+apt_cand=gpg|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=gpg-agent|40
+apt_cand=gpg-agent|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=gpgconf|40
+apt_cand=gpgconf|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=gpgsm|40
+apt_cand=gpgsm|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=gpgv|40
+apt_cand=gpgv|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=gpg-wks-client|40
+apt_cand=gpg-wks-client|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=libapt-pkg7.0|80
+apt_cand=libapt-pkg7.0|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_cand=libatomic1|http://security.ubuntu.com/ubuntu resolute-security/main arm64 Packages
+apt_cand=libgcc-s1|http://security.ubuntu.com/ubuntu resolute-security/main arm64 Packages
+apt_phased=libldap2|50
+apt_cand=libldap2|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phased=libldap-common|50
+apt_cand=libldap-common|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_cand=libstdc++6|http://security.ubuntu.com/ubuntu resolute-security/main arm64 Packages
+apt_cand=qemu-guest-agent|http://archive.ubuntu.com/ubuntu resolute-updates/universe arm64 Packages
+apt_cand=tailscale|https://pkgs.tailscale.com/stable/ubuntu resolute/main arm64 Packages
+apt_phased=tmux|50
+apt_cand=tmux|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_cand=ubuntu-virt|http://archive.ubuntu.com/ubuntu resolute-updates/main arm64 Packages
+apt_phasing_read=1
+apt_deferred=dirmngr
+apt_deferred=gnupg
+apt_deferred=gnupg-l10n
+apt_deferred=gnupg-utils
+apt_deferred=gnupg2
+apt_deferred=gpg
+apt_deferred=gpg-agent
+apt_deferred=gpg-wks-client
+apt_deferred=gpgconf
+apt_deferred=gpgsm
+apt_deferred=gpgv
+apt_uri=gcc-16-base_16-20260322-1ubuntu1.1_arm64.deb|http://security.ubuntu.com/ubuntu/pool/main/g/gcc-16/gcc-16-base_16-20260322-1ubuntu1.1_arm64.deb
+apt_uri=libatomic1_16-20260322-1ubuntu1.1_arm64.deb|http://security.ubuntu.com/ubuntu/pool/main/g/gcc-16/libatomic1_16-20260322-1ubuntu1.1_arm64.deb
+apt_uri=libgcc-s1_16-20260322-1ubuntu1.1_arm64.deb|http://security.ubuntu.com/ubuntu/pool/main/g/gcc-16/libgcc-s1_16-20260322-1ubuntu1.1_arm64.deb
+apt_uri=libstdc++6_16-20260322-1ubuntu1.1_arm64.deb|http://security.ubuntu.com/ubuntu/pool/main/g/gcc-16/libstdc%2b%2b6_16-20260322-1ubuntu1.1_arm64.deb
+apt_uri=apt_3.2.2ubuntu0.1_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/a/apt/apt_3.2.2ubuntu0.1_arm64.deb
+apt_uri=apt-utils_3.2.2ubuntu0.1_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/a/apt/apt-utils_3.2.2ubuntu0.1_arm64.deb
+apt_uri=dirmngr_2.4.8-4ubuntu3.2_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/dirmngr_2.4.8-4ubuntu3.2_arm64.deb
+apt_uri=gnupg_2.4.8-4ubuntu3.2_all.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/gnupg_2.4.8-4ubuntu3.2_all.deb
+apt_uri=gnupg-l10n_2.4.8-4ubuntu3.2_all.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/gnupg-l10n_2.4.8-4ubuntu3.2_all.deb
+apt_uri=gnupg-utils_2.4.8-4ubuntu3.2_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/gnupg-utils_2.4.8-4ubuntu3.2_arm64.deb
+apt_uri=gpg_2.4.8-4ubuntu3.2_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/gpg_2.4.8-4ubuntu3.2_arm64.deb
+apt_uri=gpg-agent_2.4.8-4ubuntu3.2_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/gpg-agent_2.4.8-4ubuntu3.2_arm64.deb
+apt_uri=gpg-wks-client_2.4.8-4ubuntu3.2_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/gpg-wks-client_2.4.8-4ubuntu3.2_arm64.deb
+apt_uri=gpgconf_2.4.8-4ubuntu3.2_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/gpgconf_2.4.8-4ubuntu3.2_arm64.deb
+apt_uri=gpgsm_2.4.8-4ubuntu3.2_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/gpgsm_2.4.8-4ubuntu3.2_arm64.deb
+apt_uri=gpgv_2.4.8-4ubuntu3.2_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/g/gnupg2/gpgv_2.4.8-4ubuntu3.2_arm64.deb
+apt_uri=libapt-pkg7.0_3.2.2ubuntu0.1_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/a/apt/libapt-pkg7.0_3.2.2ubuntu0.1_arm64.deb
+apt_uri=libldap-common_2.6.13+dfsg-0ubuntu0.26.04.1_all.deb|http://archive.ubuntu.com/ubuntu/pool/main/o/openldap/libldap-common_2.6.13%2bdfsg-0ubuntu0.26.04.1_all.deb
+apt_uri=libldap2_2.6.13+dfsg-0ubuntu0.26.04.1_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/o/openldap/libldap2_2.6.13%2bdfsg-0ubuntu0.26.04.1_arm64.deb
+apt_uri=tmux_3.6a-2ubuntu0.3_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/t/tmux/tmux_3.6a-2ubuntu0.3_arm64.deb
+apt_uri=ubuntu-virt_1%3a10.2.1+ds-1ubuntu3.4_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/main/q/qemu/ubuntu-virt_10.2.1%2bds-1ubuntu3.4_arm64.deb
+apt_uri=apt-transport-https_3.2.2ubuntu0.1_all.deb|http://archive.ubuntu.com/ubuntu/pool/universe/a/apt/apt-transport-https_3.2.2ubuntu0.1_all.deb
+apt_uri=gnupg2_2.4.8-4ubuntu3.2_all.deb|http://archive.ubuntu.com/ubuntu/pool/universe/g/gnupg2/gnupg2_2.4.8-4ubuntu3.2_all.deb
+apt_uri=qemu-guest-agent_1%3a10.2.1+ds-1ubuntu3.4_arm64.deb|http://archive.ubuntu.com/ubuntu/pool/universe/q/qemu/qemu-guest-agent_10.2.1%2bds-1ubuntu3.4_arm64.deb
+apt_uri=tailscale_1.106.5_arm64.deb|https://pkgs.tailscale.com/stable/ubuntu/pool/tailscale_1.106.5_arm64.deb
+apt_source=apt|apt|3.2.2ubuntu0.1
+apt_source=apt-transport-https|apt|3.2.2ubuntu0.1
+apt_source=apt-utils|apt|3.2.2ubuntu0.1
+apt_source=dirmngr|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gcc-16-base|gcc-16|16-20260322-1ubuntu1.1
+apt_source=gnupg|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gnupg2|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gnupg-l10n|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gnupg-utils|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gpg|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gpg-agent|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gpgconf|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gpgsm|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gpgv|gnupg2|2.4.8-4ubuntu3.2
+apt_source=gpg-wks-client|gnupg2|2.4.8-4ubuntu3.2
+apt_source=libapt-pkg7.0|apt|3.2.2ubuntu0.1
+apt_source=libatomic1|gcc-16|16-20260322-1ubuntu1.1
+apt_source=libgcc-s1|gcc-16|16-20260322-1ubuntu1.1
+apt_source=libldap2|openldap|2.6.13+dfsg-0ubuntu0.26.04.1
+apt_source=libldap-common|openldap|2.6.13+dfsg-0ubuntu0.26.04.1
+apt_source=libstdc++6|gcc-16|16-20260322-1ubuntu1.1
+apt_source=qemu-guest-agent|qemu|1:10.2.1+ds-1ubuntu3.4
+apt_source=tailscale|tailscale|1.106.5
+apt_source=tmux|tmux|3.6a-2ubuntu0.3
+apt_source=ubuntu-virt|qemu|1:10.2.1+ds-1ubuntu3.4
+apt_reldate=archive.ubuntu.com_ubuntu_dists_resolute-updates_InRelease|Fri, 11 Dec 2026 22:32:38 UTC
+apt_reldate=archive.ubuntu.com_ubuntu_dists_resolute_InRelease|Thu, 23 Apr 2026 17:07:15 UTC
+apt_reldate=dl.cloudsmith.io_public_caddy_stable_deb_debian_dists_any-version_InRelease|Thu, 05 Nov 2026 01:28:28 UTC
+apt_reldate=download.docker.com_linux_ubuntu_dists_resolute_InRelease|Fri, 11 Dec 2026 11:31:56 +0000
+apt_reldate=pkgs.tailscale.com_stable_ubuntu_dists_resolute_InRelease|Fri, 11 Dec 2026 22:58:10 UTC
+apt_reldate=security.ubuntu.com_ubuntu_dists_resolute-security_InRelease|Fri, 11 Dec 2026 22:32:08 UTC
+apt_uu=installed|1
+apt_uu_allowed=${distro_id}:${distro_codename}
+apt_uu_allowed=${distro_id}:${distro_codename}-security
+apt_uu_allowed=${distro_id}ESMApps:${distro_codename}-apps-security
+apt_uu_allowed=${distro_id}ESM:${distro_codename}-infra-security
+apt_distro=Ubuntu|resolute

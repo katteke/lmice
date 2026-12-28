@@ -1,0 +1,130 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.egresswatch"
+display_name = "egresswatch"
+version = "0.1.0"
+summary = "Standalone privacy check: what leaves a machine for outside hosts by program against an allow and deny list, the apps' reports, the coding agents' telemetry, DO_NOT_TRACK and the tools' opt-outs in the login environment, DNS, and a hosts block."
+component_type = "integration"
+standalone = true
+platforms = ["linux", "macos", "windows"]
+documentation = "https://github.com/katteke/egresswatch"
+
+[installation]
+package = "egresswatch"
+
+[capabilities]
+provides = ["privacy.read", "egress.read", "egress.list"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "command"
+commands = [
+  "/usr/bin/egresswatch privacy --format json",
+  "/usr/bin/egresswatch egress --format json",
+  "/usr/bin/egresswatch list --format json",
+  "/usr/bin/egresswatch health --format json",
+]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "egresswatch keeps 30 days of each machine's outside connections in ~/.local/state/egresswatch; the allow and deny list is the owner's file."
+backup_responsibility = "The owner backs up the list (lmice: privacy/egress.toml in the fleet folder); the record is a log, rebuilt by sampling."
+
+[health]
+kind = "command"
+read_only = true
+timeout_ms = 3000
+
+[health.command]
+executable = "/usr/bin/egresswatch"
+args = ["health", "--format", "json"]
+
+# How lmice reaches the privacy checks (ADR 0114). lmice's code names no
+# product: the bridge (crates/lmice/src/features/bridge.rs) reads this. They
+# once lived in lmice (lmicego/egress*.go, privacy.go, dnsfilter.go).
+# On each device ~/.config/egresswatch/config.toml says where the list is
+# (list = "~/.config/linuxmice/fleet/privacy/egress.toml" where the fleet
+# folder is; the others get it from this device on standard input), the
+# role (role = "gaming") and how /etc/hosts is written as root
+# (block_command, lmice's own lmice-root hosts verb on our devices); lmice
+# gives each device its role from the fleet file (`role` below).
+[bridge]
+command = "egresswatch"
+# egresswatch.exe since 2026-11-24 (Windows probe and watch): lmice reaches
+# a native Windows PC's too.
+windows = true
+install_windows = "lmice tools roll egresswatch -d {device} on the fleet's controller (egresswatch.exe from the install site beside lmice.exe, signed)"
+json = ["--format", "json", "--with-text"]
+text = "text"
+off = "privacy checks"
+install = "lmice tools install egresswatch --device {device}"
+update = "lmice tools roll egresswatch"
+setup = "lmice tools install egresswatch --device D; on the device with the fleet folder, ~/.config/egresswatch/config.toml: list = \"~/.config/linuxmice/fleet/privacy/egress.toml\" (its README)"
+purpose = "how private each device is: what leaves it for an outside host by program against the allow and deny list, the apps' reports, the coding agents' telemetry, DO_NOT_TRACK and the tools' opt-out variables in the login environment, Tailscale's client logs, encrypted DNS, package downloads; the hosts block and the DNS filter's files; `lmice privacy` and `lmice egress` run it; command line `egresswatch`"
+agent = "`egresswatch privacy --format json`: each item with its fix; `egresswatch egress --format json`: what left by program, judged against the list; `egresswatch egress deny --hosts`: the deny list as hosts lines; `egress allow|note|deny|block` and `privacy fix|dns-filter` change something: ask first; a finding names the program's executable (runs from) and starter (started by), and a note what the destination is: read those before looking anything up by hand. Its skill explains it"
+
+[bridge.words.privacy]
+run = ["privacy"]
+provides = "privacy.read"
+about = "How private each device is, each item with its fix: what leaves it by program against the allow and deny list, the apps' reports, the coding agents' telemetry, DO_NOT_TRACK and the tools' opt-outs in the login environment (fix env), Tailscale's logs, DNS, package downloads"
+example = "lmice privacy --fleet; lmice privacy fix agents -d D -y; lmice privacy fix env -d D -y; lmice privacy dns-filter -n"
+fleet = true
+# Each read samples the device's connections for a few seconds.
+timeout = 150
+changes = ["fix", "dns-filter"]
+# The DNS filter's files are written on the device that serves it.
+here = ["dns-filter"]
+data = "machine"
+# Every device's findings go to Attention (attention.rs, bridge findings).
+findings = true
+# A device with role = "gaming" in the fleet file keeps its own DNS and no
+# exit node: lmice gives it the role, so the fleet file stays where it is set.
+role = "--role"
+
+# One list for the fleet: the other devices are given this device's.
+[bridge.words.privacy.share]
+from = ["list"]
+field = "content"
+flag = ["--list", "-"]
+for = [""]
+
+[bridge.words.egress]
+run = ["egress"]
+provides = "egress.read"
+about = "What leaves each device for an outside host, by program (with its executable and the programs that started it), against the allow and deny list (privacy/egress.toml in the fleet folder); allow and deny change the list, note says what a destination is once looked at (it allows nothing), block writes the deny list into a device's /etc/hosts"
+example = "lmice egress --fleet; lmice egress watch --for 8h -d D -y (an overnight report: hosts and bytes per program; Windows bytes as administrator); lmice egress report -d D; lmice egress allow HOST --program P --why TEXT [--by WHO] -y; lmice egress note HOST --program P --why TEXT [--by WHO] -y; lmice egress deny HOST --why TEXT -y; lmice egress block -d D -y"
+fleet = true
+timeout = 150
+changes = ["allow", "note", "deny", "block", "watch"]
+# The list is this device's file: allow, note and deny change it here.
+here = ["allow", "note", "deny"]
+data = "machine"
+
+[bridge.words.egress.share]
+from = ["list"]
+field = "content"
+flag = ["--list", "-"]
+# watch and report judge (and name) hosts by the same list on every device.
+for = ["", "block", "watch", "report"]
+
+[[bridge.tool]]
+name = "egresswatch"
+# windows-x86_64 too (egresswatch.exe): `lmice tools publish` builds it and a
+# native Windows PC takes it from the install site.
+windows = true
+binary = "~/.local/bin/egresswatch"
+repo = "{checkouts}/egresswatch"
+update = '''set -eu; CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$HOME/.local/bin/egresswatch.new" .; cp -p "$HOME/.local/bin/egresswatch" "$HOME/.local/bin/egresswatch.bak-$(date +%Y%m%d)" 2>/dev/null || true; mv -f "$HOME/.local/bin/egresswatch.new" "$HOME/.local/bin/egresswatch"'''
+# Go with no modules: one static build per target on the release host, named
+# with the release's version (`$v` in lmice tools publish).
+release = '''set -eu; os=${TARGET%%-*}; arch=${TARGET#*-}; case "$arch" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) exit 0;; esac; exe=egresswatch; case "$os" in linux|darwin) ;; windows) exe=egresswatch.exe;; *) exit 0;; esac; mkdir -p "$OUT/bin"; GOOS=$os GOARCH=$arch CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags="-s -w -X main.Version=${v:-dev}" -o "$OUT/bin/$exe" .'''
+check = '''set -eu; GOPROXY=off GOTOOLCHAIN=local go vet . && GOPROXY=off GOTOOLCHAIN=local go test -count=1 .'''
+# After every install and update: the coding agents' telemetry off on the
+# device (no root; a line only when it changed something), as lmice's own
+# roll and install line did before the checks left lmice.
+restart = '''"$TOOL_BINARY" privacy fix agents --yes 2>/dev/null | grep 'telemetry off for' || true'''

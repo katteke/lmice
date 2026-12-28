@@ -1,0 +1,218 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.plugroot"
+display_name = "Plugroot"
+version = "0.1.0"
+summary = "Optional LinuxMice provider integration that remains independently deployable."
+component_type = "provider"
+standalone = true
+platforms = ["debian", "ubuntu"]
+documentation = "https://github.com/mmdmcy/plugroot"
+
+[installation]
+package = "linuxmice-provider-plugroot"
+
+[capabilities]
+provides = ["provider.plugroot", "services.status", "services.doctor", "services.start", "services.stop", "services.restart", "services.logs", "services.plan"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "loopback-http"
+commands = []
+endpoints = ["http://127.0.0.1:8786/.well-known/linuxmice/component"]
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "Plugroot-owned provider state; LinuxMice reads only the declared status surface."
+backup_responsibility = "The Plugroot operator owns provider backup and restore."
+
+[health]
+kind = "http"
+read_only = true
+timeout_ms = 1500
+
+[health.http]
+url = "http://127.0.0.1:8786/.well-known/linuxmice/component"
+expected_status = 200
+
+# How lmice reaches Plugroot (ADR 0114): lmice's code names no product; the
+# bridge reads this. A device whose fleet file entry lists plugroot under
+# `runs` has its services, state and rebuild steps from here.
+[bridge]
+command = "plugroot"
+off = "self-hosted services (lmice selfhost, the declared services, the rebuild's service steps)"
+install = "lmice fleet rebuild builds it into /opt/plugroot on {device} from the fleet file's sources"
+update = "git -C /opt/plugroot pull, then build it there (lmice fleet rebuild puts the captured commit back)"
+setup = "git clone https://github.com/mmdmcy/plugroot /opt/plugroot, build it, then plugroot apply"
+config = ["/opt/plugroot-state/plugroot.local.toml", ".config/plugroot"]
+purpose = "self-hosted services: `lmice selfhost` shows what Plugroot declares and runs; `lmice services --fleet` judges them; a rebuild puts its code, state and services back"
+agent = "`lmice selfhost --device D` (MCP tool `selfhost`): its services and their health"
+# Where it keeps its state and its code on a device, and the file holding the
+# public recipient its nightly export is encrypted to.
+state = "/opt/plugroot-state"
+code = "/opt/plugroot"
+backup_recipient = "/etc/plugroot-backup-recipient"
+
+[bridge.capabilities]
+# Its services as JSON rows: id, name, kind (compose, systemd, user-systemd,
+# port, manual), state (online, offline, partial, missing), detail, url,
+# ports, controls (start, stop, restart, logs) and optional.
+"services.status" = ["status", "--json"]
+# Its own checks as JSON: severity, check, message.
+"services.doctor" = ["doctor", "--json"]
+# Starts a service with its own settings; for a compose service, creates its
+# containers again from the compose file (lmice deps fix runs it, with the
+# service's id, after changing an image line there, and never starts such a
+# service with plain docker compose).
+"services.start" = ["up"]
+"services.stop" = ["down"]
+"services.restart" = ["restart"]
+"services.logs" = ["logs"]
+# What applying would write, changing nothing: a line "state root: DIR",
+# lines "would write SCOPE unit NAME" (SCOPE system or user) and "would copy
+# file SOURCE -> DESTINATION"; `--root DIR` before the words names its code.
+"services.plan" = ["apply", "--dry-run"]
+
+# The rebuild's steps for a device that runs it (lmice fleet capture and
+# fleet rebuild), each a shell script run on the device; a line error=TEXT
+# stops the step, the last line done=TEXT is what it says.
+[bridge.rebuild]
+# What capture keeps of it in the fleet folder (devices/NAME/plugroot/...).
+capture = [
+  ["/opt/plugroot-state/plugroot.local.toml", "plugroot.local.toml"],
+  ["/opt/plugroot-state/.plugroot/local", "local"],
+]
+# The version the device runs, kept as devices/NAME/plugroot/commit.
+version = "git -C /opt/plugroot rev-parse HEAD 2>/dev/null || true"
+# Its code at COMMIT from SOURCE (the fleet file's sources.plugroot), built
+# when the device runs another version or none. Go with no modules since
+# 2026-11-08; a commit from before that still builds with cargo.
+install = '''set -eu
+cargo=$(command -v cargo || echo "$HOME/.cargo/bin/cargo")
+go=$(command -v go || true)
+for g in "$HOME"/.local/share/mise/installs/go/*/bin/go /usr/local/go/bin/go; do [ -n "$go" ] || { [ -x "$g" ] && go=$g; }; done
+if [ ! -d /opt/plugroot/.git ]; then
+  [ -n "$SOURCE" ] || { echo "error=no sources.plugroot in the fleet file"; exit 3; }
+  sudo -n mkdir -p /opt/plugroot && sudo -n chown "$(id -u):$(id -g)" /opt/plugroot
+  git clone -q --filter=blob:none "$SOURCE" /opt/plugroot
+fi
+cd /opt/plugroot
+if [ "$(git rev-parse HEAD)" = "$COMMIT" ] && [ -x bin/plugroot ]; then echo "done=at ${COMMIT%"${COMMIT#???????}"}"; exit 0; fi
+[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "error=/opt/plugroot has local changes; commit or move them first"; exit 3; }
+git cat-file -e "$COMMIT^{commit}" 2>/dev/null || git fetch -q origin
+git checkout -q "$COMMIT"
+if [ -f go.mod ]; then
+  # A fresh device has no Go yet (setup's languages come later); Arch's
+  # own package is current enough, Debian's and Ubuntu's often are not.
+  if [ -z "$go" ] && command -v pacman >/dev/null 2>&1; then
+    sudo -n pacman -S --needed --noconfirm go >/dev/null 2>&1 && go=$(command -v go || true)
+  fi
+  [ -n "$go" ] || { echo "error=building Plugroot needs Go on $(hostname)"; exit 3; }
+  built=$(mktemp)
+  CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local "$go" build -trimpath -ldflags '-s -w' -o "$built" .
+else
+  [ -x "$cargo" ] || { echo "error=building Plugroot needs Rust (rustup) on $(hostname)"; exit 3; }
+  "$cargo" build --release -q
+  built=target/release/plugroot
+fi
+sudo -n mkdir -p bin
+[ -x bin/plugroot ] && sudo -n cp -p bin/plugroot "bin/plugroot.bak-fleet-$(date +%Y%m%d)"
+sudo -n install -m 755 "$built" bin/plugroot
+[ -x /usr/local/bin/plugroot ] || sudo -n install -m 755 scripts/plugroot /usr/local/bin/plugroot
+echo "done=built ${COMMIT%"${COMMIT#???????}"}"'''
+# Whether the device holds its state (a drill's teardown asks).
+live = "test -d /opt/plugroot-state/services && echo live || true"
+# Its services stopped before a restore puts state back.
+stop = "if command -v plugroot >/dev/null && [ -d /opt/plugroot-state/services ]; then sudo -n plugroot down all >/dev/null 2>&1 || true; echo done=stopped; else echo done=nothing ran; fi"
+# After a restore: this device's home in place of SRC_HOME (the backed-up
+# device's), and its own name, user, ids and addresses in the settings.
+rehome = '''if [ "$SRC_HOME" != "$HOME" ]; then
+  f=/opt/plugroot-state/plugroot.local.toml
+  sudo -n test -f "$f" && sudo -n sed -i "s#$SRC_HOME#$HOME#g" "$f"
+  sudo -n grep -rlF "$SRC_HOME" /opt/plugroot-state/.plugroot/local 2>/dev/null | while IFS= read -r f; do sudo -n sed -i "s#$SRC_HOME#$HOME#g" "$f"; done
+fi
+e=/opt/plugroot-state/.env
+if sudo -n test -f "$e"; then
+  ip=$(ip -4 -o addr show dev tailscale0 2>/dev/null | awk '{print $4}' | cut -d/ -f1 | head -n 1)
+  lan=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}' | head -n 1)
+  old=$(sudo -n grep -m 1 '^PLUGROOT_PRIVATE_IP=' "$e" | cut -d= -f2)
+  sudo -n sed -i -E "s#^PLUGROOT_HOSTNAME=.*#PLUGROOT_HOSTNAME=$(hostname)#; s#^PLUGROOT_USER=.*#PLUGROOT_USER=$(id -un)#; s#^PUID=.*#PUID=$(id -u)#; s#^PGID=.*#PGID=$(id -g)#" "$e"
+  # Every setting that held the old device's tailnet address gets this
+  # one's; LAN address settings get this device's LAN address.
+  [ -n "$ip" ] && [ -n "$old" ] && sudo -n sed -i -E "s#^([A-Z0-9_]+)=$old\$#\1=$ip#" "$e"
+  [ -n "$lan" ] && sudo -n sed -i -E "s#^([A-Z0-9_]+_LAN_IP)=.*#\1=$lan#" "$e"
+  echo "done=$(hostname)'s name and addresses in Plugroot's settings"
+fi'''
+# After the restore: its services applied and started.
+# Plugroot starts each unit with systemctl start, which waits for its start
+# job: a unit ordered after tailscale-online.target waits there until
+# tailscale up, which a new device has not run yet, so the step held for
+# ever. A systemctl first on its PATH queues each start (--no-block), as the
+# services step does, and the units still queued are named.
+converge = '''set -eu
+command -v plugroot >/dev/null || { echo 'error=Plugroot is not installed (clone it to /opt/plugroot and build it)'; exit 3; }
+sudo -n plugroot apply >/dev/null
+real=$(command -v systemctl)
+w=$(mktemp -d)
+trap 'rm -rf "$w"' EXIT
+cat > "$w/systemctl" <<EOF
+#!/bin/sh
+for a in "\$@"; do
+  case "\$a" in -*) continue ;; start|restart) exec $real --no-block "\$@" ;; esac
+  break
+done
+exec $real "\$@"
+EOF
+chmod 755 "$w/systemctl"
+sudo -n env PATH="$w:$PATH" plugroot up all 2>&1 | tail -n 3
+q=$(systemctl list-jobs --no-legend --no-pager 2>/dev/null | awk '$3 == "start" && $4 == "waiting" && $2 ~ /[.]service$/ { printf "%s%s", s, $2; s = " " }')
+if [ -n "$q" ]; then
+  echo "done=plugroot; queued until what they are ordered after is up (the tailnet: tailscale up): $q"
+else
+  echo done=plugroot
+fi'''
+
+# What lmice tweaks needs to compare the files it installs from a copy on
+# the machine with that copy (lmicego/copies.sh): its plan (services.plan,
+# run as the device's account with `--root` and its code folder, never
+# through sudo) names each copied file and each unit it writes; these say
+# what the plan does not print.
+[bridge.copies]
+# Its program inside its code folder (code): the one the plan runs.
+program = "bin/plugroot"
+# The files that declare its services, in the order it merges them (a later
+# service with the same id replaces an earlier one): a path is inside its
+# code folder, {state} is the state root its plan names.
+manifests = ["plugroot.toml", "plugroot.local.toml", "{state}/plugroot.local.toml"]
+# In those files: the [[table]] of a service, the key naming its unit and
+# the key naming the file the unit is written from (id names the service).
+service_table = "service"
+unit_key = "unit"
+unit_source_key = "unit_source"
+# Where it writes a unit no manifest gives a file for, as SCOPE/UNIT under
+# it (SCOPE system or user).
+generated = "{state}/.plugroot/generated/systemd"
+
+# Who can sign up to or look in on the Git forge it runs (lmice selfhost,
+# selfhostsignup.go): its own pages, read at its address as anyone would,
+# without an account. Forgejo and Gitea answer alike.
+[[signups]]
+services = ["forgejo", "gitea"]
+
+[[signups.check]]
+what = "sign-up"
+page = "/user/sign_up"
+closed_text = "Registration is disabled"
+open = "warn"
+fix = "[service] DISABLE_REGISTRATION = true in its app.ini"
+
+[[signups.check]]
+what = "looking in"
+page = "/explore/repos"
+closed_redirect = "/user/login"
+open = "info"
+fix = "[service] REQUIRE_SIGNIN_VIEW = true in its app.ini"

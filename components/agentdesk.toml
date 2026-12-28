@@ -1,0 +1,130 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.agentdesk"
+display_name = "agentdesk"
+version = "0.2.0"
+summary = "Standalone sealed desktops for AI agents: a throwaway Debian/Firefox desktop per session in a container, off the network and the host, isolation proven at every start, saved logins typed in without the agent seeing them, as an MCP server."
+component_type = "integration"
+standalone = true
+platforms = ["linux"]
+documentation = "https://github.com/katteke/agentdesk"
+
+[installation]
+package = "agentdesk"
+
+[capabilities]
+provides = ["agents.desktop.on", "agents.desktop.off", "agents.desktop.open", "agents.desktop.close", "agents.desktop.profiles", "agents.desktop.add", "agents.desktop.remove", "agents.desktop.mcp", "agents.desktop.probe", "agents.desktop.install", "agents.park", "agents.park.back"]
+requires = []
+optional = ["vault.fill"]
+
+[interfaces]
+mode = "command"
+commands = [
+  "/usr/bin/agentdesk status --format json",
+  "/usr/bin/agentdesk probe",
+  "/usr/bin/agentdesk health --format json",
+  "/usr/bin/agentdesk on --mcp claude --yes",
+  "/usr/bin/agentdesk off --yes",
+  "/usr/bin/agentdesk open PROFILE --yes",
+  "/usr/bin/agentdesk close PROFILE --yes",
+  "/usr/bin/agentdesk profiles",
+  "/usr/bin/agentdesk add PROFILE --folder ~/PATH --yes",
+  "/usr/bin/agentdesk remove PROFILE --yes",
+  "/usr/bin/agentdesk mcp",
+  "/usr/bin/agentdesk park --yes",
+  "/usr/bin/agentdesk park back --yes",
+]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "agentdesk keeps its profiles, viewer password and settings in ~/.config/agentdesk and each profile's sign-ins in its own Docker volume."
+backup_responsibility = "A profile's sign-ins live in its Docker volume on the device; the profiles list is made again by agentdesk on."
+
+[health]
+kind = "command"
+read_only = true
+timeout_ms = 5000
+
+# Its own full check (Docker, the image, the firewall unit, the profiles,
+# the secrets commands), about 0.1 s.
+[health.command]
+executable = "/usr/bin/agentdesk"
+args = ["health", "--format", "json"]
+
+# How LinuxMice reaches agentdesk on a device (ADR 0114). LinuxMice's code
+# names no product: `lmice agents desktop ...` and `lmice agents park` ask
+# for the capabilities below and run them on the agents device over the
+# fleet's SSH; `lmice agents desktop mcp` runs its MCP server there.
+[bridge]
+command = "agentdesk"
+json = ["--format", "json"]
+usage_exit = 2
+off = "agent desktops"
+install = "lmice tools roll agentdesk"
+update = "lmice tools roll agentdesk"
+setup = "git clone its repository (once public) into {checkouts}/agentdesk; lmice tools update agentdesk; sudo ~/.local/bin/agentdesk firewall install --yes; lmice agents desktop on -y"
+repair = "lmice agents desktop on -y; the firewall's unit: sudo ~/.local/bin/agentdesk firewall install --yes"
+config = [".config/agentdesk/profiles.toml"]
+purpose = "agent desktops: `lmice agents desktop on|off|open|close|profiles|add|remove|mcp|connect` and `lmice agents park [back]` run agentdesk on the agents device; saved logins come from lmice's vault through `lmice vault fill` (set by `lmice agents desktop on`)"
+
+[bridge.capabilities]
+"agents.desktop.on" = ["on"]
+"agents.desktop.off" = ["off"]
+"agents.desktop.open" = ["open"]
+"agents.desktop.close" = ["close"]
+"agents.desktop.profiles" = ["profiles"]
+"agents.desktop.add" = ["add"]
+"agents.desktop.remove" = ["remove"]
+"agents.desktop.mcp" = ["mcp"]
+"agents.desktop.probe" = ["probe"]
+"agents.desktop.install" = ["install"]
+"agents.park" = ["park"]
+"agents.park.back" = ["park", "back"]
+
+[[bridge.tool]]
+name = "agentdesk"
+binary = "~/.local/bin/agentdesk"
+repo = "{checkouts}/agentdesk"
+check = '''set -eu; GOPROXY=off GOTOOLCHAIN=local go vet . && GOPROXY=off GOTOOLCHAIN=local go test -count=1 .'''
+update = '''set -eu; CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$HOME/.local/bin/agentdesk.new" .; cp -p "$HOME/.local/bin/agentdesk" "$HOME/.local/bin/agentdesk.bak-$(date +%Y%m%d)" 2>/dev/null || true; mv -f "$HOME/.local/bin/agentdesk.new" "$HOME/.local/bin/agentdesk"'''
+# Go with no modules (rewritten in Go for no dependencies;
+# the Rust version took 24 crates). Linux only (Docker
+# and iptables): one static build per Linux target, named with the release's
+# version (`$v` in lmice tools publish); other targets are skipped.
+release = '''set -eu; case "$TARGET" in linux-*) ;; *) exit 0;; esac; arch=${TARGET#*-}; case "$arch" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) exit 0;; esac; mkdir -p "$OUT/bin"; GOOS=linux GOARCH=$arch CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags="-s -w -X main.Version=${v:-dev}" -o "$OUT/bin/agentdesk" .'''
+
+# The desktops once lived inside lmice: their profiles, viewer
+# password, parked windows and each profile's sign-ins (a Docker volume)
+# carry over to agentdesk's names once, before `lmice agents desktop on`
+# there. Copies only; lmice's old folder and volumes stay. The product
+# itself knows nothing of lmice (ADR 0114), so this lives here.
+[[step]]
+id = "carry-over"
+platforms = ["linux"]
+present = 'test -x "$HOME/.local/bin/agentdesk" && test -f "$HOME/.config/linuxmice/agent-desktop/profiles.toml"'
+done = 'test -f "$HOME/.config/agentdesk/.carried-over"'
+run = "set -eu; old=\"$HOME/.config/linuxmice/agent-desktop\"; new=\"$HOME/.config/agentdesk\"; day=$(date +%Y%m%d); mkdir -p \"$new\"; chmod 700 \"$new\"; for f in profiles.toml vnc-password; do [ -f \"$old/$f\" ] || continue; if [ -e \"$new/$f\" ] && ! cmp -s \"$old/$f\" \"$new/$f\"; then cp -p \"$new/$f\" \"$new/$f.bak-$day\"; fi; cp -p \"$old/$f\" \"$new/$f\"; done; ps=\"$HOME/.local/state/linuxmice/agent-park/windows\"; pn=\"$HOME/.local/state/agentdesk/park\"; if [ -s \"$ps\" ] && [ ! -s \"$pn/windows\" ]; then mkdir -p \"$pn\"; cp -p \"$ps\" \"$pn/windows\"; fi; img=agentdesk:1; docker image inspect \"$img\" >/dev/null 2>&1 || img=lmice-desktop:4; for v in $(docker volume ls -q --filter name=\"^lmice-desktop-profile-\"); do n=\"agentdesk-profile-${v#lmice-desktop-profile-}\"; docker volume inspect \"$n\" >/dev/null 2>&1 && continue; docker volume create \"$n\" >/dev/null; docker run --rm --network none --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add DAC_OVERRIDE --cap-add FOWNER --cap-add DAC_READ_SEARCH -v \"$v\":/from:ro -v \"$n\":/to --entrypoint sh \"$img\" -c \"cp -a /from/. /to/ && chown \\$(stat -c %u:%g /from) /to\"; echo \"carried $v to $n\"; done; touch \"$new/.carried-over\""
+wait_seconds = 600
+title = "Carry {device}'s agent desktops over to agentdesk"
+detail = "The agent desktops became their own product, agentdesk. Their profiles, viewer password, parked windows and each profile's browser sign-ins are copied once from lmice's old folder and volumes to agentdesk's; nothing old is removed."
+label = "Carry the agent desktops over on {device}…"
+note = "Run it before `lmice agents desktop on` there, so the profiles and sign-ins are agentdesk's from its first start."
+paths = ["~/.config/agentdesk/profiles.toml", "~/.config/agentdesk/vnc-password"]
+
+# The firewall's own system unit: once, as root, on the agents device.
+[[step]]
+id = "firewall-unit"
+platforms = ["linux"]
+present = 'test -x "$HOME/.local/bin/agentdesk"'
+done = 'systemctl is-active --quiet agentdesk-firewall.service'
+run = 'sudo -n "$HOME/.local/bin/agentdesk" firewall install --yes'
+wait_seconds = 120
+title = "Give the agent desktops' firewall its own system unit on {device}"
+detail = "agentdesk keeps agent desktops off the home network, the tailnet and {device} itself with a firewall chain. Until it has its own system unit it is put back through sudo at every start; the unit keeps it from boot without sudo (a root-owned script with the rules only)."
+label = "Install the desktops' firewall unit on {device}…"
+note = "Where sudo asks for a password, run it in a terminal on {device} instead: sudo ~/.local/bin/agentdesk firewall install --yes. `agentdesk health` then says the firewall is kept by its unit."
+paths = ["/etc/systemd/system/agentdesk-firewall.service"]

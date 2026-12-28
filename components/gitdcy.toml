@@ -1,0 +1,171 @@
+schema_version = "linuxmice.component.v1"
+id = "katteke.gitdcy"
+display_name = "GitDCY"
+version = "0.1.0"
+summary = "Standalone Git lifecycle tool: repositories across devices, each repository's rules and push check, every checkout scanned against them with reminders about work left lying around, checkouts and repository facts, all as JSON."
+component_type = "integration"
+standalone = true
+platforms = ["linux", "macos", "windows"]
+documentation = "https://github.com/mmdmcy/gitdcy"
+
+[installation]
+package = "gitdcy"
+
+[capabilities]
+provides = ["git.status.read", "git.rules.read", "git.rules.check", "git.rules.where", "git.rules.scan", "git.checkouts.read", "git.checkouts.cached", "git.checkouts.update", "git.checkouts.facts", "git.relate", "git.carry.send", "git.carry.place", "git.carry.aside"]
+requires = []
+optional = ["hub.catalog"]
+
+[interfaces]
+mode = "command"
+commands = [
+  "/usr/bin/gitdcy status --format json",
+  "/usr/bin/gitdcy rules --format json",
+  "/usr/bin/gitdcy rules check --format json",
+  "/usr/bin/gitdcy rules scan --format json",
+  "/usr/bin/gitdcy checkouts --format json",
+  "/usr/bin/gitdcy checkouts --no-fetch --format json",
+  "/usr/bin/gitdcy checkouts --no-fetch --facts --format json",
+  "/usr/bin/gitdcy checkouts update --format json",
+  "/usr/bin/gitdcy relate --stdin --format json",
+  "/usr/bin/gitdcy carry send DEST --from NAME --operation ID",
+  "/usr/bin/gitdcy carry place --from NAME --operation ID",
+  "/usr/bin/gitdcy carry aside --as REF",
+]
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "GitDCY reads repository metadata; each repository owner retains data ownership."
+backup_responsibility = "Repository owners back up repositories; GitDCY owns no shared database."
+
+[health]
+kind = "command"
+read_only = true
+timeout_ms = 3000
+
+# `gitdcy doctor` walks every repository and can take a minute.
+[health.command]
+executable = "/usr/bin/gitdcy"
+args = ["--help"]
+
+# How LinuxMice reaches GitDCY on a device (ADR 0114). LinuxMice's code names
+# no product: the bridge (crates/lmice/src/features/bridge.rs) reads this.
+[bridge]
+command = "gitdcy"
+json = ["--format", "json"]
+# Its answers are an envelope: the result under `data`, a failure under `error`.
+result = "data"
+usage_exit = 2
+windows = true
+off = "git management"
+install = "lmice tools roll gitdcy"
+# A native Windows PC takes gitdcy.exe from the fleet's install site, beside
+# lmice.exe and checked as lmice.exe is (its checksum and its signature
+# against lmice's release key); the install site carries it once the release
+# host's `lmice tools installer build --with` names it. Until then every push
+# from the PC is refused: `lmice guard push` fails closed.
+install_windows = "lmice tools roll gitdcy -d {device} on the fleet's controller (gitdcy.exe from the install site beside lmice.exe, signed; a PC that updates itself: $env:LMICE_WITH = 'gitdcy'; lmice tools update -y)"
+update = "lmice tools roll gitdcy"
+setup = "git clone https://github.com/mmdmcy/gitdcy {checkouts}/gitdcy; lmice tools update gitdcy"
+# Settings moved to TOML in gitdcy fb43967; the .yaml names stay
+# until every device has run a converting build once.
+config = [".config/gitdcy/workspace.toml", ".config/gitdcy/local.toml", "Library/Application Support/dev.gitdcy.GitDCY/workspace.toml", "Library/Application Support/dev.gitdcy.GitDCY/local.toml", ".config/gitdcy/workspace.yaml", "Library/Application Support/dev.gitdcy.GitDCY/workspace.yaml"]
+purpose = "git management: each repository's rules and the push check (`gitdcy rules`; `lmice guard` and Attention read every checkout against them, and the reminders about work left lying around, from `gitdcy rules scan`), the fleet file's checkouts (`lmice checkouts` asks it on each device), every repository fact `lmice sync`, `leave`, `back` and `lmice workspace` read, how two commits relate there (`gitdcy relate`) and the Git work they move (`gitdcy carry send`, `place`, `aside`; without it they stop and say so), and workspace sync on its own (`gitdcy status`, `gitdcy sync --all`)"
+# The first line of the pre-push hook `gitdcy rules install` writes into a
+# checkout: the global hook does not run that check twice.
+hook_mark = "# gitdcy rules check: before every push"
+
+# On a Windows PC, `lmice agents setup` points gitdcy at the fleet's
+# repository rules, as the tool's restart recipe below does on Linux and
+# macOS: `key` is written at the top of `file` (%VAR% read from the PC's
+# environment, / for Windows' \) as the full path of `fleet_file` in the
+# fleet folder's checkout, when the fleet folder has it and the file sets
+# no `key` yet; the file before is kept as .bak-DATE, and one set by hand is
+# kept. gitdcy's config folder on Windows is %APPDATA%\gitdcy\GitDCY\config
+# (gitdcy's paths.go). A remote's port is dropped before a rule is matched
+# (`http://host:3000/org/r.git` matches `host/org/`); a rule written with
+# the port never matches, so such a push is refused.
+[bridge.windows_setting]
+file = "%APPDATA%/gitdcy/GitDCY/config/local.toml"
+key = "rules_file"
+fleet_file = "repos.toml"
+
+# What LinuxMice features ask it for, and the words each runs.
+[bridge.capabilities]
+"git.checkouts.read" = ["checkouts"]
+# The same without fetching: ahead, behind and local changes as of the last
+# fetch there. `lmice checkouts` reads a native Windows PC this way over SSH,
+# where git's fetch through Windows' ssh.exe hangs in the SSH session
+# (Windows' ssh.exe never ends there when a standard handle is a pipe).
+"git.checkouts.cached" = ["checkouts", "--no-fetch"]
+"git.checkouts.update" = ["checkouts", "update"]
+"git.checkouts.facts" = ["checkouts", "--no-fetch", "--facts"]
+"git.rules.read" = ["rules"]
+"git.rules.check" = ["rules", "check", "--stdin"]
+# Whether a repository's rules let it go to a remote, before anything is
+# pushed (`lmice github mirror` skips a copy its rules keep elsewhere); the
+# repository and the remote's name and URL follow.
+"git.rules.where" = ["rules", "check", "--format", "json"]
+# Every checkout on a device against its rule, what already reached a remote,
+# and the reminders about work left lying around (ADR 0113 point 4).
+"git.rules.scan" = ["rules", "scan"]
+# How two commits relate (workspace's ancestry check), and moving work between
+# two checkouts (sync, leave, back, carry): the steps run these in their own
+# scripts on each device, beside the fleet's SSH.
+"git.relate" = ["relate"]
+"git.carry.send" = ["carry", "send"]
+"git.carry.place" = ["carry", "place"]
+"git.carry.aside" = ["carry", "aside"]
+
+[[bridge.tool]]
+name = "gitdcy"
+binary = "~/.local/bin/gitdcy"
+repo = "{checkouts}/gitdcy"
+update = '''set -eu; CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$HOME/.local/bin/gitdcy.new" .; cp -p "$HOME/.local/bin/gitdcy" "$HOME/.local/bin/gitdcy.bak-$(date +%Y%m%d)" 2>/dev/null || true; mv -f "$HOME/.local/bin/gitdcy.new" "$HOME/.local/bin/gitdcy"'''
+# Go since gitdcy 037033f (zero modules): one static build per
+# target, cross-compiled on the release host; a target Go is not set up for is skipped.
+# windows-x86_64 too (gitdcy.exe; `windows = true` has
+# `lmice tools publish` build that target): a native Windows PC takes it from
+# the install site, and `lmice tools roll gitdcy` brings it to every one.
+windows = true
+release = '''set -eu; os=${TARGET%%-*}; arch=${TARGET#*-}; case "$arch" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) exit 0;; esac; exe=gitdcy; case "$os" in linux|darwin) ;; windows) exe=gitdcy.exe;; *) exit 0;; esac; mkdir -p "$OUT/bin"; GOOS=$os GOARCH=$arch CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$OUT/bin/$exe" .'''
+# Every day, in the daily job (`lmice tools install --update`), whether or not
+# gitdcy changed: the checkout holding the rules file it checks pushes against
+# (rules_file in its local.toml, normally the fleet folder's repos.toml) is
+# fast-forwarded by gitdcy itself, only when behind with no local changes or
+# commits, never merged; with no rules file it says so and succeeds. Without
+# it a device can check pushes against a copy hundreds of commits old.
+daily = '"$HOME/.local/bin/gitdcy" checkouts update --rules'
+# After every install and build on Linux and macOS (each roll, release or
+# not; a Windows PC gets the same from [bridge.windows_setting]): gitdcy finds the
+# fleet's repository rules, repos.toml in the fleet folder, only through
+# `rules_file` in its own local.toml, in its config folder (~/.config/gitdcy,
+# or ~/Library/Application Support/dev.gitdcy.GitDCY on a Mac). The line is
+# written at the top of that file when the fleet folder has repos.toml and no
+# rules_file is set; one someone set is kept, the file before is kept as
+# .bak-DATE, and a YAML settings file not converted yet is left alone. It says
+# a line only when it changed something or could not, and never fails the
+# install. Without it a Mac's gitdcy read no rules, so the
+# fleet's allow list did not apply and Attention raised an allowed address as
+# personal data that reached a remote.
+restart = '''( rules="${LMICE_FLEET:-$HOME/.config/linuxmice/fleet}/repos.toml"
+  case "$(uname -s)" in
+    Darwin) dir="$HOME/Library/Application Support/dev.gitdcy.GitDCY" ;;
+    *) case "${XDG_CONFIG_HOME:-}" in /*) dir="$XDG_CONFIG_HOME/gitdcy" ;; *) dir="$HOME/.config/gitdcy" ;; esac ;;
+  esac
+  f="$dir/local.toml"
+  if [ ! -f "$rules" ] || grep -Eqs '^[[:space:]]*rules_file[[:space:]]*=' "$f"; then
+    :
+  elif [ ! -f "$f" ] && [ -f "$dir/local.yaml" ]; then
+    echo "gitdcy's settings here are still YAML ($dir/local.yaml), so its rules_file was not set: run any gitdcy command here once (it converts them), then roll gitdcy again"
+  else
+    case "$rules" in
+      *[\"\\]*) echo "gitdcy: the fleet's rules file $rules has a quote or backslash in its path; set rules_file in $f by hand" ;;
+      *) { mkdir -p "$dir" && { [ ! -f "$f" ] || { cp -p "$f" "$f.bak-$(date +%Y%m%d-%H%M%S)" && cp -p "$f" "$f.lmice-new"; }; } && { printf 'rules_file = "%s"\n' "$rules" && { [ ! -f "$f" ] || cat "$f"; }; } > "$f.lmice-new" && mv -f "$f.lmice-new" "$f" && echo "gitdcy reads the fleet's repository rules: rules_file in $f"; } || echo "gitdcy: rules_file could not be written into $f; add this line at its top by hand: rules_file = \"$rules\"" ;;
+    esac
+  fi ) || true'''

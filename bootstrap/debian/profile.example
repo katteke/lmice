@@ -1,0 +1,58 @@
+# LinuxMice dogfood bootstrap profile schema 1. This synthetic example is not a
+# product default; real endpoint profiles belong in ignored private state.
+schema 1
+
+# Roles are additive and may be repeated. `laptop` adds battery management
+# (tlp) and belongs on portable endpoints only.
+role workstation
+# role development
+# role laptop
+repo-root ~/workspaces
+
+# External package sources and tools are opt-in. The bootstrap uses
+# vendor-documented APT repositories and never downloads a script into a shell.
+# external mise
+# external codex
+# external hermes
+# external brave
+# external tailscale
+
+# Repositories are explicit so a reset does not silently clone every repository
+# an account can see.
+repo example/example-project
+
+# Pins place applications in the Cinnamon menu favorites and the panel
+# grouped-window-list. Only applications the roles install may be pinned.
+pin nemo.desktop
+pin org.gnome.Terminal.desktop
+
+# Components are tools by the plain name `lmice tools` lists: installed from
+# their signed release through lmice, or by the checkout's own install.sh.
+# Each project's own deployment stays responsible for services and secrets.
+# component gitdcy
+# component mbx
+
+# Autostart remains explicit and separate from a panel pin.
+# autostart fluttairbar.desktop
+# A disabled autostart is also explicit; it writes a standard per-user
+# override without deleting unrelated or system-owned autostart entries.
+# autostart-disabled fluttairbar.desktop
+
+# Desktop policy is explicit rather than inferred from one operator's current
+# session. Organizations may omit either value to keep the existing setting.
+# panel-height 64
+# group-windows false
+# window-title-display application
+# Cinnamon full-color panel icons use native sizes; `auto` follows the panel.
+# panel-icon-size 48
+
+# Shell PATH and GTK settings are narrow, native, and reproducible. Agent
+# credentials and private harness state remain outside this profile.
+# Keep managed Rust and agent command links discoverable in normal shells.
+# shell-path ~/.local/bin
+# gtk-theme Adwaita
+# gtk-icon-theme Mint-Y
+
+# Git cannot restore ignored documents, databases, browser state, or .env files.
+# Declare those paths so plan/doctor keeps the separate backup boundary visible.
+# data ~/Documents/example-data

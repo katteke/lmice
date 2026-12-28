@@ -1,0 +1,1 @@
+{"product":"LinuxMice","id":"ID","unix_seconds":0,"component":"lmice","action":"upkeep","outcome":"success","target":null,"dry_run":false,"details":{"command":"lmice upkeep -d pc1","device":"pc1","user":"jane","via":"terminal"}}

@@ -1,0 +1,5 @@
+{
+  "schema_version": "linuxmice.windows.space.v1",
+  "device": "pc1",
+  "text": "C: 120.5 GB free of 475.7 GB\n\nBoot loggers writing into user folders (they start at every boot):\n  none\n\nWSL disks:\n     40.2 GB  Ubuntu\n\nBig folders:\n      3.1 GB  C:\\Users\\alice\\AppData\\Local\\Temp\n     12.0 GB  C:\\Users\\alice\\Downloads\n\nLargest in Temp:\n      1.0 GB  setup.log\n"
+}

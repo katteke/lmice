@@ -1,0 +1,8 @@
+port=tcp|*:7000|ControlCe
+port=tcp|*:7000|ControlCe
+port=tcp|*:5000|ControlCe
+port=tcp|*:5000|ControlCe
+port=tcp|*:49152|rapportd
+port=tcp|*:49152|rapportd
+port=tcp|100.64.0.9:59001|ExampleRem
+macos_firewall=1|off|disabled|ENABLED|ENABLED

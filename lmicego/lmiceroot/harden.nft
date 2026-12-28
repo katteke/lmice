@@ -1,0 +1,22 @@
+# lmice harden (LinuxMice ADR 0101): drop incoming TCP packets that carry
+# IPv4 options, before connection tracking. Ordinary TCP never has them.
+table ip lmice_harden
+delete table ip lmice_harden
+table ip lmice_harden {
+  chain prerouting {
+    type filter hook prerouting priority -300; policy accept;
+    meta l4proto tcp ip hdrlength gt 5 counter drop
+  }
+}
+# Drop incoming IPv6 fragments before connection tracking reassembles them
+# (priority -450, ahead of nf_defrag_ipv6 at -400): its reassembly is where
+# CVE-2026-139281 lets a sender make conntrack record one transport tuple
+# while another is delivered. Loopback keeps its own large datagrams.
+table ip6 lmice_harden6
+delete table ip6 lmice_harden6
+table ip6 lmice_harden6 {
+  chain prerouting {
+    type filter hook prerouting priority -450; policy accept;
+    iif != lo exthdr frag exists counter drop
+  }
+}

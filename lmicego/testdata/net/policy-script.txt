@@ -1,0 +1,8 @@
+set -eu
+sudo -n true 2>/dev/null || { echo "error=needs passwordless sudo on the hub"; exit 3; }
+stamp=$(date +%Y%m%d-%H%M%S)
+for f in /etc/ufw/user.rules /etc/ufw/user6.rules; do sudo -n cp -p "$f" "$f.bak-$stamp"; done
+sudo -n ufw route insert 1 allow in on lmice0 out on lmice0 proto tcp from 10.77.0.2 to 10.77.0.0/24 port 22 comment 'lmice net: box1 may SSH to members' >/dev/null
+sudo -n ufw route deny in on lmice0 out on lmice0 comment 'lmice net: nothing else between members' >/dev/null
+sudo -n ufw route delete allow in on lmice0 out on lmice0 >/dev/null 2>&1 || true
+sudo -n ufw status | grep -c 'lmice net' | sed 's/^/rules=/'

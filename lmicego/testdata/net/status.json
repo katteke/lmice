@@ -1,0 +1,44 @@
+{
+  "schema_version": "linuxmice.net.v1",
+  "hub": "hub1",
+  "hub_address": "10.77.0.1/24",
+  "endpoint": "192.0.2.10:51820",
+  "members": [
+    {
+      "name": "box1",
+      "address": "10.77.0.2",
+      "public_key": "BOX1keyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "seen_seconds_ago": 30,
+      "from": "198.51.100.7",
+      "received_bytes": 123456,
+      "sent_bytes": 7890123,
+      "preshared_key": true
+    },
+    {
+      "name": "box2",
+      "address": "10.77.0.3",
+      "public_key": "BOX2keyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "seen_seconds_ago": null,
+      "from": "",
+      "received_bytes": 0,
+      "sent_bytes": 0,
+      "preshared_key": true
+    },
+    {
+      "name": "phone1",
+      "address": "10.77.0.5",
+      "public_key": "PHONEkeyAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+      "seen_seconds_ago": 90000,
+      "from": "203.0.113.9",
+      "received_bytes": 5000,
+      "sent_bytes": 12000000000,
+      "preshared_key": false
+    }
+  ],
+  "could_join": [
+    "box3"
+  ],
+  "this_device": "box4",
+  "this_is_member": false,
+  "detail": "3 members, 1 connected now"
+}

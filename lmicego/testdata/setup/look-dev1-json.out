@@ -1,0 +1,257 @@
+{
+  "schema_version": "linuxmice.setup.v1",
+  "device": "dev1",
+  "source": "dev1",
+  "setup_path": "dev1:~/.config/linuxmice/setup.toml",
+  "source_system": "debian",
+  "system": "debian",
+  "omarchy": false,
+  "sudo": true,
+  "executed": false,
+  "counts": {
+    "ok": 14,
+    "missing": 13,
+    "unavailable": 5,
+    "review": 0,
+    "skipped": 1,
+    "added": 0,
+    "failed": 0
+  },
+  "items": [
+    {
+      "kind": "package",
+      "name": "git",
+      "target": "git",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "ripgrep",
+      "target": "ripgrep",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "fd-find",
+      "target": "fd-find",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "python3-requests",
+      "target": "python3-requests",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "wireguard-tools",
+      "target": "wireguard-tools",
+      "state": "missing",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "libfoo-dev",
+      "target": "libfoo-dev",
+      "state": "missing",
+      "detail": "here only as another package's dependency"
+    },
+    {
+      "kind": "package",
+      "name": "mint-meta",
+      "target": "",
+      "state": "skipped",
+      "detail": "listed under skip"
+    },
+    {
+      "kind": "package",
+      "name": "localpkg",
+      "target": "localpkg",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "nosuchpkg",
+      "target": "nosuchpkg",
+      "state": "unavailable",
+      "detail": "not in the package sources here; add a [rename.debian] entry, skip it, or add its source"
+    },
+    {
+      "kind": "package",
+      "name": "twinpkg",
+      "target": "twinpkg",
+      "state": "unavailable",
+      "detail": "not in the package sources here; add a [rename.debian] entry, skip it, or add its source"
+    },
+    {
+      "kind": "package",
+      "name": "golang-go",
+      "target": "golang-go",
+      "state": "missing",
+      "detail": ""
+    },
+    {
+      "kind": "package",
+      "name": "code",
+      "target": "code",
+      "state": "unavailable",
+      "detail": "not in the package sources here; add a [rename.debian] entry, skip it, or add its source"
+    },
+    {
+      "kind": "package",
+      "name": "htop",
+      "target": "htop",
+      "state": "missing",
+      "detail": "here only as another package's dependency"
+    },
+    {
+      "kind": "package",
+      "name": "newtool",
+      "target": "newtool",
+      "state": "missing",
+      "detail": ""
+    },
+    {
+      "kind": "program",
+      "name": "mise",
+      "target": "mise",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "language",
+      "name": "go",
+      "target": "go",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "language",
+      "name": "node",
+      "target": "node",
+      "state": "missing",
+      "detail": "with mise, from its settings here"
+    },
+    {
+      "kind": "runtime",
+      "name": "node@22.1.0",
+      "target": "node@22.1.0",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "runtime",
+      "name": "node@24.2.0",
+      "target": "node@24.2.0",
+      "state": "missing",
+      "detail": "with mise"
+    },
+    {
+      "kind": "runtime",
+      "name": "uv@0.5.1",
+      "target": "uv@0.5.1",
+      "state": "missing",
+      "detail": "with mise"
+    },
+    {
+      "kind": "default",
+      "name": "node",
+      "target": "node@24.2.0",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "default",
+      "name": "uv",
+      "target": "uv@0.5.1",
+      "state": "missing",
+      "detail": "mise's default uv: mise use --global uv@0.5.1"
+    },
+    {
+      "kind": "shell",
+      "name": "bash",
+      "target": "~/.bashrc",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "shell",
+      "name": "shims",
+      "target": "~/.profile",
+      "state": "missing",
+      "detail": "mise's programs on PATH (~/.profile)"
+    },
+    {
+      "kind": "flatpak",
+      "name": "org.example.App",
+      "target": "org.example.App",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "flatpak",
+      "name": "org.example.Other",
+      "target": "org.example.Other",
+      "state": "missing",
+      "detail": ""
+    },
+    {
+      "kind": "repo",
+      "name": "other",
+      "target": "git@example.org:alice/other.git",
+      "state": "missing",
+      "detail": ""
+    },
+    {
+      "kind": "repo",
+      "name": "proj",
+      "target": "git@example.org:alice/proj.git",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "tool",
+      "name": "lmice",
+      "target": "lmice",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "program",
+      "name": "tool1",
+      "target": "tool1",
+      "state": "missing",
+      "detail": "from its vendor's release https://example.org/dl/tool1-0.3.tar.gz, checked against its published sha256 and its vendor's signature"
+    },
+    {
+      "kind": "program",
+      "name": "tool2",
+      "target": "tool2",
+      "state": "unavailable",
+      "detail": "no checkable source (its vendor: https://example.org/tool2): put its vendor's release file in url and the sha256 its vendor published in sha256, or install it by hand; never installed unchecked"
+    },
+    {
+      "kind": "file",
+      "name": "~/.gitconfig",
+      "target": "~/.gitconfig",
+      "state": "ok",
+      "detail": ""
+    },
+    {
+      "kind": "file",
+      "name": "~/.config/mise/config.toml",
+      "target": "~/.config/mise/config.toml",
+      "state": "unavailable",
+      "detail": "missing here and no other device to copy from (use --like DEVICE)"
+    }
+  ],
+  "next": [],
+  "detail": "dev1: 13 to add, 0 to confirm first, 5 can't be added (its own setup)",
+  "confirmed": [],
+  "notes": []
+}

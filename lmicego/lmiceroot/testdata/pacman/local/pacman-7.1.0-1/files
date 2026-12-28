@@ -1,0 +1,7 @@
+%FILES%
+etc/pacman.conf
+usr/bin/pacman
+
+%BACKUP%
+etc/pacman.conf	(null)
+etc/makepkg.conf	aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

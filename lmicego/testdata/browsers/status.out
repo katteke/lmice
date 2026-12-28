@@ -1,0 +1,19 @@
+Your extensions:
+  linuxmice-passwords    LinuxMice Passwords 0.3.1 (from ~/Documents/github/linuxmice/extensions/linuxmice-passwords)
+  level-meter            LevelMeter 2.6 (from ~/src/level-meter)
+  notes-helper           no manifest.json in ~/src/notes-helper on box1
+
+box1
+  Brave (deb)
+    "Personal" (Default): 3 extensions; linuxmice-passwords missing, level-meter outdated, notes-helper missing
+    "Work" (Profile 2): 1 extensions; linuxmice-passwords missing, level-meter elsewhere, notes-helper missing
+    "Ten" (Profile 10): 0 extensions; linuxmice-passwords missing, level-meter missing, notes-helper missing
+    "Guest Profile" (Guest Profile): 0 extensions; linuxmice-passwords missing, level-meter missing, notes-helper missing
+  Google Chrome (flatpak)
+    "Person 1" (Default): 1 extensions; linuxmice-passwords missing, level-meter missing, notes-helper missing
+  Firefox (deb)
+    "default-release" (abcd.default-release): 3 extensions; linuxmice-passwords missing, level-meter installed, notes-helper unsupported
+  LibreWolf (deb)
+    "default" (wxyz.default): 2 extensions; linuxmice-passwords outdated, level-meter outdated, notes-helper unsupported
+  staged: level-meter 2.5 in /home/NAME/.local/share/linuxmice/extensions/level-meter
+

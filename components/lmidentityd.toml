@@ -1,0 +1,109 @@
+# lmice's bridge to lmidentityd, a product of its own with its own
+# repository. lmice installs, updates and restarts it
+# with the recipe below, reads its health here, and asks it through the
+# words below (ADR 0114): lmice's code names no sign-in service. The id and
+# package names stay what they were, so nothing that names them changes.
+schema_version = "linuxmice.component.v1"
+id = "linuxmice.identity"
+display_name = "lmidentityd (sign-in)"
+version = "0.1.0"
+summary = "lmidentityd, a separate product: single-organization OIDC sign-in with passwords and authenticator apps; lmice installs and watches it."
+component_type = "identity"
+standalone = true
+platforms = ["debian-13", "ubuntu-24.04"]
+documentation = "https://github.com/katteke/lmidentityd"
+
+[installation]
+package = "linuxmice-identity"
+service = "lmidentityd.service"
+
+[capabilities]
+provides = [
+    "identity.oidc",
+    "identity.access",
+    "identity.user.password",
+    "identity.user.rename",
+    "identity.user.email",
+    "identity.session.length",
+    "identity.totp.enroll",
+    "identity.totp.confirm",
+    "identity.totp.remove",
+    "identity.recovery",
+    "identity.client.add",
+    "identity.client.redirect",
+    "identity.client.rotate",
+]
+requires = []
+optional = ["hub.catalog"]
+
+[interfaces]
+mode = "loopback-http"
+commands = []
+endpoints = ["http://127.0.0.1:8443/healthz"]
+
+[authentication]
+required = []
+optional = []
+provides = ["oidc"]
+
+[data]
+ownership = "Identity-owned records in identity.json (an older identity.sqlite3 kept, unused); no other component reads them."
+backup_responsibility = "identity.json and the signing material together, in the host's nightly backup; put back by lmice fleet rebuild (backup_data below)."
+
+[health]
+kind = "http"
+read_only = true
+timeout_ms = 1500
+
+[health.http]
+url = "http://127.0.0.1:8443/healthz"
+expected_status = 200
+
+[bridge]
+command = "lmidentityd"
+# `lmice identity` (the sign-in service's accounts) is the vault module's.
+module = "vault"
+off = "the sign-in service (lmice identity, lmice sso)"
+install = "lmice tools install lmidentityd --device {device}"
+update = "lmice tools roll lmidentityd"
+setup = "lmice tools install lmidentityd --device DEVICE, then lmice identity setup --user NAME in a terminal there"
+purpose = "sign-in for people and apps (OIDC, passwords, authenticator apps): `lmice identity` manages its accounts, `lmice sso` moves an app to it"
+# Its settings and stores, as a nightly backup holds them, and where lmice
+# fleet rebuild puts them back (the JSON store, and the older database
+# beside it).
+backup_data = [
+    ["linuxmice-identity/config", "~/.config/linuxmice-identity"],
+    ["linuxmice-identity/state/identity.sqlite3", "~/.local/share/linuxmice-identity/identity.sqlite3"],
+    ["linuxmice-identity/state/identity.json", "~/.local/share/linuxmice-identity/identity.json"],
+]
+
+# What lmice asks the sign-in service, each with lmice's own flags after the
+# words (crates/lmice/src/features/identity.rs, org.rs and vault.rs,
+# lmicego/sso.go and sso-switch.sh). It runs with the service's settings
+# (~/.config/linuxmice-identity/identity.env in its environment) and answers
+# in JSON; a password comes on standard input, never on the command line.
+[bridge.capabilities]
+"identity.access" = ["access"]
+"identity.user.password" = ["user-password"]
+"identity.user.rename" = ["user-rename"]
+"identity.user.email" = ["user-email"]
+"identity.session.length" = ["session-length"]
+"identity.totp.enroll" = ["totp-enroll"]
+"identity.totp.confirm" = ["totp-confirm"]
+"identity.totp.remove" = ["totp-remove"]
+"identity.recovery" = ["recovery-generate"]
+"identity.client.add" = ["client-add"]
+"identity.client.redirect" = ["client-redirect-add"]
+"identity.client.rotate" = ["client-secret-rotate"]
+
+# Go since ADR 0124 (x/crypto vendored), in its own repository: every
+# commit there counts, so it needs no watch path.
+[[bridge.tool]]
+name = "lmidentityd"
+binary = "~/.local/bin/lmidentityd"
+repo = "{checkouts}/lmidentityd"
+update = '''set -eu; tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT; v=$(git log -1 --format=%cd --date=format:%Y.%m.%d)-$(git rev-parse --short=10 HEAD); CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.Version=$v" -o "$tmp" .; cp -p "$HOME/.local/bin/lmidentityd" "$HOME/.local/bin/lmidentityd.bak-$(date +%Y%m%d)" 2>/dev/null || true; install -m 755 "$tmp" "$HOME/.local/bin/lmidentityd.new"; mv -f "$HOME/.local/bin/lmidentityd.new" "$HOME/.local/bin/lmidentityd"'''
+restart = '''systemctl --user try-restart linuxmice-identity.service 2>/dev/null && systemctl --user is-active --quiet linuxmice-identity.service && echo 'restarted linuxmice-identity.service'; true'''
+# Its own tests in its own repository, before any target is built.
+check = '''go vet ./... && go test -count=1 ./...'''
+release = '''CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.Version=$v" -o "$OUT/bin/lmidentityd" .'''

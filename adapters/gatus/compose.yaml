@@ -1,0 +1,48 @@
+# Gatus (Apache-2.0): checks a list of sites and services on an interval,
+# alerts when one fails and when it is back, and shows their history as a
+# status page. Set up the same way on every host by gatusctl (README.md
+# beside this file). Every host value comes from the .env file that
+# `gatusctl install` writes beside this copy (0600: it also holds the
+# secrets `gatusctl set` adds); the container reads the same file.
+#
+# The host's network, so a check reaches what the host reaches (its tailnet
+# names, its own loopback services); Gatus itself listens on 127.0.0.1 only
+# (config/lmice.yaml), and an HTTPS front (Tailscale Serve) offers it. The
+# configuration is config/ in this folder: lmice.yaml (listening, storage,
+# sign-in) and checks/ (the owner's checks, copied in by gatusctl install).
+# The image is pinned by digest and moves only by a reviewed change to this
+# file (the 14-day rule; a release that fixes a known vulnerability is taken
+# at once). For now it is the publisher's own build
+# of its main branch (revision 5890e28d, pushed 2026-11-15), which links no
+# brotli code: v5.38.0 linked github.com/andybalholm/brotli v1.2.1
+# (GO-2026-6888). Back to a vX.Y.Z tag once a release is newer than that.
+name: ${GATUS_NAME:-gatus}
+services:
+  gatus:
+    image: twinproduction/gatus:latest@sha256:1ae02e9f2964fe08134dbe87fb8029393a264927aa239e8961fd057873ac1193
+    container_name: ${GATUS_NAME:-gatus}
+    user: "${PUID:?set PUID in .env}:${PGID:?set PGID in .env}"
+    restart: unless-stopped
+    network_mode: host
+    env_file:
+      - .env
+    environment:
+      GATUS_CONFIG_PATH: /config
+      TZ: "${TZ:-UTC}"
+    volumes:
+      - ./config:/config:ro
+      - ${GATUS_DATA:?set GATUS_DATA in .env}:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 128m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

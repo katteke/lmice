@@ -1,0 +1,37 @@
+{
+  "json_format_version": [1, 0],
+  "smartctl": {"version": [7, 4], "exit_status": 0},
+  "device": {"name": "/dev/nvme0", "info_name": "/dev/nvme0", "type": "nvme", "protocol": "NVMe"},
+  "model_name": "Samsung SSD 970 EVO Plus 1TB",
+  "nvme_total_capacity": 1000204886016,
+  "smart_support": {"available": true, "enabled": true},
+  "smart_status": {"passed": true, "nvme": {"value": 0}},
+  "nvme_smart_health_information_log": {
+    "critical_warning": 0,
+    "temperature": 38,
+    "available_spare": 100,
+    "available_spare_threshold": 10,
+    "percentage_used": 3,
+    "data_units_read": 21402135,
+    "data_units_written": 30528311,
+    "host_reads": 241893012,
+    "host_writes": 503122109,
+    "controller_busy_time": 1201,
+    "power_cycles": 1830,
+    "power_on_hours": 6411,
+    "unsafe_shutdowns": 97,
+    "media_errors": 0,
+    "num_err_log_entries": 2511,
+    "warning_temp_time": 0,
+    "critical_comp_time": 0
+  },
+  "temperature": {"current": 38},
+  "power_cycle_count": 1830,
+  "power_on_time": {"hours": 6411},
+  "nvme_self_test_log": {
+    "current_self_test_operation": {"value": 0, "string": "No self-test in progress"},
+    "table": [
+      {"self_test_code": {"value": 1, "string": "Short"}, "self_test_result": {"value": 0, "string": "Completed without error"}, "power_on_hours": 6400}
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+avail=wireguard-tools|repo
+avail=nosuchpkg|none
+avail=twinpkg|none
+avail=newtool|repo
+avail=golang-go|repo
+avail=code|none
+avail=localpkg|none
+avail=htop|repo
+avail=libfoo-dev|repo
+names=done
+lookup=done

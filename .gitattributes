@@ -1,0 +1,3 @@
+# Shell scripts run on Linux and macOS, also when copied from a Windows clone (Git for
+# Windows checks text out with CRLF by default, which sh refuses).
+*.sh text eol=lf

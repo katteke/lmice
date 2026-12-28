@@ -1,0 +1,36 @@
+{
+  "schema_version": "linuxmice.vault-requests.v1",
+  "requests": [
+    {
+      "id": "a2",
+      "secret": "business/stripe",
+      "purpose": "use business/stripe for http,run",
+      "via": "a program",
+      "at": 1700000000,
+      "answer": "",
+      "kind": "uses",
+      "change": "http,run",
+      "expires": 4102444800
+    },
+    {
+      "id": "a3",
+      "secret": "business/shop-test",
+      "purpose": "use business/shop-test for run,http",
+      "via": "Claude",
+      "at": 1700000100,
+      "answer": "",
+      "kind": "uses",
+      "change": "run,http",
+      "expires": 4102444800
+    },
+    {
+      "id": "a1",
+      "secret": "work/mail",
+      "purpose": "GET https://mail.example.com/inbox",
+      "via": "Claude",
+      "at": 1700000500,
+      "answer": "",
+      "expires": 4102444800
+    }
+  ]
+}

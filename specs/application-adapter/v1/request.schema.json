@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:lmice:spec:application-adapter:v1:request",
+  "title": "LinuxMice application adapter request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "application_id",
+    "operation",
+    "manifest",
+    "plan_digest",
+    "approved"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "linuxmice.application-request.v1"
+    },
+    "application_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{2,127}$"
+    },
+    "operation": {
+      "enum": ["status", "apply", "update", "open", "remove"]
+    },
+    "manifest": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4096,
+      "pattern": "^[^\\r\\n\\u0000]+$"
+    },
+    "plan_digest": {
+      "type": ["string", "null"],
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "approved": {
+      "type": "boolean"
+    }
+  }
+}

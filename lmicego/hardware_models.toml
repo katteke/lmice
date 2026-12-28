@@ -1,0 +1,36 @@
+# Known hardware for `lmice hardware` (ADR 0067): what a model can take,
+# what it draws, and what it is good for. A device matches an entry when its
+# DMI product name or Mac model identifier starts with one of `match`.
+# Watts are at the wall, typical idle and busy, rounded.
+#
+# lmice ships no model here: what a machine is, and what it is worth, is its
+# owner's to write. Your machines and the ones you are considering buying
+# (`candidate = true`, with a price) go in a local list, read in this order,
+# a later entry replacing an earlier one with its `id`: `hardware.toml` in
+# the fleet folder, then `~/.config/linuxmice/hardware.toml` on one device.
+# An entry:
+#
+# [[model]]
+# id = "example-small-pc"
+# name = "Example Small PC"
+# match = ["EX-100"]
+# idle_watts = 8
+# busy_watts = 30
+# memory = "2 SO-DIMM slots, DDR4, up to 64 GB"
+# storage = ["one M.2 2280 NVMe slot"]
+# expansion = "no PCIe slot"
+# models = "CPU only: small models slowly"
+# upgrades = ["memory to 32 GB"]
+#
+# A machine you own that is not enrolled in lmice (in a drawer, at a repair
+# shop, a games PC lmice does not manage) is an [[owned]] entry: its name,
+# and where given the id of its model above, where it is and a note (facts
+# only; what is not known stays out). One that names an enrolled device
+# gives that device its model when its firmware names none. A later list
+# replaces an earlier entry with the same name.
+#
+# [[owned]]
+# name = "spare-pc"
+# model = "example-small-pc"
+# where = "in a drawer"
+# note = "8 GB, its disk not checked"

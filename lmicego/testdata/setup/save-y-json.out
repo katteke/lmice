@@ -1,0 +1,16 @@
+{
+  "schema_version": "linuxmice.setup.save.v1",
+  "device": "dev1",
+  "path": "dev1:~/.config/linuxmice/setup.toml",
+  "hub_copy": "hub1:~/.local/share/linuxmice/setups/dev1.toml",
+  "executed": true,
+  "system": "debian",
+  "packages": 6,
+  "flatpaks": 1,
+  "tools": 1,
+  "repos": 1,
+  "files": 3,
+  "kept_edits": true,
+  "success": true,
+  "detail": "saved on dev1, copy on hub1"
+}

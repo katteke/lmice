@@ -1,0 +1,32 @@
+{
+  "schema_version": "linuxmice.clean.v1",
+  "device": "pc1",
+  "executed": true,
+  "min_age_days": 14,
+  "planned": [
+    {
+      "path": "src/a/target",
+      "kind": "cargo",
+      "kib": 204800,
+      "last_used_unix_seconds": 1790000000,
+      "age_days": 70,
+      "stale": true,
+      "extra": 1
+    },
+    {
+      "path": ".cache/go-build",
+      "kind": "go-cache",
+      "kib": 1536,
+      "last_used_unix_seconds": 1790000000,
+      "age_days": 70,
+      "stale": true,
+      "extra": 1
+    }
+  ],
+  "removed": [
+    "src/a/target",
+    ".cache/go-build"
+  ],
+  "failed": [],
+  "freed_kib": 206336
+}

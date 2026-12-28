@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+
+if command -v systemctl >/dev/null; then
+    systemctl daemon-reload || true
+    systemctl reset-failed lmidentityd.service || true
+fi

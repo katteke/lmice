@@ -1,0 +1,7 @@
+{
+  "schema_version": "linuxmice.schedules.v1",
+  "device": "nosuch",
+  "status": "error",
+  "detail": "unknown fleet device: nosuch",
+  "schedules": []
+}

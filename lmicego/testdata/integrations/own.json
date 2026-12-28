@@ -1,0 +1,201 @@
+{
+  "schema_version": "linuxmice.integrations.v1",
+  "device": "box",
+  "settings": "HOME/.config/linuxmice/integrations.toml",
+  "integrations": [
+    {
+      "id": "aaplain",
+      "display_name": "aaplain tool",
+      "state": "active",
+      "binary": "HOME/.local/bin/aaplain",
+      "configured": true,
+      "detail": "plain is fine",
+      "purpose": "the aaplain purpose",
+      "agent": "",
+      "hint": "lmice integrations disable aaplain"
+    },
+    {
+      "id": "abdetail",
+      "display_name": "abdetail tool",
+      "state": "active",
+      "binary": "HOME/.local/bin/abdetail",
+      "configured": true,
+      "detail": "url=https://x/",
+      "purpose": "the abdetail purpose",
+      "agent": "ask abdetail",
+      "hint": "lmice integrations disable abdetail"
+    },
+    {
+      "id": "acdetailfail",
+      "display_name": "acdetailfail tool",
+      "state": "unhealthy",
+      "binary": "HOME/.local/bin/acdetailfail",
+      "configured": true,
+      "detail": "status command failed",
+      "purpose": "the acdetailfail purpose",
+      "agent": "",
+      "hint": "run acdetailfail status"
+    },
+    {
+      "id": "adbroken",
+      "display_name": "adbroken tool",
+      "state": "unhealthy",
+      "binary": "HOME/.local/bin/adbroken",
+      "configured": true,
+      "detail": "browser: not ready",
+      "purpose": "the adbroken purpose",
+      "agent": "",
+      "hint": "fix adbroken"
+    },
+    {
+      "id": "aejson",
+      "display_name": "aejson tool",
+      "state": "active",
+      "binary": "HOME/.local/bin/aejson",
+      "configured": true,
+      "detail": "3 samples",
+      "purpose": "the aejson purpose",
+      "agent": "",
+      "hint": "lmice integrations disable aejson",
+      "findings": [
+        {
+          "code": "wan",
+          "severity": "warn",
+          "subject": "w",
+          "title": "dropped",
+          "detail": "4 times",
+          "fix": "cable"
+        },
+        {
+          "code": "r",
+          "severity": "critical",
+          "subject": "k",
+          "title": "t",
+          "detail": "",
+          "fix": ""
+        }
+      ]
+    },
+    {
+      "id": "afjsonfail",
+      "display_name": "afjsonfail tool",
+      "state": "unhealthy",
+      "binary": "HOME/.local/bin/afjsonfail",
+      "configured": false,
+      "detail": "answers",
+      "purpose": "the afjsonfail purpose",
+      "agent": "",
+      "hint": "run HOME/.local/bin/afjsonfail"
+    },
+    {
+      "id": "agslow",
+      "display_name": "agslow tool",
+      "state": "unhealthy",
+      "binary": "HOME/.local/bin/agslow",
+      "configured": true,
+      "detail": "probe timed out after 300ms",
+      "purpose": "the agslow purpose",
+      "agent": "",
+      "hint": "run HOME/.local/bin/agslow health"
+    },
+    {
+      "id": "ahnoprog",
+      "display_name": "ahnoprog tool",
+      "state": "unhealthy",
+      "binary": "HOME/.local/bin/ahnoprog",
+      "configured": true,
+      "detail": "/usr/bin/lmice-no-such-health-program is not on this device",
+      "purpose": "the ahnoprog purpose",
+      "agent": "",
+      "hint": "run /usr/bin/lmice-no-such-health-program x"
+    },
+    {
+      "id": "akoff",
+      "display_name": "akoff tool",
+      "state": "disabled",
+      "binary": "HOME/.local/bin/akoff",
+      "configured": true,
+      "detail": "turned off for lmice on this device",
+      "purpose": "the akoff purpose",
+      "agent": "",
+      "hint": "lmice integrations enable akoff"
+    },
+    {
+      "id": "almissing",
+      "display_name": "almissing tool",
+      "state": "not-installed",
+      "binary": null,
+      "configured": true,
+      "detail": "almissing is not on this device",
+      "purpose": "the almissing purpose",
+      "agent": "",
+      "hint": "set up almissing"
+    },
+    {
+      "id": "amstderr",
+      "display_name": "amstderr tool",
+      "state": "unhealthy",
+      "binary": "HOME/.local/bin/amstderr",
+      "configured": true,
+      "detail": "only-stderr",
+      "purpose": "the amstderr purpose",
+      "agent": "",
+      "hint": "run amstderr status"
+    },
+    {
+      "id": "annoprobe",
+      "display_name": "annoprobe tool",
+      "state": "active",
+      "binary": "HOME/.local/bin/annoprobe",
+      "configured": true,
+      "detail": "",
+      "purpose": "the annoprobe purpose",
+      "agent": "",
+      "hint": "lmice integrations disable annoprobe"
+    },
+    {
+      "id": "aolong",
+      "display_name": "aolong tool",
+      "state": "active",
+      "binary": "HOME/.local/bin/aolong",
+      "configured": true,
+      "detail": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000…",
+      "purpose": "the aolong purpose",
+      "agent": "",
+      "hint": "lmice integrations disable aolong"
+    },
+    {
+      "id": "apnotjson",
+      "display_name": "apnotjson tool",
+      "state": "active",
+      "binary": "HOME/.local/bin/apnotjson",
+      "configured": true,
+      "detail": "[1,2]",
+      "purpose": "the apnotjson purpose",
+      "agent": "",
+      "hint": "lmice integrations disable apnotjson"
+    },
+    {
+      "id": "aqnoexec",
+      "display_name": "aqnoexec tool",
+      "state": "not-installed",
+      "binary": null,
+      "configured": true,
+      "detail": "aqnoexec is not on this device",
+      "purpose": "the aqnoexec purpose",
+      "agent": "",
+      "hint": "set up aqnoexec"
+    },
+    {
+      "id": "arbadexec",
+      "display_name": "arbadexec tool",
+      "state": "unhealthy",
+      "binary": "HOME/.local/bin/arbadexec",
+      "configured": true,
+      "detail": "start bounded command: Exec format error (os error 8)",
+      "purpose": "the arbadexec purpose",
+      "agent": "",
+      "hint": "run arbadexec status"
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": "linuxmice.tools.v1",
+  "device": "pc1",
+  "tools": [
+    {
+      "name": "lmice",
+      "state": "outdated",
+      "repo": "~/src/linuxmice",
+      "uncommitted_changes": 0,
+      "updatable": true,
+      "binary": "~/.local/bin/lmice",
+      "newer_commits": 3
+    },
+    {
+      "name": "tool-b",
+      "state": "outdated",
+      "repo": "~/src/tool-b",
+      "uncommitted_changes": 3,
+      "updatable": true
+    },
+    {
+      "name": "tool-c",
+      "state": "outdated",
+      "repo": "~/src/tool-c",
+      "uncommitted_changes": 0,
+      "updatable": false
+    },
+    {
+      "name": "tool-d",
+      "state": "current",
+      "repo": "~/src/tool-d",
+      "uncommitted_changes": 0,
+      "updatable": true
+    },
+    {
+      "name": "tool-e",
+      "state": "outdated",
+      "repo": "~/src/tool-e",
+      "uncommitted_changes": 0,
+      "updatable": true
+    }
+  ]
+}

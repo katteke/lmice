@@ -1,0 +1,39 @@
+{
+  "json_format_version": [1, 0],
+  "smartctl": {
+    "version": [7, 4],
+    "exit_status": 216,
+    "messages": [{"string": "Warning: This result is based on an Attribute check.", "severity": "warning"}]
+  },
+  "device": {"name": "/dev/sdb", "info_name": "/dev/sdb [SAT]", "type": "sat", "protocol": "ATA"},
+  "model_family": "Seagate Barracuda 7200.14 (AF)",
+  "model_name": "ST1000DM003-1CH162",
+  "user_capacity": {"blocks": 1953525168, "bytes": 1000204886016},
+  "rotation_rate": 7200,
+  "smart_status": {"passed": false},
+  "ata_smart_attributes": {
+    "revision": 10,
+    "table": [
+      {"id": 1, "name": "Raw_Read_Error_Rate", "value": 84, "worst": 63, "thresh": 6, "when_failed": "", "flags": {"value": 15, "string": "POSR-- ", "prefailure": true}, "raw": {"value": 228741336, "string": "228741336"}},
+      {"id": 5, "name": "Reallocated_Sector_Ct", "value": 5, "worst": 5, "thresh": 36, "when_failed": "now", "flags": {"value": 51, "string": "PO--CK ", "prefailure": true}, "raw": {"value": 3912, "string": "3912"}},
+      {"id": 9, "name": "Power_On_Hours", "value": 46, "worst": 46, "thresh": 0, "when_failed": "", "flags": {"value": 50, "string": "-O--CK ", "prefailure": false}, "raw": {"value": 47830, "string": "47830"}},
+      {"id": 10, "name": "Spin_Retry_Count", "value": 100, "worst": 100, "thresh": 97, "when_failed": "", "flags": {"value": 19, "string": "PO--C- ", "prefailure": true}, "raw": {"value": 0, "string": "0"}},
+      {"id": 187, "name": "Reported_Uncorrect", "value": 1, "worst": 1, "thresh": 0, "when_failed": "", "flags": {"value": 50, "string": "-O--CK ", "prefailure": false}, "raw": {"value": 412, "string": "412"}},
+      {"id": 190, "name": "Airflow_Temperature_Cel", "value": 62, "worst": 51, "thresh": 45, "when_failed": "", "flags": {"value": 34, "string": "-O---K ", "prefailure": false}, "raw": {"value": 38, "string": "38"}},
+      {"id": 197, "name": "Current_Pending_Sector", "value": 1, "worst": 1, "thresh": 0, "when_failed": "", "flags": {"value": 18, "string": "-O--C- ", "prefailure": false}, "raw": {"value": 2104, "string": "2104"}},
+      {"id": 198, "name": "Offline_Uncorrectable", "value": 1, "worst": 1, "thresh": 0, "when_failed": "", "flags": {"value": 16, "string": "----C- ", "prefailure": false}, "raw": {"value": 2104, "string": "2104"}},
+      {"id": 199, "name": "UDMA_CRC_Error_Count", "value": 200, "worst": 200, "thresh": 0, "when_failed": "", "flags": {"value": 62, "string": "-OSRCK ", "prefailure": false}, "raw": {"value": 0, "string": "0"}}
+    ]
+  },
+  "power_on_time": {"hours": 47830},
+  "ata_smart_self_test_log": {
+    "standard": {
+      "revision": 1,
+      "table": [
+        {"type": {"value": 2, "string": "Extended offline"}, "status": {"value": 121, "string": "Completed: read failure", "remaining_percent": 10, "passed": false}, "lifetime_hours": 47801, "lba": 1205322112},
+        {"type": {"value": 1, "string": "Short offline"}, "status": {"value": 0, "string": "Completed without error", "passed": true}, "lifetime_hours": 47790}
+      ],
+      "count": 2
+    }
+  }
+}

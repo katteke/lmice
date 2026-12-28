@@ -1,0 +1,1 @@
+code=aur/code: lmice installs nothing from the AUR (ADR 0143); use the vendor's signed release, a container, a verified Flathub app, or skip it (code="" in [rename.arch])

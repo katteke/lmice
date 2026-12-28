@@ -1,0 +1,89 @@
+schema_version = "linuxmice.component.v1"
+id = "mmdmcy.rustopviewer"
+display_name = "RustOp Viewer"
+version = "0.5.0"
+summary = "Standalone remote desktop in the browser over SSH, with dirty-tile streaming, multi-monitor switching, clipboard text/images and file transfer: Linux (X11/Wayland), Windows and Mac hosts."
+component_type = "integration"
+standalone = true
+platforms = ["linux", "macos", "windows"]
+documentation = "https://github.com/mmdmcy/rustopviewer"
+
+[installation]
+package = "rustopviewer"
+
+[capabilities]
+provides = ["display.remote-desktop", "desktop.serve"]
+requires = []
+optional = []
+
+[interfaces]
+mode = "catalog-only"
+commands = []
+endpoints = []
+
+[authentication]
+required = []
+optional = []
+provides = []
+
+[data]
+ownership = "RustOp Viewer keeps its settings (on a Mac its VNC password) in its own folder under the account's ~/.config; the screen stays the device's."
+backup_responsibility = "Nothing to back up: its password is made again by its install."
+
+[health]
+kind = "none"
+read_only = true
+timeout_ms = 500
+
+# Steps a person takes once on a device, which lmice offers in its GUI's
+# For you to do with one click (lmice steps, ADR 0114: the product's words
+# are here, not in lmice's code). present and done are read-only checks run
+# as the device's account (exit 0 for yes); run is what the button runs,
+# with session = "desktop" in the person's desktop session on a Mac, so its
+# window opens on that screen; lmice waits up to wait_seconds for done.
+[[step]]
+id = "mac-host"
+platforms = ["macos"]
+present = 'test -x "$HOME/.local/bin/rustopviewer"'
+# RustOp Viewer has no read-only check of its own: its password file is
+# there and Screen Sharing answers on the Mac itself.
+done = 'test -s "$HOME/.config/rustopviewer/vnc-password" && /usr/bin/nc -z -G 2 127.0.0.1 5900'
+run = '"$HOME/.local/bin/rustopviewer" install'
+session = "desktop"
+wait_seconds = 600
+title = "Let RustOp Viewer show {device}'s screen"
+detail = "On a Mac, RustOp Viewer shows the screen through macOS's own Screen Sharing, with a VNC password only it knows; Screen Sharing is turned on and given that password once, in System Settings on {device}"
+label = "Set up RustOp Viewer on {device}…"
+note = "System Settings opens on {device}'s screen at General, Sharing, with RustOp Viewer's new VNC password on its clipboard: turn Screen Sharing on, click ⓘ beside it, then Computer Settings…, tick \"VNC viewers may control screen with password\", paste the password and click OK. This waits up to 10 minutes for Screen Sharing to take it."
+paths = ["~/.config/rustopviewer/vnc-password"]
+
+[bridge]
+command = "rustopviewer"
+module = "display"
+windows = true
+off = "a device's desktop in your browser (lmice desktop)"
+install = "lmice tools install rustopviewer --device {device}"
+install_windows = "lmice tools roll rustopviewer -d {device} on the fleet's controller (rustopviewer.exe from the install site beside lmice.exe, signed; or in PowerShell: irm https://github.com/mmdmcy/rustopviewer/releases/latest/download/install.ps1 | iex)"
+update = "lmice tools roll rustopviewer"
+setup = "lmice tools install rustopviewer --device DEVICE on each Linux or Mac device whose screen you want to see (a Windows PC: its own install line, install_windows)"
+health = ["version"]
+purpose = "a device's desktop in your browser over SSH, copy and paste both ways: `lmice desktop -d DEVICE`"
+
+# lmice desktop's viewer. lmice adds where to serve, `--socket PATH
+# --display :N` on Linux and macOS or `--listen 127.0.0.1:PORT` on Windows,
+# runs it on the device over the fleet's SSH with that place forwarded
+# here, and waits for the line `ready key=KEY` (64 hex digits); the page is
+# then at /?k=KEY, and closing the viewer's input ends the session
+# (crates/lmice/src/features/desktop.rs, lmicego/desktop.go).
+[bridge.capabilities]
+"desktop.serve" = ["serve", "--until-stdin-closes"]
+
+[[bridge.tool]]
+name = "rustopviewer"
+windows = true
+binary = "~/.local/bin/rustopviewer"
+repo = "{checkouts}/rustopviewer"
+update = '''set -eu; tmp=$(mktemp); trap 'rm -f "$tmp"' EXIT; CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags='-s -w' -o "$tmp" .; cp -p "$HOME/.local/bin/rustopviewer" "$HOME/.local/bin/rustopviewer.bak-$(date +%Y%m%d)" 2>/dev/null || true; install -m 755 "$tmp" "$HOME/.local/bin/rustopviewer"'''
+# Static Go builds: one artifact per target serves Linux, macOS and Windows.
+release = '''set -eu; os=${TARGET%%-*}; arch=${TARGET#*-}; case "$arch" in x86_64|amd64) arch=amd64;; aarch64|arm64) arch=arm64;; *) exit 0;; esac; exe=rustopviewer; case "$os" in linux|darwin) ;; windows) exe=rustopviewer.exe;; *) exit 0;; esac; mkdir -p "$OUT/bin"; GOOS=$os GOARCH=$arch CGO_ENABLED=0 GOPROXY=off GOTOOLCHAIN=local go build -trimpath -ldflags="-s -w -X main.version=${v:-0.5.0}" -o "$OUT/bin/$exe" .'''
+check = '''set -eu; GOPROXY=off GOTOOLCHAIN=local go vet ./... && GOPROXY=off GOTOOLCHAIN=local go test -count=1 ./...'''

@@ -1,0 +1,138 @@
+# The outside hosts lmice reaches itself, as entries for the fleet folder's
+# privacy/egress.toml (the egress watcher judges what leaves each device against
+# that list; the adapters' egress.toml files have the same shape). Attention
+# names each entry the list does not cover (lmice:DEVICE:egress-own) with
+# the lmice egress allow line that adds it. A host lmice's Go code names in
+# a URL is one of these or a link it only shows (egressown_test.go checks
+# that). Hosts that come from the owner's own settings (a server's provider
+# API, a notification server) are the owner's entries, not these.
+# program: the one program that reaches it, where lmice runs another
+# program that does (an entry without one is for any program).
+
+[[allow]]
+host = "api.github.com"
+why = "lmice's release, deploy and advisory checks and the GitHub copy's push (lmicego/githubreleases.go, releasehost.go, deps_repoadvisory.go)"
+by = "lmice"
+
+[[allow]]
+host = "github.com"
+why = "the GitHub copy's push (lmicego/githubpush.go) and repository advisories"
+by = "lmice"
+
+[[allow]]
+host = "registry.npmjs.org"
+why = "lmice deps: npm packages' versions and release dates (metadata: which software runs)"
+by = "lmice"
+
+[[allow]]
+host = "pypi.org"
+why = "lmice deps: Python packages' versions and release dates (metadata: which software runs)"
+by = "lmice"
+
+[[allow]]
+host = "crates.io"
+why = "lmice deps: Rust crates' versions and release dates (metadata: which software runs)"
+by = "lmice"
+
+[[allow]]
+host = "proxy.golang.org"
+why = "lmice deps: Go modules' versions and release dates (metadata: which software runs)"
+by = "lmice"
+
+[[allow]]
+host = "pub.dev"
+why = "lmice deps: Dart and Flutter packages' versions (metadata: which software runs)"
+by = "lmice"
+
+[[allow]]
+host = "nodejs.org"
+why = "lmice deps: Node.js's release index (lmicego/depsnode.go; metadata: which software runs)"
+by = "lmice"
+
+[[allow]]
+host = "builds.dotnet.microsoft.com"
+why = "lmice deps fix: .NET's release metadata (lmicego/depsfix_dotnet.go; metadata: which software runs)"
+by = "lmice"
+
+[[allow]]
+host = "registry-1.docker.io"
+why = "lmice deps fix: a container image's tags on Docker Hub (lmicego/depsfix_sources.go; metadata: which images)"
+by = "lmice"
+
+[[allow]]
+host = "auth.docker.io"
+why = "Docker Hub's token service, which its registry names for reading an image's tags (metadata: which images)"
+by = "lmice"
+
+[[allow]]
+host = "osv-vulnerabilities.storage.googleapis.com"
+why = "lmice deps: OSV's advisory database (metadata: none beyond the download)"
+by = "lmice"
+
+[[allow]]
+host = "api.osv.dev"
+why = "lmice deps --advisory ID: the other names (aliases) of one advisory id no kept list names, only on that ask (metadata: the advisory id asked about)"
+by = "lmice"
+
+[[allow]]
+host = "api.launchpad.net"
+why = "lmice deps updates and health: the day a pending Ubuntu update reached its pocket (Launchpad's publishing history), once per source package version (lmicego/aptpending.go; metadata: which package versions a machine is offered)"
+by = "lmice"
+
+[[allow]]
+host = "endoflife.date"
+why = "lmice eol: end-of-life dates (metadata: which software runs)"
+by = "lmice"
+
+[[allow]]
+host = "aur.archlinux.org"
+why = "lmice attention: the AUR's record (maintainer, last change) of a foreign package found on a device, once a day per package (lmicego/attentionaur.go, ADR 0143; metadata: that package's name)"
+by = "lmice"
+
+[[allow]]
+host = "versionhistory.googleapis.com"
+why = "lmice eol: Chrome's current stable version (lmicego/eol.go; metadata: none beyond the request)"
+by = "lmice"
+
+[[allow]]
+host = "ubuntu.com"
+why = "lmice cve: Ubuntu's security tracker (metadata: which CVE ids)"
+by = "lmice"
+
+[[allow]]
+host = "security-tracker.debian.org"
+why = "lmice cve: Debian's security tracker (metadata: which CVE ids)"
+by = "lmice"
+
+[[allow]]
+host = "cveawg.mitre.org"
+why = "lmice cve: the CVE record from the CVE Program's API, for Arch and Omarchy (crates/lmice/src/features/cve.rs; metadata: which CVE ids)"
+by = "lmice"
+
+[[allow]]
+host = "api.anthropic.com"
+program = "lmice-attention.service"
+why = "lmice agents' probe, run by Attention, runs claude auth status, which asks Anthropic whether Claude Code is signed in (metadata: the account's sign-in)"
+by = "lmice"
+
+[[allow]]
+host = "api.anthropic.com"
+program = "micedale.service"
+why = "the GUI's agents page runs lmice agents, whose probe runs claude auth status (metadata: the account's sign-in)"
+by = "lmice"
+
+[[allow]]
+host = "openrouter.ai"
+why = "lmice agents box's relay, only while a box runs: the named models' chat completions with the vault's key (lmicego/agentsbox.go, ADR 0146; data: what the tool in the box sends, the person's choice)"
+by = "lmice"
+
+[[allow]]
+host = "mise.jdx.dev"
+why = "lmice setup apply on a Debian device without mise: mise's release key (its fingerprint checked first) and its signed apt repository (lmicego/setuplinux.go)"
+by = "lmice"
+
+[[allow]]
+host = "dl.flathub.org"
+program = "flatpak"
+why = "lmice setup apply adds Flathub as a user remote for the setup file's flatpaks, which flatpak then installs (lmicego/setuplinuxapply.go)"
+by = "lmice"
