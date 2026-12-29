@@ -106,8 +106,9 @@ const (
 )
 
 type resource struct {
-	kind uint32
-	data []byte
+	kind  uint32
+	names []uint32 // defaults to [1] when empty
+	data  []byte
 }
 
 // Syso is the COFF object holding the icon (one 256 px PNG, which Windows
@@ -131,45 +132,81 @@ func SysoNamed(png []byte, version, name string) ([]byte, error) {
 	// GRPICONDIR and one GRPICONDIRENTRY: 0 is 256 px; 32 bits; icon 1.
 	le(group, uint16(0), uint16(1), uint16(1))
 	le(group, uint8(0), uint8(0), uint8(0), uint8(0), uint16(1), uint16(32), uint32(len(png)), uint16(1))
-	// In the order of their type: each type, then name 1, then language.
-	res := []resource{{rtIcon, png}, {rtGroupIcon, group.Bytes()}, {rtVersion, info}}
+	// In the order of their type: each type, then name(s), then language.
+	// Wails v3 (lmice-app) loads its window icon from RT_GROUP_ICON ID 3
+	// (webview_window_windows.go, dialogs_windows.go) and its window class
+	// icon from IDI_APPLICATION (32512, application_windows.go).
+	groupNames := []uint32{1}
+	if name == "lmice-app" {
+		groupNames = []uint32{3, 32512}
+	}
+	res := []resource{
+		{kind: rtIcon, data: png},
+		{kind: rtGroupIcon, names: groupNames, data: group.Bytes()},
+		{kind: rtVersion, data: info},
+	}
 	return coff(res), nil
 }
 
 // coff lays out the .rsrc section: the root directory (one entry per type),
-// one directory per type (name 1), one per name (the language), the data
+// one directory per type (its name IDs), one per name (the language), the data
 // entries, then the data, each 8-byte aligned.
 func coff(res []resource) []byte {
-	n := uint32(len(res))
 	const dir, entry, dataEntry = 16, 8, 16
-	rootSize := dir + n*entry
-	typeAt := func(i uint32) uint32 { return rootSize + i*(dir+entry) }
-	nameAt := func(i uint32) uint32 { return rootSize + n*(dir+entry) + i*(dir+entry) }
-	entryAt := func(i uint32) uint32 { return rootSize + 2*n*(dir+entry) + i*dataEntry }
-	dataStart := align(entryAt(n), 8)
+	namesOf := func(r resource) []uint32 {
+		if len(r.names) == 0 {
+			return []uint32{1}
+		}
+		return r.names
+	}
+	nTypes := uint32(len(res))
+	typeOff := make([]uint32, len(res))
+	cur := dir + nTypes*entry
+	totalNames := uint32(0)
+	for i, r := range res {
+		typeOff[i] = cur
+		cnt := uint32(len(namesOf(r)))
+		cur += dir + cnt*entry
+		totalNames += cnt
+	}
+	langBase := cur
+	entryBase := langBase + totalNames*(dir+entry)
+	dataStart := align(entryBase+totalNames*dataEntry, 8)
+
 	section := new(bytes.Buffer)
 	directory := func(entries uint16) { le(section, uint32(0), uint32(0), uint16(0), uint16(0), uint16(0), entries) }
 	const subdir = 0x80000000
-	directory(uint16(n))
+	directory(uint16(nTypes))
 	for i, r := range res {
-		le(section, r.kind, typeAt(uint32(i))|subdir)
+		le(section, r.kind, typeOff[i]|subdir)
 	}
-	for i := range res {
-		directory(1)
-		le(section, uint32(1), nameAt(uint32(i))|subdir)
+	nameIdx := uint32(0)
+	for _, r := range res {
+		ns := namesOf(r)
+		directory(uint16(len(ns)))
+		for _, id := range ns {
+			le(section, id, (langBase+nameIdx*(dir+entry))|subdir)
+			nameIdx++
+		}
 	}
-	for i := range res {
+	for i := uint32(0); i < totalNames; i++ {
 		directory(1)
-		le(section, uint32(langEnUS), entryAt(uint32(i)))
+		le(section, uint32(langEnUS), entryBase+i*dataEntry)
 	}
 	var relocs []uint32
+	dataOff := make([]uint32, len(res))
 	at := dataStart
-	for _, r := range res {
-		// OffsetToData is an RVA: its offset in the section here, relocated
-		// by the linker (IMAGE_REL_AMD64_ADDR32NB against the section).
-		relocs = append(relocs, uint32(section.Len()))
-		le(section, at, uint32(len(r.data)), uint32(0), uint32(0))
+	for i, r := range res {
+		dataOff[i] = at
 		at = align(at+uint32(len(r.data)), 8)
+	}
+	for i, r := range res {
+		for range namesOf(r) {
+			// OffsetToData is an RVA: its offset in the section here, relocated
+			// by the linker (IMAGE_REL_AMD64_ADDR32NB against the section).
+			relocs = append(relocs, uint32(section.Len()))
+			le(section, dataOff[i], uint32(len(r.data)), uint32(0), uint32(0))
+		}
 	}
 	for _, r := range res {
 		pad(section, 8)

@@ -378,6 +378,7 @@ func handoverTarUp(t *testing.T, dir, tarName string, entries ...string) {
 }
 
 func TestHandoverRebuildableFoldersLeftOut(t *testing.T) {
+	needsPOSIXShell(t)
 	home := t.TempDir()
 	project := filepath.Join(home, "Documents", "project")
 	writeHandoverFile(t, filepath.Join(project, ".venv-vision/pyvenv.cfg"), "home = /usr/bin\n")
@@ -861,6 +862,7 @@ func TestHandoverFindUnreadableArchiveInPackageStoreIsNoHit(t *testing.T) {
 }
 
 func TestHandoverFindLooksInsideArchivesAndEtc(t *testing.T) {
+	needsPOSIXShell(t)
 	home, etc := findTestFixture(t)
 	def := findTestDef()
 	dev := runFindScriptIn(t, home, etc, &def)
@@ -964,6 +966,7 @@ func TestHandoverFindSingleFilePathSkipped(t *testing.T) {
 }
 
 func TestHandoverFindKeptPathLeftOut(t *testing.T) {
+	needsPOSIXShell(t)
 	home, etc := findTestFixture(t)
 	def := findTestDef("~/old-stuff", "~/move/extra.tar.gz", "~/broken.tar.zst", filepath.Join(etc, "systemd/system"))
 	dev := runFindScriptIn(t, home, etc, &def)
@@ -1112,6 +1115,7 @@ func TestHandoverPlainJunkIntegrationJudged(t *testing.T) {
 }
 
 func TestHandoverPlainPrunedListingMatchesUnpruned(t *testing.T) {
+	needsPOSIXShell(t)
 	home := t.TempDir()
 	work := filepath.Join(home, "work")
 	for file, text := range map[string]string{
@@ -1213,6 +1217,7 @@ func TestHandoverReceiptThatDoesNotReadIsNoPlan(t *testing.T) {
 }
 
 func TestHandoverPurgeDeletesOnlyOwnCopiesAndPackages(t *testing.T) {
+	needsPOSIXShell(t)
 	root := t.TempDir()
 	home := filepath.Join(root, "home")
 	state := filepath.Join(root, "state")
@@ -1616,6 +1621,7 @@ func findExtra(t *testing.T, extras []HandoverExtra, kind, name string) Handover
 }
 
 func TestHandoverPurgeDeletesExtrasByExactNameAndNeverFollowsLink(t *testing.T) {
+	needsPOSIXShell(t)
 	sb := newHandoverExtrasSandbox(t,
 		"folders = [\"~/kit\", \"~/Mirrors/github/logo.git\", \"~/locked\", \"~/not-here\"]\ncontainers = [\"supa_db\", \"abc\"]\nvolumes = [\"supa_data\"]\nforgejo = [\"mirrors/logo\", \"mirrors/gone\"]\n",
 		[]string{"mirrors/logo"},
@@ -1749,6 +1755,7 @@ func TestHandoverPurgeDeletesExtrasByExactNameAndNeverFollowsLink(t *testing.T) 
 }
 
 func TestHandoverPurgeRefusesEveryTrapAndDeletesNothing(t *testing.T) {
+	needsPOSIXShell(t)
 	sb := newHandoverExtrasSandbox(t,
 		"folders = [\"~/kit\", \"~/to-root\", \"~/via/inside\", \"~/repo/sub\", \"~/Documents\", \"~/.config\", \"~/.config/linuxmice/ca\", \"~/afile\"]\ncontainers = [\"supa_db\"]\nvolumes = [\"shared\"]\nforgejo = [\"mirrors/logo\", \"team/app-one\", \"someone/app-two\"]\n",
 		[]string{"mirrors/logo", "team/app-one", "someone/app-two"},
@@ -1888,6 +1895,7 @@ func handoverChecklistCommand(t *testing.T, text, start string, repl [][2]string
 }
 
 func TestHandoverForgejoRepositoryGoesOnceReceiptHoldsEveryBranchAndTag(t *testing.T) {
+	needsPOSIXShell(t)
 	sb := newHandoverExtrasSandbox(t, "forgejo = [\"crew/stage\"]\n", []string{"crew/stage"})
 	origin := filepath.Join(sb.root, "origin")
 	_ = os.MkdirAll(origin, 0o755)

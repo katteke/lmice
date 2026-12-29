@@ -579,12 +579,7 @@ func (u *use) protectLinux(v, agentsTo string, out io.Writer) error {
 			}
 			return fmt.Errorf("age-keygen failed: %v", err)
 		}
-		for _, line := range strings.Split(string(made), "\n") {
-			if line = strings.TrimSpace(line); strings.HasPrefix(line, "AGE-SECRET-KEY-1") {
-				newKey = []byte(line)
-				break
-			}
-		}
+		newKey = extractAgeSecretKey(made)
 		Wipe(made)
 		if len(newKey) == 0 {
 			return errors.New("age-keygen made no key")
@@ -778,6 +773,22 @@ func linuxRecipientOf(key []byte) (string, error) {
 		return "", errors.New("age-keygen could not read the new key")
 	}
 	return r, nil
+}
+
+// extractAgeSecretKey returns a fresh copy of the first age secret key line
+// (classic X25519 AGE-SECRET-KEY-1... or post-quantum AGE-SECRET-KEY-PQ-1...)
+// from age-keygen output without allocating a full-output string copy.
+func extractAgeSecretKey(output []byte) []byte {
+	for _, rawLine := range bytes.Split(output, []byte{'\n'}) {
+		line := bytes.TrimSpace(rawLine)
+		if !bytes.HasPrefix(line, []byte("AGE-SECRET-KEY-")) {
+			continue
+		}
+		if agefile.SecretLine(string(line)) {
+			return slices.Clone(line)
+		}
+	}
+	return nil
 }
 
 func textProtectLinux(r VaultProtectReport) string {

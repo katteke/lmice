@@ -179,6 +179,7 @@ func TestDisplayOnScriptAndShellFunctions(t *testing.T) {
 	if strings.Contains(script, "%!") {
 		t.Fatalf("format error in on script")
 	}
+	needsPOSIXShell(t)
 	for _, s := range []string{
 		script,
 		displayStatusProbe + displayXRandrFunctions + displayHyprFunctions + displayLayoutProbe,

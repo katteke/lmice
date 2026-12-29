@@ -109,30 +109,37 @@ type GoUse struct {
 
 // What the whole-drive reader asks of Windows; a test replaces each.
 var (
-	spaceDriveRoot     = func(home string) string { return filepath.VolumeName(home) + `\` }
-	spaceDiskFree      = diskFreeOf
-	spaceAllocated     = allocatedOf
-	spaceDism          = dismAnalyze
-	spaceRunningImages = runningImages
-	spaceGoDirs        = goDirs
-	spaceEmptyBin      = emptyRecycleBinOn
-	spaceTempDir       = os.TempDir
+	spaceDriveRoot         = func(home string) string { return filepath.VolumeName(home) + `\` }
+	spaceDiskFree          = diskFreeOf
+	spaceAllocated         = allocatedOf
+	spaceDism              = dismAnalyze
+	spaceRunningImages     = runningImages
+	spaceGoDirs            = goDirs
+	spaceEmptyBin          = emptyRecycleBinOn
+	spaceTempDir           = os.TempDir
+	windowsSpaceWalkBudget = 20 * time.Second
 )
 
 // treeDepth: the folders this deep under the drive keep their size, so the
 // trend can name what grew (C:\Users\NAME\wsl\DISTRO is four).
 const treeDepth = 4
 
-// readWindowsSpace reads the whole drive home is on.
+// readWindowsSpace reads the whole drive home is on, bounded by
+// windowsSpaceWalkBudget so interactive/GUI disk queries never hang on large
+// drives (any top-level folder not finished by the deadline is marked Cut).
 func readWindowsSpace(home string, now time.Time) WindowsSpace {
 	start := time.Now()
 	root := spaceDriveRoot(home)
 	ws := WindowsSpace{Drive: strings.TrimRight(root, `\/`), Packaged: packagedHere()}
 	ws.SizeKiB, ws.FreeKiB, _ = spaceDiskFree(root)
 	skip := appCopyFiles(ws.Packaged)
+	var deadline time.Time
+	if windowsSpaceWalkBudget > 0 {
+		deadline = start.Add(windowsSpaceWalkBudget)
+	}
 	var wg sync.WaitGroup
 	wg.Add(4)
-	go func() { defer wg.Done(); ws.Top, ws.tree = walkDrive(root, skip) }()
+	go func() { defer wg.Done(); ws.Top, ws.tree = walkDriveUntil(root, skip, deadline) }()
 	go func() { defer wg.Done(); ws.WSL = readWSLDisks() }()
 	go func() { defer wg.Done(); ws.Worktrees = readWorktreeUse(home) }()
 	go func() { defer wg.Done(); ws.Go = readGoUse(skip, now) }()
@@ -411,7 +418,7 @@ func dismAnalyze() (string, error) {
 	if root == "" {
 		root = `C:\Windows`
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(ctx, filepath.Join(root, "System32", "dism.exe"), "/Online", "/Cleanup-Image", "/AnalyzeComponentStore", "/English").CombinedOutput()
 	if err != nil {

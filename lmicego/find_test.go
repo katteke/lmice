@@ -191,3 +191,23 @@ func TestFindFeaturesFromTheGuide(t *testing.T) {
 		t.Errorf("text: %s", text)
 	}
 }
+
+// Regression test: Windows devices in `lmice find` emit `lmice windows --device <host>`
+// rather than `lmice describe -d <host>` (which is Linux/macOS only).
+func TestFindEmitsWindowsCommandForWindowsDevices(t *testing.T) {
+	machines := []Machine{
+		{ID: "winpc", Windows: true, Does: "Windows workstation"},
+		{ID: "linuxbox", Does: "Linux server"},
+	}
+	r := findIndex(machines, map[string]declared{}, map[string]declarationRead{})
+	cmds := map[string]string{}
+	for _, it := range r.Results {
+		cmds[it.ID] = it.Command
+	}
+	if cmds["winpc"] != "lmice windows --device winpc" {
+		t.Errorf("winpc command = %q, want %q", cmds["winpc"], "lmice windows --device winpc")
+	}
+	if cmds["linuxbox"] != "lmice describe -d linuxbox" {
+		t.Errorf("linuxbox command = %q, want %q", cmds["linuxbox"], "lmice describe -d linuxbox")
+	}
+}

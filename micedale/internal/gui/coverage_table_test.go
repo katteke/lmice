@@ -147,6 +147,7 @@ guard actions           | job     | guard-actions
 guard check             | todo    | what a push from a repository would be refused for
 gui                     | handler | fleetband.go: "gui", "--format", "json"
 gui color               | todo    | a fleet's colour and label in the GUI
+gui open                | exempt  | opens the GUI itself in lmice-app or the browser with a one-time sign-in link; the sign-in page names it
 guide                   | exempt  | the terminal's and agents' map of commands; the GUI's pages are its own map
 handover                | view    | /v1/linuxmice/handover
 handover status         | view    | /v1/linuxmice/handover | runs=handover

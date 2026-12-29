@@ -821,7 +821,7 @@ func emptySpace(device, status, detail string, minAge uint64) SpaceReport {
 // fleet halfway through a roll is judged by one set of rules. disk also
 // measures the disk and the home folder (lmice space; clean leaves it out).
 func readSpace(m Machine, this string, disk bool, minAge uint64) SpaceReport {
-	if platform.NativeWindows && disk && m.ID == this {
+	if platform.NativeWindows && disk && strings.EqualFold(m.ID, this) {
 		// Overlap the PowerShell/profile probe with the whole-drive walk and
 		// rebuildable cache scan so Windows space does not pay both sequentially.
 		var (
@@ -909,7 +909,7 @@ func spaceAnswer(m Machine, this string, disk bool) (answer, status, detail stri
 	case m.Windows && disk:
 		answer, err := wholeAnswer(m, this, "", spaceWindowsReader(), spaceTimeout)
 		switch {
-		case err != nil && m.ID == this:
+		case err != nil && strings.EqualFold(m.ID, this):
 			return "", "error", err.Error()
 		case err != nil:
 			return "", "offline", err.Error()

@@ -45,6 +45,13 @@
       } catch (error) { box.hidden = false; box.innerHTML = `${failBox("Pending rolls", error)}`; }
     }
 
+    // tools-paths:begin (read by pagefixes_test.go through node)
+    function normalizeInstallerPaths(text) {
+      return String(text ?? "")
+        .replace(/%LOCALAPPDATA%\\lmice\b/gi, "%USERPROFILE%\\.lmice")
+        .replace(/\$env:LOCALAPPDATA\\lmice\b/gi, "$env:USERPROFILE\\.lmice");
+    }
+    // tools-paths:end
     // lmice tools installer: the lines that install lmice on another
     // machine (Linux, macOS and WSL with curl; Windows with irm: lmice.exe,
     // then it joins this fleet or stays on its own), from the folder this
@@ -62,11 +69,13 @@
           box.innerHTML = `${title}<p class="muted">${esc(personText(d.detail))}</p><p class="muted"><code>lmice tools installer</code></p>`;
           return;
         }
-        const line = (label, text) => `<p><strong>${esc(label)}</strong></p><div class="toolbar"><code style="user-select:all;overflow-wrap:anywhere">${esc(text)}</code><button type="button" data-copy-line="${esc(text)}">Copy</button></div>`;
+        const norm = (s) => normalizeInstallerPaths(s);
+        const line = (label, text) => `<p><strong>${esc(label)}</strong></p><div class="toolbar"><code style="user-select:all;overflow-wrap:anywhere">${esc(norm(text))}</code><button type="button" data-copy-line="${esc(norm(text))}">Copy</button></div>`;
         const windows = d.join ? "Windows, in PowerShell (lmice.exe, then it joins this fleet: one administrator prompt)" : "Windows, in PowerShell (lmice.exe, a fleet of one: the site has no fleet.pub to join with)";
         // The products the lines offer beside lmice (lmice tools installer build --with).
         const products = (d.products || []).length ? `<p><strong>Products the lines offer beside lmice</strong> (in a terminal they ask once which to add, none by default; each downloads only that machine's build, checked against lmice's release key): ${d.products.map((p) => `${esc(p.name)} ${esc(p.version)} (${esc((p.targets || []).join(", "))})`).join(" · ")}</p>${line("All of them without the question, Linux, macOS and WSL (leave out the ones not wanted)", d.unix_with)}${line("All of them without the question, Windows (a product with no Windows build is skipped)", d.windows_with)}` : "";
-        box.innerHTML = `${title}${line("Linux, macOS and WSL, in a terminal", d.unix)}${line(windows, d.windows)}${d.windows_standalone ? line("Windows, kept on its own (a work laptop)", d.windows_standalone) : ""}${d.windows_reach ? line(`Windows, reaching this fleet one way through ${(d.reach || []).join(", ")} (a work laptop: it reaches the fleet, nothing reaches it; then run the lmice fleet reach command it prints here)`, d.windows_reach) : ""}${d.unix_uninstall ? line("Linux and macOS, taking lmice off a machine again (or lmice uninstall -y there; lmice uninstall -n shows what it would do; your settings are kept in one folder)", d.unix_uninstall) : ""}${d.windows_uninstall ? line("Windows, taking lmice off a PC again (also Settings, Apps, lmice, Uninstall)", d.windows_uninstall) : ""}${products}<p>${esc(d.about)}</p><p class="muted">lmice ${esc(d.version)}, built for ${esc((d.targets || []).join(", "))}, from ${esc(d.base)} (this micedale's folder ${esc(d.dir)}; publishing lmice rebuilds it). <code>lmice tools installer</code> · <code>lmice tools installer build -y</code> · keep a machine on its own: <code>lmice fleet standalone --repo NAME -y</code> · let a PC reach the fleet one way: <code>lmice fleet reach PC --key LINE --from ADDRESS -y</code></p>`;
+        const commands = `${line("Linux, macOS and WSL, in a terminal", d.unix)}${line(windows, d.windows)}${d.windows_standalone ? line("Windows, kept on its own (a work laptop)", d.windows_standalone) : ""}${d.windows_reach ? line(`Windows, reaching this fleet one way through ${(d.reach || []).join(", ")} (a work laptop: it reaches the fleet, nothing reaches it; then run the lmice fleet reach command it prints here)`, d.windows_reach) : ""}${d.unix_uninstall ? line("Linux and macOS, taking lmice off a machine again (or lmice uninstall -y there; lmice uninstall -n shows what it would do; your settings are kept in one folder)", d.unix_uninstall) : ""}${d.windows_uninstall ? line("Windows, taking lmice off a PC again (also Settings, Apps, lmice, Uninstall)", d.windows_uninstall) : ""}${products}`;
+        box.innerHTML = `${title}<p class="muted">lmice ${esc(d.version)}, built for ${esc((d.targets || []).join(", "))}, from ${esc(d.base)} (Windows installs into <code>%USERPROFILE%\\.lmice</code>).</p><details class="tools-install"><summary>Install &amp; uninstall commands</summary>${commands}<p>${esc(norm(d.about))}</p><p class="muted">Folder ${esc(norm(d.dir))} (publishing lmice rebuilds it). <code>lmice tools installer</code> · <code>lmice tools installer build -y</code> · keep a machine on its own: <code>lmice fleet standalone --repo NAME -y</code> · let a PC reach the fleet one way: <code>lmice fleet reach PC --key LINE --from ADDRESS -y</code></p></details>`;
       } catch (error) { box.innerHTML = `${failBox("Install site", error)}`; }
     }
     $("view").addEventListener("click", async (event) => {

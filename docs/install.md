@@ -4,7 +4,7 @@ Contents: [Quick install](#quick-install) · [1. Build tools](#1-build-tools) ·
 
 This page takes you from a pre-built release or source code to a working lmice and a fleet of two machines.
 
-Status: signed pre-built releases are published for Linux (`x86_64`), macOS (`arm64`), and Windows (`x86_64`) on [GitHub Releases](https://github.com/katteke/lmice/releases).
+Status: signed pre-built releases of `lmice` for Linux (`x86_64`), macOS (`arm64`), and Windows (`x86_64`) — plus the optional `micedale` web GUI for Linux (`x86_64`) — are published on [GitHub Releases](https://github.com/katteke/lmice/releases).
 The one-line installer downloads only the build for the machine it runs on, verifies its minisign signature against `lmicego/release-signing.pub` and its SHA-256 checksum, and installs into your home folder without root or administrator.
 Building from source (Debian 13, Ubuntu 24.04, and Arch Linux tested; [Arch Linux and Omarchy](#arch-linux-and-omarchy)) is documented below.
 
@@ -322,7 +322,7 @@ Each such switch is a command that says what it starts.
 | Way in | What it adds |
 |---|---|
 | The install line, Linux and macOS (after the first release) | `~/.local/opt/lmice/VERSION` (the programs) and its links `lmice`, `lmice-go` in `~/.local/bin`; with products picked, `~/.local/opt/NAME` and their links the same way |
-| The install line, Windows (after the first release) | `%LOCALAPPDATA%\lmice` (lmice.exe), that folder on your PATH, a Start menu entry and an entry in Settings, Apps |
+| The install line, Windows (after the first release) | `%USERPROFILE%\.lmice` (lmice.exe), that folder on your PATH, a Start menu entry and an entry in Settings, Apps |
 | Joining a fleet | the fleet's SSH key in `~/.ssh/authorized_keys`; on Windows, after one administrator prompt, the key in Windows' own SSH server and that server where it was missing, or, where it was there, two lines of its `sshd_config` (the file before kept as `sshd_config.bak-DATE`) and its firewall rule narrowed to the fleet's own networks (see [Windows machines](#windows-machines)) |
 | Using it | settings and the fleet folder in `~/.config/linuxmice`, keys and the change log in `~/.local/state/linuxmice`, a cache in `~/.cache/linuxmice` |
 | Only when you ask | timers and services (`lmice schedules`), lmice's root helper (`lmice root install`), settings of the machine itself (`lmice harden`, `lmice ssh keys-only`; `lmice tweaks` lists each) |

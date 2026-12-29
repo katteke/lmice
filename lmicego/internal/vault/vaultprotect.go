@@ -611,3 +611,58 @@ func Exists(path string) bool {
 	_, err := os.Stat(path)
 	return err == nil
 }
+
+// SigningKeyInfo describes a release signing key in the local vault without
+// exposing any secret material.
+type SigningKeyInfo struct {
+	Spec      string `json:"spec"`
+	Vault     string `json:"vault"`
+	Name      string `json:"name"`
+	Protected bool   `json:"protected"`
+}
+
+// SigningKeys returns all entries of kind "signing" across local vaults.
+func SigningKeys() []SigningKeyInfo {
+	if !Here() {
+		return []SigningKeyInfo{}
+	}
+	out := []SigningKeyInfo{}
+	for _, v := range Names() {
+		prot := Protected(v)
+		for _, name := range vaultSecretNames(v) {
+			if ReadMeta(v, name).Kind == "signing" {
+				out = append(out, SigningKeyInfo{
+					Spec:      v + "/" + name,
+					Vault:     v,
+					Name:      name,
+					Protected: prot,
+				})
+			}
+		}
+	}
+	return out
+}
+
+// DecryptWithPassphrase opens VAULT/NAME using an in-memory passphrase when
+// the vault is passphrase-protected (never via env vars or console prompts),
+// verifying VAULT.pub and wiping the unwrapped age identity before returning.
+func DecryptWithPassphrase(v, name string, passphrase []byte) (Payload, error) {
+	if !Plain(v) || !Plain(name) {
+		return Payload{}, cli.UsageError("secret must be VAULT/NAME")
+	}
+	if !Protected(v) {
+		return vaultOpenWith(v, name, vaultIdentity{file: KeyPath(v)})
+	}
+	if len(passphrase) == 0 {
+		return Payload{}, fmt.Errorf("the %s vault is protected: enter its passphrase", v)
+	}
+	key, err := openWithKey(v, passphrase)
+	if err != nil {
+		return Payload{}, err
+	}
+	defer Wipe(key)
+	if err := vaultCheckPub(v, key); err != nil {
+		return Payload{}, err
+	}
+	return vaultOpenWith(v, name, vaultIdentity{key: key})
+}

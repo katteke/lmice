@@ -992,6 +992,7 @@ func TestWorkspaceCarryPlanAndExcludes(t *testing.T) {
 func TestWorkspaceMapGroupingVerdictsAndFolders(t *testing.T) {
 	// Windows PC is reported as "not for Windows", not offline.
 	dir := t.TempDir()
+	setTestHome(t, dir)
 	fleetPath := filepath.Join(dir, "fleet.toml")
 	if err := os.WriteFile(fleetPath, []byte("schema_version = 1\n\n[[devices]]\nid = \"pc1\"\ntarget = \"pat@pc1\"\nwindows = true\n"), 0o600); err != nil {
 		t.Fatal(err)

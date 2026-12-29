@@ -2598,7 +2598,7 @@ func wsFleetSSHPrelude(config, destinationID string) (string, error) {
 
 // wsIsWindowsDevice returns true when device is marked windows = true in the fleet.
 func wsIsWindowsDevice(config, device string) bool {
-	_, machines, err := loadMachinesFrom(config)
+	_, machines, err := fleetListMachines(config)
 	if err != nil {
 		return false
 	}

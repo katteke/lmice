@@ -333,3 +333,66 @@ func TestVaultAddPromptDistinguishesTokensFromPasswords(t *testing.T) {
 		t.Errorf("replacing login prompt = %q", got)
 	}
 }
+
+// Regression test: `lmice vault add` with `--uses` on a protected vault must
+// fail BEFORE prompting/reading stdin or writing any secret file to disk,
+// naming the actual agents' vault (Org()) and hinting to omit --uses.
+func TestVaultAddRejectsUsesOnProtectedVaultBeforeWriting(t *testing.T) {
+	vaultTestSetup(t, true)
+	if _, err := vaultInit(cli.Options{Yes: true}); err != nil {
+		t.Fatal(err)
+	}
+	// Mark work as protected: wrapped key exists, plain key removed.
+	if err := os.WriteFile(WrappedPath("work"), []byte("wrapped"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(KeyPath("work")); err != nil {
+		t.Fatal(err)
+	}
+	if !Protected("work") {
+		t.Fatal("work should be protected")
+	}
+	in := strings.NewReader("super-secret-should-not-be-written\n")
+	_, err := vaultAdd(cli.Options{Yes: true}, "work/api", vaultAddFlags{uses: "run"}, in)
+	if err == nil {
+		t.Fatal("expected error for --uses on protected vault")
+	}
+	for _, want := range []string{Org(), "omit --uses for your own terminal use (lmice vault run)"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("error missing %q: %v", want, err)
+		}
+	}
+	secret, meta := Files("work", "api")
+	if _, statErr := os.Stat(secret); statErr == nil {
+		t.Fatal("secret file was written despite --uses rejection")
+	}
+	if _, statErr := os.Stat(meta); statErr == nil {
+		t.Fatal("metadata file was written despite --uses rejection")
+	}
+	if in.Len() == 0 {
+		t.Fatal("stdin was consumed before --uses validation failed")
+	}
+}
+
+func TestExtractAgeSecretKeyAcceptsClassicAndPostQuantum(t *testing.T) {
+	classic := []byte("# created: 2026-01-01\n# public key: age1abc\nAGE-SECRET-KEY-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ\n")
+	if got := string(extractAgeSecretKey(classic)); !strings.HasPrefix(got, "AGE-SECRET-KEY-1") {
+		t.Fatalf("classic key not extracted: %q", got)
+	}
+	pq := []byte("# created: 2026-01-01\n# public key: age1pq1abc\nAGE-SECRET-KEY-PQ-1QQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQ\n")
+	if got := string(extractAgeSecretKey(pq)); !strings.HasPrefix(got, "AGE-SECRET-KEY-PQ-1") {
+		t.Fatalf("post-quantum key not extracted: %q", got)
+	}
+	if got := extractAgeSecretKey([]byte("# only comments\npublic key: age1abc\n")); len(got) != 0 {
+		t.Fatalf("unexpected key extracted from comments: %q", got)
+	}
+}
+
+func TestVaultHelpUsesValidExampleAndNoStaleGUINote(t *testing.T) {
+	if strings.Contains(vaultHelp, "there is no GUI on this PC") {
+		t.Error("vaultHelp still contains stale 'there is no GUI on this PC' text")
+	}
+	if strings.Contains(vaultHelp, "lmice vault uses work/") {
+		t.Error("vaultHelp still shows illegal `lmice vault uses work/...` example on protected work vault")
+	}
+}

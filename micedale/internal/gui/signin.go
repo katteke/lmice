@@ -9,6 +9,7 @@ import (
 	"errors"
 	"html"
 	"log"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -612,7 +613,7 @@ func (s *Server) secureRequest(r *http.Request) bool {
 // publicURLs are the addresses browsers reach this GUI at: MICEDALE_PUBLIC_URL
 // (comma-separated), else the origins of the sign-in callbacks.
 func (s *Server) publicURLs() []string {
-	var out []string
+	out := []string{}
 	add := func(raw string) {
 		parsed, err := url.Parse(strings.TrimSpace(raw))
 		if err != nil || parsed.Host == "" || (parsed.Scheme != "https" && parsed.Scheme != "http") {
@@ -700,7 +701,18 @@ func (s *Server) handleSigninPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Frame-Options", "DENY")
 	// Which fleet's sign-in this is, said before a password is typed.
-	_, _ = w.Write([]byte(withFleetBand(s.signinPage(view), s.fleetIdentity(r.Context()))))
+	_, _ = w.Write([]byte(withFleetBand(s.signinPage(view, r.Host), s.fleetIdentity(r.Context()))))
+}
+
+func hostWithoutPort(raw string) string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return ""
+	}
+	if h, _, err := net.SplitHostPort(raw); err == nil {
+		return h
+	}
+	return raw
 }
 
 // passwordSigninLabel is the password sign-in's button: "Sign in with" the
@@ -714,11 +726,15 @@ func (s *Server) passwordSigninLabel() string {
 
 // signinPage is signin.html for this GUI. With a password sign-in, that is
 // the page's one main action, as only it opens the vault (a person
-// session); the device token, the approval code and lmice signin move
+// session); the zero-token approval flow and the fallback device token move
 // under "Other ways in", since they make a device session. Without one,
-// the token comes first.
-func (s *Server) signinPage(view string) string {
+// the zero-token approval flow (lmice signin CODE and lmice gui open) comes
+// first above the fallback token input.
+func (s *Server) signinPage(view, host string) string {
 	page := signinHTML
+	hostLabel := firstNonEmpty(s.localDeviceName(), hostWithoutPort(host), "this device")
+	hint := `On <code>` + html.EscapeString(hostLabel) + `</code>, run <code>micedale token</code> (or <code>lmice gui open</code> to sign in without a token).`
+	page = strings.Replace(page, "<!-- token-hint -->", hint, 1)
 	if s.oidc == nil {
 		return page
 	}
@@ -728,17 +744,11 @@ func (s *Server) signinPage(view string) string {
 	}
 	way := `<p class="lede">Sign in with your username and password. Only this way opens the vault; this browser stays signed in for 30 days.</p>
     <p><a class="button go" id="password-go" href="` + html.EscapeString(start) + `">` + html.EscapeString(s.passwordSigninLabel()) + `</a></p>`
-	begin, end := strings.Index(page, "<!-- token:begin -->"), strings.Index(page, "<!-- token:end -->")
-	if begin < 0 || end < begin {
-		return page
-	}
-	token := page[begin : end+len("<!-- token:end -->")]
-	token = strings.Replace(token, " autofocus>", ">", 1)
-	page = page[:begin] + page[end+len("<!-- token:end -->"):]
 	page = strings.Replace(page, "<!-- password-way -->", way, 1)
-	page = strings.Replace(page, "<summary>Other ways in, without the token</summary>",
-		"<summary>Other ways in (for a device or a terminal)</summary>\n    <p>These open lmice's views, but not the vault.</p>", 1)
-	return strings.Replace(page, "<!-- token-here -->", token, 1)
+	page = strings.Replace(page, "<!-- other-open -->",
+		`<details class="way" id="other">`+"\n    <summary>Other ways in (for a device or a terminal)</summary>\n    <p>These open lmice's views, but not the vault.</p>", 1)
+	page = strings.Replace(page, "<!-- other-close -->", "</details>", 1)
+	return page
 }
 
 // signinLinkPage is GET /auth/link: the LinuxMice app window's one address

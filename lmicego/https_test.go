@@ -25,6 +25,7 @@ func testHttpsSite(name string, port uint16, to string) HttpsSite {
 }
 
 func TestHttpsNginxConfWithoutConfDGetsInclude(t *testing.T) {
+	needsPOSIXShell(t)
 	script := httpsApplyScript("box", nil, true)
 	if !strings.Contains(script, "pacman -S --needed --noconfirm nginx") {
 		t.Fatal("missing pacman install")
@@ -119,6 +120,7 @@ func TestHttpsApplyIssuesOnlyFromFleetsCA(t *testing.T) {
 }
 
 func TestHttpsApplyUnchangedAsksNoRoot(t *testing.T) {
+	needsPOSIXShell(t)
 	if _, err := exec.LookPath("openssl"); err != nil {
 		t.Skip("openssl not installed")
 	}
@@ -383,6 +385,7 @@ esac
 }
 
 func TestHttpsRemovePortResolution(t *testing.T) {
+	needsPOSIXShell(t)
 	dir := t.TempDir()
 	goldenBytes, err := os.ReadFile(filepath.Join("lmiceroot", "testdata", "https-site.conf"))
 	if err != nil {
@@ -656,6 +659,7 @@ func runAcmeRoot(t *testing.T, dir, script, stdin string) (bool, string) {
 }
 
 func TestHttpsAcmeRootStepHookAndOff(t *testing.T) {
+	needsPOSIXShell(t)
 	dir := makeAcmeSandbox(t)
 	read := func(rel string) string {
 		b, _ := os.ReadFile(filepath.Join(dir, rel))

@@ -55,22 +55,25 @@ type GuiReport struct {
 // cmdGui is `lmice gui` in the command table (main.go): its help and how it runs.
 var cmdGui = Command{
 	Name:    "gui",
-	About:   "Which fleet, never hidden: this machine's fleets with their names, colours, kinds (its own, a member's, or reached one way) and GUI addresses; each fleet has a GUI of its own (its own address and sign-in) that shows its name in its colour on every page; on Windows and macOS with several fleets, at a terminal, the switcher: a page on 127.0.0.1 listing them in their colours, each opening that fleet's GUI in a window of its own (Enter ends it). gui color sets how a fleet is shown, in its file here",
-	Example: "lmice gui; lmice gui -o json; lmice gui color acme '#2563eb' --label Acme -y",
+	About:   "Which fleet, never hidden: this machine's fleets with their names, colours, kinds (its own, a member's, or reached one way) and GUI addresses; each fleet has a GUI of its own (its own address and sign-in) that shows its name in its colour on every page; on Windows and macOS with several fleets, at a terminal, the switcher: a page on 127.0.0.1 listing them in their colours, each opening that fleet's GUI in a window of its own (Enter ends it). gui open [FLEET] opens the GUI directly with a one-time pre-authenticated sign-in link over fleet SSH; gui color sets how a fleet is shown, in its file here",
+	Example: "lmice gui; lmice gui open; lmice gui open acme; lmice gui -o json; lmice gui color acme '#2563eb' --label Acme -y",
 	Changes: true,
 	Data:    dataSettings,
 	words:   true,
-	options: "Options: -o json; color NAME '#RRGGBB' [--label TEXT] (up to 40 letters, digits, spaces, . _ -), -y, -n\n",
+	options: "Options: -o json; open [FLEET] (opens the GUI with a one-time sign-in link); color NAME '#RRGGBB' [--label TEXT] (up to 40 letters, digits, spaces, . _ -), -y, -n\n",
 	run:     runGui,
 	Systems: []string{"windows", "mac"},
 }
 
 func runGui(opts cli.Options, out io.Writer) error {
+	if len(opts.Rest) > 0 && opts.Rest[0] == "open" {
+		return guiOpen(opts, opts.Rest[1:], out)
+	}
 	if len(opts.Rest) > 0 && opts.Rest[0] == "color" {
 		return guiColor(opts, opts.Rest[1:], out)
 	}
 	if len(opts.Rest) > 0 {
-		return cli.UsageError(fmt.Sprintf("lmice gui: unexpected %q (lmice gui [-o json]; lmice gui color NAME '#RRGGBB' [--label TEXT] -y)", opts.Rest[0]))
+		return cli.UsageError(fmt.Sprintf("lmice gui: unexpected %q (lmice gui [-o json]; lmice gui open [FLEET]; lmice gui color NAME '#RRGGBB' [--label TEXT] -y)", opts.Rest[0]))
 	}
 	fleets, err := machineFleets()
 	if err != nil {
@@ -162,6 +165,92 @@ func guiHandler(page string) http.Handler {
 		w.Header().Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
 		_, _ = io.WriteString(w, page)
 	})
+}
+
+// guiOpen opens a fleet's GUI directly, requesting a one-time pre-authenticated
+// sign-in link over fleet SSH when this machine reaches that fleet.
+func guiOpen(opts cli.Options, words []string, out io.Writer) error {
+	if len(words) > 1 {
+		return cli.UsageError("usage: lmice gui open [FLEET]")
+	}
+	var address, fleetLabel string
+	var reach *reachFleet
+	fleets, err := machineFleets()
+	if err != nil {
+		return err
+	}
+	pickFleet := func(f *machineFleet) error {
+		gui := strings.TrimRight(f.GUI, "/")
+		if !guiAddressPattern.MatchString(gui) {
+			return fmt.Errorf("the fleet %s has no GUI address recorded (its [fleet] gui)", f.Name)
+		}
+		address, fleetLabel, reach = gui, f.Label, f.Reach
+		return nil
+	}
+	switch {
+	case len(words) == 1:
+		f := findFleet(fleets, words[0])
+		if f == nil {
+			return cli.UsageError(fmt.Sprintf("this machine has no fleet %s; %s", words[0], fleetChoicesOrNone(fleets)))
+		}
+		if err := pickFleet(f); err != nil {
+			return err
+		}
+	case chosenFleet != nil:
+		if err := pickFleet(chosenFleet); err != nil {
+			return err
+		}
+	case len(fleets) == 1:
+		if err := pickFleet(&fleets[0]); err != nil {
+			return err
+		}
+	case len(fleets) > 1:
+		var withGUI []*machineFleet
+		for i := range fleets {
+			if guiAddressPattern.MatchString(strings.TrimRight(fleets[i].GUI, "/")) {
+				withGUI = append(withGUI, &fleets[i])
+			}
+		}
+		if len(withGUI) == 1 {
+			if err := pickFleet(withGUI[0]); err != nil {
+				return err
+			}
+		} else {
+			return cli.UsageError(fmt.Sprintf("this machine has %d fleets: name one (lmice gui open FLEET); %s", len(fleets), fleetChoicesOrNone(fleets)))
+		}
+	default:
+		address, fleetLabel, reach, err = guiTarget()
+		if err != nil {
+			return err
+		}
+		if address == "" {
+			return fmt.Errorf("lmice knows no GUI address for this machine (set [fleet] gui or run the fleet's install line)")
+		}
+	}
+	link, note, signedIn := resolveGUIOpenLink(address, reach)
+	how, err := clickOpen(link)
+	if err != nil {
+		return fmt.Errorf("could not open %s (%v): open %s yourself", address, err, address)
+	}
+	if opts.JSON {
+		return cli.WriteJSON(out, struct {
+			Schema     string `json:"schema_version"`
+			Fleet      string `json:"fleet,omitempty"`
+			Address    string `json:"address"`
+			OpenedWith string `json:"opened_with"`
+			SignedIn   bool   `json:"signed_in"`
+			Note       string `json:"note,omitempty"`
+		}{"linuxmice.gui.open.v1", fleetLabel, address, how, signedIn, note})
+	}
+	name := address
+	if fleetLabel != "" {
+		name = fleetLabel + " (" + address + ")"
+	}
+	fmt.Fprintf(out, "Opened lmice's GUI, %s, in %s.\n", name, how)
+	if note != "" {
+		fmt.Fprintln(out, note)
+	}
+	return nil
 }
 
 // guiColor sets how a fleet is shown in its file on this machine.

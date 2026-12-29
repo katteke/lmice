@@ -1331,8 +1331,12 @@ func vaultAdd(opts cli.Options, spec string, f vaultAddFlags, in io.Reader) (msg
 		return "", cli.UsageError("the user name is one line")
 	}
 	if f.uses != "" {
-		// Checked before anything is written: uses are the owner's.
+		// Checked before prompting or writing: uses are the owner's and must be
+		// valid for this vault (e.g. a protected vault rejects agent uses).
 		if err := vaultOwnerOnly("how a secret may be used"); err != nil {
+			return "", err
+		}
+		if _, err := parseVaultUses(v, f.uses); err != nil {
 			return "", err
 		}
 	}
@@ -1514,6 +1518,34 @@ func vaultRemove(opts cli.Options, spec string) (msg string, err error) {
 	return fmt.Sprintf("%s/%s moved to %s/.removed/", v, name, v), nil
 }
 
+// parseVaultUses validates a --uses / `vault uses` list against vault v's
+// protection status and the known use keywords without touching disk.
+func parseVaultUses(v, list string) ([]string, error) {
+	if Protected(v) && list != "none" {
+		return nil, fmt.Errorf("the %s vault is protected with a passphrase and agents never open it, so its secrets have no uses for them; a secret agents use belongs in the agents' vault (%s); omit --uses for your own terminal use (lmice vault run)", v, Org())
+	}
+	var uses []string
+	if list != "default" {
+		for _, u := range strings.Split(list, ",") {
+			u = strings.TrimSpace(u)
+			if u == "" || u == "none" {
+				continue
+			}
+			if !slices.Contains(vaultUses, u) {
+				return nil, cli.UsageError(fmt.Sprintf("uses are %s (comma-separated), none, or default (by kind)", strings.Join(vaultUses, ", ")))
+			}
+			if !slices.Contains(uses, u) {
+				uses = append(uses, u)
+			}
+		}
+		// An empty list means "by kind", so nothing is stored as "none".
+		if len(uses) == 0 {
+			uses = []string{"none"}
+		}
+	}
+	return uses, nil
+}
+
 // vaultSetUses is `lmice vault uses VAULT/NAME LIST|default`: the owner's.
 func vaultSetUses(spec, list string) (string, error) {
 	if err := vaultOwnerOnly("how a secret may be used"); err != nil {
@@ -1532,27 +1564,9 @@ func vaultSetUses(spec, list string) (string, error) {
 	if _, err := os.Stat(secret); err != nil {
 		return "", fmt.Errorf("no secret %s/%s", v, name)
 	}
-	if Protected(v) && list != "none" {
-		return "", fmt.Errorf("the %s vault is protected with a passphrase and agents never open it, so its secrets have no uses for them; a secret agents use belongs in the agents' vault", v)
-	}
-	var uses []string
-	if list != "default" {
-		for _, u := range strings.Split(list, ",") {
-			u = strings.TrimSpace(u)
-			if u == "" || u == "none" {
-				continue
-			}
-			if !slices.Contains(vaultUses, u) {
-				return "", cli.UsageError(fmt.Sprintf("uses are %s (comma-separated), none, or default (by kind)", strings.Join(vaultUses, ", ")))
-			}
-			if !slices.Contains(uses, u) {
-				uses = append(uses, u)
-			}
-		}
-		// An empty list means "by kind", so nothing is stored as "none".
-		if len(uses) == 0 {
-			uses = []string{"none"}
-		}
+	uses, err := parseVaultUses(v, list)
+	if err != nil {
+		return "", err
 	}
 	m := ReadMeta(v, name)
 	m.Uses = uses

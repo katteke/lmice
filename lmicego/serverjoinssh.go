@@ -51,8 +51,13 @@ const serverJoinHostAlias = "lmice-join"
 
 var (
 	// A host key as a known_hosts line holds it after the name: its type
-	// and its key in base64.
-	serverJoinHostKey = matchOnDemand(`^(ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) ([A-Za-z0-9+/]{60,1000}={0,2})$`)
+	// and its key in base64 (60 to 6,000 base64 chars, covering post-quantum
+	// composite ML-DSA-87/P-384 keys; RE2 caps {n,m} at 1000).
+	serverJoinHostKeyPattern = matchOnDemand(`^(ssh-ed25519|ecdsa-sha2-nistp(256|384|521)|ssh-rsa|ssh-mldsa44-ed25519|ssh-mldsa87-p384|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp(256|384)@openssh\.com) ([A-Za-z0-9+/]+={0,2})$`)
+	serverJoinHostKey        = func(s string) bool {
+		_, blob, ok := strings.Cut(s, " ")
+		return ok && len(blob) >= 60 && len(blob) <= 6000 && serverJoinHostKeyPattern(s)
+	}
 	// The folder the administrator's step makes in ProgramData.
 	serverJoinDirName = regexp.MustCompile(`^lmice-join-[0-9a-f]{16}$`)
 	// A Windows account's SID, which may read and remove the step's result.

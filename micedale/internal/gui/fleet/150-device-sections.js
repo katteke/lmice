@@ -276,8 +276,9 @@
       try {
         const view = await api("/v1/linuxmice/events");
         if (view.error) throw viewError(view);
-        const rows = [], away = [];
+        const rows = [], away = [], readOnly = [];
         for (const d of view.data.devices || []) {
+          if (d.status === "limited" || d.read_only === true || /lmice-read/i.test(d.detail || "") || isDeviceReadOnly(d.device)) { readOnly.push(d.device); continue; }
           if (d.status === "no-access") { rows.push(`<tr><td><b>${esc(d.device)}</b></td><td>${pill("warn")} journal unreadable</td><td colspan="3" class="detail">${esc(personText(d.detail))}</td></tr>`); continue; }
           if (d.status !== "ok") { away.push(d.device); continue; }
           // Over their threshold first: those are the Attention items.
@@ -288,7 +289,7 @@
           }
         }
         const table = rows.length ? `<div class="scroll"><table><thead><tr><th>Device</th><th>Event</th><th>Count</th><th>When</th><th>What to do</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<div class="empty">Nothing happened in the last ${view.data.hours} hours that the rules count.</div>`;
-        state.eventsHtml = `<h3>What happened in the last ${view.data.hours} hours</h3><div class="panel"><p class="muted">Health above is a snapshot; this is what came and went between snapshots, counted from each device's own journal (and RustDesk's log): a stop without a shutdown (a power cut, a reset, a kernel crash; from when it was last heard to when it was back), the default route moving, Tailscale relinks, UDP blocked, remote desktop drops, units restarting or failing again and again, crashes, out of memory, heat throttling, storage errors, cable drops, failed SSH logins. A service's restarts (restart-loop) are counted over the last ${view.data.restart_days || 7} days, each with the unit that did it when the journal shows one. Only counts leave a device, never log lines. Over a rule's threshold it is an Attention item. <code>lmice events --fleet</code></p>${table}${away.length ? `<p class="muted">Not reached: ${away.map(esc).join(", ")}</p>` : ""}</div>`;
+        state.eventsHtml = `<h3>What happened in the last ${view.data.hours} hours</h3><div class="panel"><p class="muted">Health above is a snapshot; this is what came and went between snapshots, counted from each device's own journal (and RustDesk's log): a stop without a shutdown (a power cut, a reset, a kernel crash; from when it was last heard to when it was back), the default route moving, Tailscale relinks, UDP blocked, remote desktop drops, units restarting or failing again and again, crashes, out of memory, heat throttling, storage errors, cable drops, failed SSH logins. A service's restarts (restart-loop) are counted over the last ${view.data.restart_days || 7} days, each with the unit that did it when the journal shows one. Only counts leave a device, never log lines. Over a rule's threshold it is an Attention item. <code>lmice events --fleet</code></p>${table}${readOnly.length ? `<p class="muted">Read-only nodes (journal not queried): ${readOnly.map(esc).join(", ")}</p>` : ""}${away.length ? `<p class="muted">Not reached: ${away.map(esc).join(", ")}</p>` : ""}</div>`;
         if ($("eventsResult")) $("eventsResult").innerHTML = state.eventsHtml;
         setTimeout(() => { state.eventsHtml = null; }, 5 * 60 * 1000);
       } catch (error) {

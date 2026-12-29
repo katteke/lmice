@@ -240,9 +240,14 @@ func Replace(path string, data []byte, now time.Time) (string, error) {
 	return keepAndWrite(path, old, data, now)
 }
 
+// maxSettingsBackups is how many newest path.bak-* files keepAndWrite keeps
+// beside lmice.toml so repeated writes do not accumulate unbounded backups.
+const maxSettingsBackups = 5
+
 // keepAndWrite keeps path's old bytes as path.bak-DATE (-1, -2... when that
-// is taken) and writes data in its place through a file beside it, with the
-// old file's permissions. It returns the kept copy's path.
+// is taken), writes data in its place through a file beside it with the old
+// file's permissions, and prunes older backups beyond maxSettingsBackups.
+// It returns the kept copy's path.
 func keepAndWrite(path string, old, data []byte, now time.Time) (string, error) {
 	mode := fs.FileMode(0o600)
 	if info, err := os.Stat(path); err == nil {
@@ -258,7 +263,51 @@ func keepAndWrite(path string, old, data []byte, now time.Time) (string, error) 
 	if err := os.WriteFile(bak, old, mode); err != nil {
 		return "", fmt.Errorf("keeping %s: %w", bak, err)
 	}
-	return bak, writeBeside(path, data, mode)
+	if err := writeBeside(path, data, mode); err != nil {
+		return bak, err
+	}
+	pruneBackups(path, maxSettingsBackups)
+	return bak, nil
+}
+
+// pruneBackups removes older regular path.bak-* files beyond keep newest.
+func pruneBackups(path string, keep int) {
+	if keep < 1 {
+		return
+	}
+	dir := filepath.Dir(path)
+	prefix := filepath.Base(path) + ".bak-"
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	type backup struct {
+		path string
+		mod  time.Time
+	}
+	items := make([]backup, 0, len(entries))
+	for _, e := range entries {
+		if !strings.HasPrefix(e.Name(), prefix) || !e.Type().IsRegular() {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil || !info.Mode().IsRegular() {
+			continue
+		}
+		items = append(items, backup{path: filepath.Join(dir, e.Name()), mod: info.ModTime()})
+	}
+	if len(items) <= keep {
+		return
+	}
+	sort.Slice(items, func(i, j int) bool {
+		if !items[i].mod.Equal(items[j].mod) {
+			return items[i].mod.After(items[j].mod)
+		}
+		return items[i].path > items[j].path
+	})
+	for _, old := range items[keep:] {
+		_ = os.Remove(old.path)
+	}
 }
 
 // writeBeside writes data to path through a file beside it.

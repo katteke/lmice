@@ -121,35 +121,39 @@
     <!-- password-way -->
     <p class="notice" id="notice" hidden></p>
 
-    <!-- token:begin -->
-    <p class="lede">Paste this device's micedale token and this browser stays signed in for 30 days, or until the token is replaced. On the device, <code>micedale token</code> prints it.</p>
-    <form class="way" id="token-form" autocomplete="off">
-      <div class="cmd"><input id="token" type="password" aria-label="micedale token" placeholder="micedale token" autocomplete="off" spellcheck="false" autofocus><button type="submit" id="token-go">Sign in</button></div>
-      <p class="status" id="token-status" role="status" hidden></p>
-    </form>
-    <!-- token:end -->
-
-    <details class="way" id="other">
-    <summary>Other ways in, without the token</summary>
-    <!-- token-here -->
+    <!-- other-open -->
+    <!-- zero-token:begin -->
+    <p class="lede">Approve this browser from a terminal or an already signed-in browser—no token needed.</p>
     <div class="code dim" id="code" aria-live="polite" aria-label="Approval code">
       <span id="code-a">····</span><i aria-hidden="true"></i><span id="code-b">····</span>
     </div>
     <p class="status" id="status" role="status"><b aria-hidden="true"></b><span id="status-text">Getting a code</span></p>
 
     <section class="way">
-      <h2>Or allow it from a terminal on any of your devices</h2>
+      <h2>Allow it from a terminal on any of your devices</h2>
       <div class="cmd"><code id="cmd">lmice signin ····-····</code><button type="button" id="copy">Copy</button></div>
+    </section>
+    <section class="way">
+      <h2>Or open lmice already signed in from a terminal</h2>
+      <div class="cmd"><code id="cmd-open">lmice gui open</code><button type="button" id="copy-open">Copy</button></div>
     </section>
     <section class="way">
       <h2>Or from a browser that is already signed in</h2>
       <p>Open lmice there, go to Sign-in, and allow the browser showing this code.</p>
     </section>
+    <!-- zero-token:end -->
 
-    <div class="other">
-      <p>At a terminal on the device you want to use? <code>lmice signin</code> opens lmice there, already signed in.</p>
-    </div>
+    <details class="way" id="token-way">
+    <summary>Or sign in with this device's token</summary>
+    <!-- token:begin -->
+    <p class="lede">Paste this device's micedale token and this browser stays signed in for 30 days, or until the token is replaced. <!-- token-hint --></p>
+    <form class="way" id="token-form" autocomplete="off">
+      <div class="cmd"><input id="token" type="password" aria-label="micedale token" placeholder="micedale token" autocomplete="off" spellcheck="false"><button type="submit" id="token-go">Sign in</button></div>
+      <p class="status" id="token-status" role="status" hidden></p>
+    </form>
+    <!-- token:end -->
     </details>
+    <!-- other-close -->
   </main>
   <script>
     "use strict";
@@ -209,12 +213,18 @@
       } catch (_) { /* a dropped poll; the next one tries again */ }
     }
 
-    $("copy").addEventListener("click", async () => {
-      const text = $("cmd").textContent;
-      try { await navigator.clipboard.writeText(text); $("copy").textContent = "Copied"; }
-      catch (_) { getSelection().selectAllChildren($("cmd")); $("copy").textContent = "Selected"; }
-      setTimeout(() => { $("copy").textContent = "Copy"; }, 1600);
-    });
+    function wireCopy(buttonId, codeId) {
+      const btn = $(buttonId), code = $(codeId);
+      if (!btn || !code) return;
+      btn.addEventListener("click", async () => {
+        const text = code.textContent;
+        try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+        catch (_) { getSelection().selectAllChildren(code); btn.textContent = "Selected"; }
+        setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+      });
+    }
+    wireCopy("copy", "cmd");
+    wireCopy("copy-open", "cmd-open");
 
     $("token-form").addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -241,14 +251,20 @@
       }
     });
 
+    const other = $("other");
     if (new URLSearchParams(location.search).get("link") === "used") {
-      $("notice").textContent = "That sign-in link was already used or is older than five minutes. Use the code below, or run lmice signin again.";
+      $("notice").textContent = "That sign-in link was already used or is older than five minutes. Use the code below, or run lmice gui open / lmice signin again.";
       $("notice").hidden = false;
-      $("other").open = true;
+      if (other) other.open = true;
     }
-    // An approval code is only asked for when someone opens the other ways.
-    $("other").addEventListener("toggle", () => { if ($("other").open && !wait) start(); });
-    if ($("other").open) start();
+    // When hidden under Other ways in (password sign-in mode), ask for an
+    // approval code only once opened; otherwise start right away.
+    if (other) {
+      other.addEventListener("toggle", () => { if (other.open && !wait) start(); });
+      if (other.open) start();
+    } else {
+      start();
+    }
   </script>
 </body>
 </html>

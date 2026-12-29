@@ -19,10 +19,10 @@ package main
 // Joined to a fleet, the controller reaches the PC over Windows' own
 // OpenSSH server and reads it with the same PowerShell readers.
 //
-// Not on Windows yet: recurring jobs (Task Scheduler, lean rule 8), rolls
-// from a controller (`lmice tools roll lmice -d PC`), and every command
-// that needs Linux; each says so instead of trying. A PC that reaches a
-// fleet one way (reach.go) runs those with the fleet's whole lmice.
+// Not on Windows yet: updates rolled from a controller (`lmice tools roll
+// lmice -d PC`), and every command that needs Linux; each says so instead of
+// trying. A PC that reaches a fleet one way (reach.go) runs those with the
+// fleet's whole lmice.
 //
 // lmice on macOS is the same: this program alone, built for darwin-arm64
 // on the release host (ADR 0122's addendum: the Go build first, as a Mac
@@ -320,7 +320,7 @@ func windowsGuide() (g Guide) {
 				g.Tasks = append(g.Tasks,
 					GuideTask{"Code to " + d.Name + " for lmice ios there, if it is a Mac with Xcode: this checkout's committed HEAD as the app NAME, nothing uncommitted or ignored, except with WITH=PATH first the folder PATH its build made (a web part; in WSL, in the checkout; its copy there follows what you push)", iosPushLine(opts, d.SSH), true})
 			}
-			g.Later = []string{"recurring jobs (Task Scheduler)", "run the install line again to update lmice.exe"}
+			g.Later = []string{"updates rolled from a controller (lmice tools roll lmice -d PC)", "commands that need Linux"}
 		}()
 	}
 	return Guide{
@@ -371,7 +371,7 @@ func windowsGuide() (g Guide) {
 			"Every approved change is kept in %USERPROFILE%\\.local\\state\\linuxmice\\audit\\events.jsonl (lmice changes shows them)",
 		},
 		Settings: fmt.Sprintf("%s\\.config\\linuxmice (the fleet folder: ...\\fleet); state in %s\\.local\\state\\linuxmice", home, home),
-		Later:    []string{"updates rolled from a controller (lmice tools roll lmice -d PC); run the install line again to update", "commands that need Linux"},
+		Later:    []string{"updates rolled from a controller (lmice tools roll lmice -d PC)", "commands that need Linux"},
 	}
 }
 

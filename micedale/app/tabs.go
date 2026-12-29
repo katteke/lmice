@@ -20,6 +20,8 @@ import (
 const (
 	primaryTabID    = "linuxmice"
 	primaryTabTitle = "LinuxMice"
+	deskTabID       = "desk"
+	deskTabTitle    = "Operator"
 	tabProbeTimeout = 400 * time.Millisecond
 )
 
@@ -55,6 +57,7 @@ type TabDiscoverOptions struct {
 	HomeDir       string
 	UserConfigDir string
 	GOOS          string
+	DeskURL       string
 	Getenv        func(string) string
 	HealthChecker func(ctx context.Context, probeURL string) bool
 }
@@ -106,6 +109,21 @@ func DiscoverTabs(ctx context.Context, primaryURL string, cfg AppConfig, opts Ta
 		URL:    primaryURL,
 		Source: "primary",
 	}}
+	if u := strings.TrimSpace(opts.DeskURL); u != "" {
+		override := cfg.Tabs[deskTabID]
+		if override.Enabled == nil || *override.Enabled {
+			title := deskTabTitle
+			if t := strings.TrimSpace(override.Title); t != "" {
+				title = t
+			}
+			tabs = append(tabs, AppTab{
+				ID:     deskTabID,
+				Title:  title,
+				URL:    u,
+				Source: "builtin",
+			})
+		}
+	}
 
 	specs := loadComponentTabSpecs(opts.ComponentDirs)
 	if len(specs) == 0 {
@@ -132,7 +150,7 @@ func DiscoverTabs(ctx context.Context, primaryURL string, cfg AppConfig, opts Ta
 	results := make([]resolved, len(specs))
 	var wg sync.WaitGroup
 	for i, spec := range specs {
-		if spec.ID == "" || spec.ID == primaryTabID {
+		if spec.ID == "" || spec.ID == primaryTabID || spec.ID == deskTabID {
 			continue
 		}
 		override := cfg.Tabs[spec.ID]
@@ -239,6 +257,37 @@ func FindTab(tabs []AppTab, id string) (AppTab, int, bool) {
 		}
 	}
 	return AppTab{}, -1, false
+}
+
+// OrderShortcutTabs partitions discovered tabs into:
+//   - barTabs: the visible top tab bar order (primary Fleet tab + integration tabs,
+//     matching the 1..N badges shown when integration tabs are present)
+//   - ordered: the deterministic CmdOrCtrl+1..9 shortcut order, placing all
+//     top-bar tabs first at their exact badge indices followed by the built-in
+//     Operator tab (which lives in the sidebar rather than the top bar).
+func OrderShortcutTabs(discovered []AppTab) (barTabs []AppTab, ordered []AppTab) {
+	var desk *AppTab
+	for _, t := range discovered {
+		if t.ID == deskTabID {
+			cp := t
+			desk = &cp
+			continue
+		}
+		barTabs = append(barTabs, t)
+	}
+	ordered = append(ordered, barTabs...)
+	if desk != nil {
+		ordered = append(ordered, *desk)
+	}
+	return barTabs, ordered
+}
+
+// ShortcutTabAt resolves a 1-based CmdOrCtrl+1..9 shortcut against ordered tabs.
+func ShortcutTabAt(ordered []AppTab, oneBased int) (AppTab, bool) {
+	if oneBased < 1 || oneBased > 9 || oneBased > len(ordered) {
+		return AppTab{}, false
+	}
+	return ordered[oneBased-1], true
 }
 
 func joinProbeURL(baseURL, healthPath string) string {
@@ -654,14 +703,14 @@ func TabBarScript(tabs []AppTab) string {
     var host = document.createElement('div');
     host.id = 'lmice-app-tabbar';
     host.style.cssText = 'position:fixed;top:0;left:0;right:0;height:34px;z-index:2147483647;display:block;';
-    var shadow = host.attachShadow ? host.attachShadow({mode:'open'}) : host;
+    var shadow = host.attachShadow ? host.attachShadow({mode:'closed'}) : host;
     var style = document.createElement('style');
-    style.textContent = ':host{all:initial;display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}' +
-      '.bar{box-sizing:border-box;height:34px;display:flex;align-items:center;gap:4px;padding:0 10px;background:#11141a;border-bottom:1px solid #262c38;overflow-x:auto;}' +
-      'a.tab{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:6px;color:#9aa4b5;text-decoration:none;font-size:12px;font-weight:500;white-space:nowrap;border:1px solid transparent;}' +
-      'a.tab:hover{background:#1c212c;color:#e6ebf5;}' +
-      'a.tab.active{background:#222836;color:#ffffff;border-color:#3b465c;}' +
-      '.key{font-size:10px;opacity:0.65;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;}';
+    style.textContent = ':host{all:initial;display:block;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;}' +
+      '.bar{box-sizing:border-box;height:34px;display:flex;align-items:center;gap:4px;padding:0 10px;background:#0c0a08;border-bottom:1px solid #4a3214;overflow-x:auto;}' +
+      'a.tab{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;color:#a8916f;text-decoration:none;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid transparent;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;}' +
+      'a.tab:hover{background:#17110a;color:#ff7a00;border-color:#4a3214;}' +
+      'a.tab.active{background:#ff7a00;color:#000000;border-color:#ff7a00;}' +
+      '.key{font-size:10px;opacity:0.75;}';
     var bar = document.createElement('nav');
     bar.className = 'bar';
     bar.setAttribute('aria-label', 'LinuxMice tabs');
@@ -683,6 +732,7 @@ func TabBarScript(tabs []AppTab) string {
         }
       } catch (e) {}
     }
+    if (bestIdx < 0) return;
     for (var j = 0; j < tabs.length; j++) {
       var a = document.createElement('a');
       a.className = 'tab' + (j === bestIdx ? ' active' : '');
@@ -710,4 +760,76 @@ func TabBarScript(tabs []AppTab) string {
     }
   } catch (e) {}
 })();`, string(raw))
+}
+
+// SidebarOperatorScript injects an Operator entry directly into micedale's left
+// sidebar (#pagelist) right below Vault, plus a Switch server… action in the
+// sidebar footer when setupURL is provided, so Operator and server switching
+// feel native to the unified lmice GUI.
+func SidebarOperatorScript(primaryURL, deskBaseURL, setupURL string) string {
+	if strings.TrimSpace(primaryURL) == "" || strings.TrimSpace(deskBaseURL) == "" {
+		return ""
+	}
+	u, err := url.Parse(primaryURL)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+	originJSON, err := json.Marshal(u.Scheme + "://" + u.Host)
+	if err != nil {
+		return ""
+	}
+	deskJSON, err := json.Marshal(deskBaseURL)
+	if err != nil {
+		return ""
+	}
+	setupJSON, err := json.Marshal(strings.TrimSpace(setupURL))
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf(`(function(){
+  try {
+    if (window.location.origin !== %s) return;
+    var list = document.getElementById('pagelist');
+    if (list && !document.getElementById('lmice-app-operator-nav')) {
+      var btn = document.createElement('button');
+      btn.id = 'lmice-app-operator-nav';
+      btn.type = 'button';
+      btn.textContent = 'Operator';
+      var badge = document.createElement('span');
+      badge.className = 'count todo';
+      badge.textContent = 'local';
+      btn.appendChild(badge);
+      btn.addEventListener('click', function(){
+        var dest = %s;
+        try {
+          var mode = localStorage.getItem('lmice-mode');
+          if (mode === 'auto' || mode === 'night' || mode === 'normal') {
+            dest += '#mode=' + mode;
+          }
+        } catch (e) {}
+        window.location.href = dest;
+      });
+      var vaultBtn = list.querySelector('button[data-tab="vault"]');
+      if (vaultBtn && vaultBtn.nextSibling) {
+        list.insertBefore(btn, vaultBtn.nextSibling);
+      } else {
+        list.appendChild(btn);
+      }
+    }
+    var setupHref = %s;
+    var nav = document.getElementById('tabs');
+    if (setupHref && nav && !document.getElementById('lmice-app-switch-server')) {
+      var foot = document.createElement('div');
+      foot.style.cssText = 'margin-top:auto;padding-top:10px;border-top:1px solid var(--line, #4a3214);';
+      var sw = document.createElement('button');
+      sw.id = 'lmice-app-switch-server';
+      sw.type = 'button';
+      sw.textContent = 'Switch server…';
+      sw.style.cssText = 'width:100%%;min-height:34px;text-align:left;';
+      sw.addEventListener('click', function(){ window.location.href = setupHref; });
+      foot.appendChild(sw);
+      nav.appendChild(foot);
+    }
+  } catch (e) {}
+})();`, string(originJSON), string(deskJSON), string(setupJSON))
 }

@@ -85,7 +85,8 @@ var windowsUpdateRun = func(script string) (string, error) {
 }
 
 // windowsUpdateSource is where this PC takes lmice from: OWNER/NAME of a
-// GitHub releases repository, else the install site gui.txt names.
+// GitHub releases repository, else the install site install-base.txt or
+// gui.txt names.
 func windowsUpdateSource(home string) (github, base string, err error) {
 	github = os.Getenv("LMICE_GITHUB_RELEASES")
 	if github == "" && !fleetFileIsCopy() {
@@ -106,10 +107,13 @@ func windowsUpdateSource(home string) (github, base string, err error) {
 		}
 		return github, "", nil
 	}
+	if base := installBase(); base != "" {
+		return "", base, nil
+	}
 	if site := installSite(); site != "" {
 		return "", site + "/install", nil
 	}
-	return "", "", errors.New("this PC knows no place to take lmice from: a fleet that keeps its releases in a private GitHub repository names it in this PC's fleet file ([fleet] github_releases = \"OWNER/NAME\"), and a PC installed from a fleet's install site updates by running its install line again")
+	return "", "", errors.New("this PC knows no place to take lmice from: a fleet that keeps its releases in a private GitHub repository names it in this PC's fleet file ([fleet] github_releases = \"OWNER/NAME\"), and a PC installed from an install site updates by running its install line again")
 }
 
 // readGitHubToken reads a token from in (one line), never printing it.

@@ -523,3 +523,226 @@ console.log("ok");`)
 		t.Fatal(out)
 	}
 }
+
+// Regression checks for OS-aware read-only commands, module group hiding,
+// search "/" shortcut, lmice-reader read-only status, Windows ports fields,
+// #changes route & aliases, #identity independent loading, #voice 403
+// surfacing, and %USERPROFILE%\.lmice path normalization.
+func TestUXAuditRegressions(t *testing.T) {
+	// 1. OS-aware read-only enable commands and module paths.
+	osOut := runPageScript(t, "os-commands", `const state = { caps: {} };`, `
+console.log(JSON.stringify({
+  winCmd: actionsOnCommand("windows"),
+  linCmd: actionsOnCommand("linux"),
+  macCmd: actionsOnCommand("darwin"),
+  winHint: actionsOffHint("windows"),
+  winMod: modulesFilePath("windows"),
+  linMod: modulesFilePath("linux"),
+  badges: [osShortLabel("windows"), osShortLabel("linux"), osShortLabel("darwin")],
+}));`)
+	var osGot struct {
+		WinCmd, LinCmd, MacCmd, WinHint, WinMod, LinMod string
+		Badges                                          []string
+	}
+	if err := json.Unmarshal([]byte(osOut), &osGot); err != nil {
+		t.Fatalf("%v: %s", err, osOut)
+	}
+	if !strings.Contains(osGot.WinCmd, "$env:USERPROFILE") || strings.Contains(osGot.WinCmd, "systemctl") {
+		t.Errorf("Windows actionsOnCommand wrong: %q", osGot.WinCmd)
+	}
+	if !strings.Contains(osGot.LinCmd, "systemctl --user restart micedale") {
+		t.Errorf("Linux actionsOnCommand wrong: %q", osGot.LinCmd)
+	}
+	if !strings.Contains(osGot.MacCmd, "launchctl") {
+		t.Errorf("macOS actionsOnCommand wrong: %q", osGot.MacCmd)
+	}
+	if !strings.Contains(osGot.WinMod, "%USERPROFILE%") || !strings.Contains(osGot.LinMod, "~/.config/linuxmice/modules.toml") {
+		t.Errorf("modulesFilePath wrong: win=%q lin=%q", osGot.WinMod, osGot.LinMod)
+	}
+	if strings.Join(osGot.Badges, ",") != "Win,Linux,macOS" {
+		t.Errorf("osShortLabel badges: %v", osGot.Badges)
+	}
+
+	// 2. hideOffModules uses #tabs .page-group and keeps local Windows pages visible.
+	modOut := runPageScript(t, "modules-hide", `const state = { caps: { os: "windows" } };`, `
+const buttons = {
+  repos: { hidden: false },
+  folders: { hidden: false },
+  windows: { hidden: false },
+  checkouts: { hidden: false },
+  changes: { hidden: false },
+};
+const ghostGroup = { hidden: false, querySelectorAll: () => [buttons.repos, buttons.folders] };
+const keptGroup = { hidden: false, querySelectorAll: () => [buttons.windows, buttons.checkouts] };
+const root = {
+  querySelector: (sel) => {
+    const m = sel.match(/data-tab="([^"]+)"/);
+    return m ? buttons[m[1]] : null;
+  },
+  querySelectorAll: (sel) => sel === "#tabs .page-group" ? [ghostGroup, keptGroup] : [],
+};
+applyModuleVisibility([
+  { id: "dev", on: false, pages: [{ id: "repos" }, { id: "folders" }] },
+  { id: "win", on: false, pages: [{ id: "windows" }, { id: "checkouts" }, { id: "changes" }] },
+], root, "windows");
+console.log(JSON.stringify({
+  reposHidden: buttons.repos.hidden,
+  ghostGroupHidden: ghostGroup.hidden,
+  keptGroupHidden: keptGroup.hidden,
+  windowsHidden: buttons.windows.hidden,
+  changesHidden: buttons.changes.hidden,
+  offModules: [...state.offModules],
+}));`)
+	var modGot struct {
+		ReposHidden, GhostGroupHidden, KeptGroupHidden, WindowsHidden, ChangesHidden bool
+		OffModules                                                                   []string
+	}
+	if err := json.Unmarshal([]byte(modOut), &modGot); err != nil {
+		t.Fatalf("%v: %s", err, modOut)
+	}
+	if !modGot.ReposHidden || !modGot.GhostGroupHidden || modGot.KeptGroupHidden || modGot.WindowsHidden || modGot.ChangesHidden {
+		t.Errorf("applyModuleVisibility failed: %+v", modGot)
+	}
+
+	// 3. Global "/" shortcut calls preventDefault() and does not fire inside inputs.
+	slashOut := runPageScript(t, "search-slash", "", `
+let prevented = 0, focused = 0;
+const box = { focus() { focused++; }, select() {} };
+const outside = handleGlobalSlash({ key: "/", target: { closest: () => null }, preventDefault() { prevented++; } }, box);
+const inside = handleGlobalSlash({ key: "/", target: { closest: () => ({}) }, preventDefault() { prevented++; } }, box);
+console.log(JSON.stringify({ outside, inside, prevented, focused }));`)
+	var slashGot struct {
+		Outside, Inside    bool
+		Prevented, Focused int
+	}
+	if err := json.Unmarshal([]byte(slashOut), &slashGot); err != nil {
+		t.Fatalf("%v: %s", err, slashOut)
+	}
+	if !slashGot.Outside || slashGot.Inside || slashGot.Prevented != 1 || slashGot.Focused != 1 {
+		t.Errorf("handleGlobalSlash: %+v", slashGot)
+	}
+
+	// 4. lmice-reader nodes render a calm read-only pill, never red not answering,
+	//    and local devices without duration_ms never render "undefined ms".
+	roOut := runPageScript(t, "device-state", pageStandIns+"const state = { views: {} }; function api() { return Promise.resolve({ data: {} }); }", `
+const a = { id: "site-a", state: "limited", read_only: true, detail: "site node", duration_ms: 42 };
+const b = { id: "site-b", state: "unreachable", detail: "lmice-reader restricted shell", duration_ms: 15 };
+const c = { id: "win-pc", state: "ok", local: true, detail: "local device" };
+console.log(JSON.stringify([deviceStateCell(a, false, []), deviceStateCell(b, false, []), deviceOff(b, []), deviceStateCell(c, false, [])]));`)
+	var roGot []any
+	if err := json.Unmarshal([]byte(roOut), &roGot); err != nil {
+		t.Fatalf("%v: %s", err, roOut)
+	}
+	for i := 0; i < 2; i++ {
+		cell := roGot[i].(string)
+		if !strings.Contains(cell, `class="pill ro"`) || !strings.Contains(cell, ">read-only<") || strings.Contains(cell, "not answering") {
+			t.Errorf("lmice-reader cell %d wrong: %s", i, cell)
+		}
+	}
+	if roGot[2] != false {
+		t.Errorf("lmice-reader node must not be marked off")
+	}
+	if localCell := roGot[3].(string); strings.Contains(localCell, "undefined") || !strings.Contains(localCell, ">local<") {
+		t.Errorf("local device state cell wrong: %s", localCell)
+	}
+
+	// 5. Windows showPorts() renders let_in / let_in_by / expected / object owner when rules is empty.
+	portsOut := runPageScript(t, "service-state", pageStandIns+`
+const state = { caps: { actions_enabled: false } };
+const dom = { opsResult: {}, cards: {} };
+const $ = (id) => dom[id];`, `
+showPorts({ firewall: "Windows Defender", ports: [
+  { port: 22, proto: "tcp", address: "0.0.0.0", process: "sshd.exe", reach: "tailnet", rules: [], owner: { pid: 1234, name: "sshd.exe", path: "C:\\Windows\\System32\\OpenSSH\\sshd.exe" }, expected: "yes", let_in: ["Private"], let_in_by: ["OpenSSH-Server-In-TCP"] },
+] });
+console.log(dom.opsResult.innerHTML);`)
+	for _, want := range []string{"Owner: sshd.exe (PID 1234)", "Expected: yes", "Inbound: Private", "Allowed by: OpenSSH-Server-In-TCP"} {
+		if !strings.Contains(portsOut, want) {
+			t.Errorf("Windows showPorts missing %q:\n%s", want, portsOut)
+		}
+	}
+	if strings.Contains(portsOut, "[object Object]") || strings.Contains(portsOut, "No matching firewall rules reported.") {
+		t.Errorf("Windows showPorts rendered bad owner or fallback text:\n%s", portsOut)
+	}
+
+	// 6. #changes route and intuitive route aliases resolve cleanly.
+	routeOut := runPageScript(t, "route-aliases", `const PAGES = { attention: [], net: [], identity: [], org: [], github: [], changes: [] };`, `
+console.log(JSON.stringify([
+  resolveRoute("changes"),
+  resolveRoute("network"),
+  resolveRoute("signin"),
+  resolveRoute("sso"),
+  resolveRoute("organization"),
+  resolveRoute("github-copies"),
+  resolveRoute("nonexistent"),
+]));`)
+	var routes []struct {
+		Tab, Unknown string
+	}
+	if err := json.Unmarshal([]byte(routeOut), &routes); err != nil {
+		t.Fatalf("%v: %s", err, routeOut)
+	}
+	wantTabs := []string{"changes", "net", "identity", "identity", "org", "github", "attention"}
+	for i, want := range wantTabs {
+		if routes[i].Tab != want {
+			t.Errorf("route %d: got %q, want %q", i, routes[i].Tab, want)
+		}
+	}
+	if routes[6].Unknown != "nonexistent" {
+		t.Errorf("unknown route did not record unknown name: %+v", routes[6])
+	}
+	if !strings.Contains(fleetHTML, `data-open-page="modules">Open Modules</button>`) {
+		t.Error("failBox missing actionable Open Modules button for module-off errors")
+	}
+
+	// 7. #identity loads browsers (/v1/session) and SSO independently when identity fails.
+	idOut := runPageScript(t, "identity-independent", `
+const calls = [], dom = { cards: {}, view: {} };
+const $ = (id) => dom[id];
+function failBox(w, e) { return "<fail>" + w + ":" + e.message + "</fail>"; }
+function loadBrowsers() { calls.push("browsers"); }
+function loadSSO() { calls.push("sso"); }`, `
+renderIdentityUnavailable({ message: "module vault is off" });
+console.log(JSON.stringify({ calls, view: dom.view.innerHTML }));`)
+	var idGot struct {
+		Calls []string
+		View  string
+	}
+	if err := json.Unmarshal([]byte(idOut), &idGot); err != nil {
+		t.Fatalf("%v: %s", err, idOut)
+	}
+	if strings.Join(idGot.Calls, ",") != "browsers,sso" || !strings.Contains(idGot.View, `id="browsers"`) || !strings.Contains(idGot.View, `id="ssoApps"`) {
+		t.Errorf("renderIdentityUnavailable did not load browsers & SSO independently: %+v", idGot)
+	}
+
+	// 8. #voice surfaces HTTP 403 reason and uses MAGI CSS tokens (no --border or 8px radius).
+	voiceOut := runPageScript(t, "voice-error", "", `
+console.log(JSON.stringify([
+  voiceErrorText({ status: 403, message: "sign in with your password" }),
+  voiceErrorText({ status: 502, message: "backend offline" }),
+]));`)
+	var voiceGot []string
+	if err := json.Unmarshal([]byte(voiceOut), &voiceGot); err != nil {
+		t.Fatalf("%v: %s", err, voiceOut)
+	}
+	if !strings.Contains(voiceGot[0], "403") || !strings.Contains(voiceGot[0], "sign in with your password") {
+		t.Errorf("voice 403 message wrong: %q", voiceGot[0])
+	}
+	css := pageCSS(t)
+	if strings.Contains(css, "var(--border") || strings.Contains(css, ".voice-recorder, .voice-editor { padding: 20px; border: 1px solid var(--border") {
+		t.Error("Voice CSS still uses undefined --border or non-MAGI styling")
+	}
+
+	// 9. Tools normalizes stale %LOCALAPPDATA%\lmice to %USERPROFILE%\.lmice.
+	toolsOut := runPageScript(t, "tools-paths", "", `
+console.log(JSON.stringify([
+  normalizeInstallerPaths("Installs to %LOCALAPPDATA%\\lmice and adds PATH"),
+  normalizeInstallerPaths("Remove-Item $env:LOCALAPPDATA\\lmice"),
+]));`)
+	var toolsGot []string
+	if err := json.Unmarshal([]byte(toolsOut), &toolsGot); err != nil {
+		t.Fatalf("%v: %s", err, toolsOut)
+	}
+	if !strings.Contains(toolsGot[0], `%USERPROFILE%\.lmice`) || strings.Contains(toolsGot[0], "LOCALAPPDATA") || !strings.Contains(toolsGot[1], `$env:USERPROFILE\.lmice`) {
+		t.Errorf("normalizeInstallerPaths failed: %v", toolsGot)
+	}
+}

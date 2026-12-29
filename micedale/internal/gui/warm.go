@@ -19,14 +19,17 @@ import (
 	"time"
 )
 
+// warmCycleEntry is one view warmed on a background cycle.
+type warmCycleEntry struct {
+	name  string
+	every time.Duration
+}
+
 // warmCycle is how often each main page's view is made again while
 // micedale runs, in this order on each pass: Attention first (its record,
 // about 0.2 s), then the views that ask every device (seconds to a minute
 // each). A view a page asked for within its cycle is not made again.
-var warmCycle = []struct {
-	name  string
-	every time.Duration
-}{
+var warmCycle = []warmCycleEntry{
 	{"attention", 5 * time.Minute},
 	{"local", 60 * time.Minute},
 	{"devices", 30 * time.Minute},
@@ -54,18 +57,66 @@ var warmCycle = []struct {
 	{"map", 60 * time.Minute},
 }
 
+// windowsWarmViews are the lightweight core views kept warm on Windows:
+// skipping attention fallback thrashing and Linux-only or optional-module
+// views prevents spawning dozens of failing lmice.exe processes every minute.
+var windowsWarmViews = map[string]bool{
+	"local":   true,
+	"devices": true,
+	"health":  true,
+	"find":    true,
+}
+
 const (
 	// At most this many of the cycle's builds run at once.
 	warmBuildsAtOnce = 2
+	// Back off background warming for views that are disabled by module
+	// settings or unsupported on this OS.
+	warmSkipDuration = 6 * time.Hour
 )
 
 // warmTick is how often the cycle looks for a view past its time (a
 // variable: a test turns it faster).
 var warmTick = time.Minute
 
+// warmGOOS is the OS used by KeepWarm (a variable so tests cover every OS).
+var warmGOOS = runtime.GOOS
+
+// warmCycleFor returns the views KeepWarm runs on goos.
+func warmCycleFor(goos string) []warmCycleEntry {
+	if goos != "windows" {
+		return warmCycle
+	}
+	out := make([]warmCycleEntry, 0, len(windowsWarmViews))
+	for _, w := range warmCycle {
+		if windowsWarmViews[w.name] {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// warmSkippableError reports whether a view error indicates a disabled
+// module or an OS-unsupported command that should back off from warming.
+func warmSkippableError(why string) bool {
+	if why == "" {
+		return false
+	}
+	return strings.Contains(why, "is off on this device") ||
+		strings.Contains(why, "lmice modules on ") ||
+		strings.Contains(why, "reads Linux and macOS") ||
+		strings.Contains(why, "only on Linux") ||
+		strings.Contains(why, "not supported on Windows") ||
+		strings.Contains(why, "reads this PC alone") ||
+		strings.Contains(why, "unrecognized subcommand")
+}
+
 // machineBusy: the load of the last minute is above the CPU count. The
 // cycle then makes only Attention. A variable: a test sets the load.
 var machineBusy = func() bool {
+	if runtime.GOOS != "linux" {
+		return false
+	}
 	data, err := os.ReadFile("/proc/loadavg")
 	if err != nil {
 		return false
@@ -107,7 +158,7 @@ func (c *linuxmiceCache) KeepWarm(ctx context.Context) {
 // warmPass starts the build of each view past its cycle, in warmCycle's
 // order, waiting for a free slot before each.
 func (c *linuxmiceCache) warmPass(ctx context.Context, slots chan struct{}, tried map[string]time.Time, builds *sync.WaitGroup) {
-	for _, w := range warmCycle {
+	for _, w := range warmCycleFor(warmGOOS) {
 		if ctx.Err() != nil {
 			return
 		}
@@ -116,6 +167,9 @@ func (c *linuxmiceCache) warmPass(ctx context.Context, slots chan struct{}, trie
 			continue
 		}
 		key := strings.Join(args, "\x00")
+		if c.warmSkipped(key) {
+			continue
+		}
 		last := tried[w.name]
 		if made, ok := c.madeAt(key); ok && made.After(last) {
 			last = made
@@ -141,6 +195,35 @@ func (c *linuxmiceCache) warmPass(ctx context.Context, slots chan struct{}, trie
 			c.build(name, key, args)
 		}(w.name)
 	}
+}
+
+func (c *linuxmiceCache) warmSkipped(key string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	until, ok := c.warmSkip[key]
+	if !ok {
+		return false
+	}
+	if time.Now().After(until) {
+		delete(c.warmSkip, key)
+		return false
+	}
+	return true
+}
+
+func (c *linuxmiceCache) markWarmSkip(key string, duration time.Duration) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.warmSkip == nil {
+		c.warmSkip = map[string]time.Time{}
+	}
+	c.warmSkip[key] = time.Now().Add(duration)
+}
+
+func (c *linuxmiceCache) clearWarmSkip(key string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.warmSkip, key)
 }
 
 // madeAt is when a view's answer shown now was made: in memory, else kept
@@ -195,9 +278,13 @@ func (c *linuxmiceCache) build(name, key string, args []string) {
 	}
 	view := RunLinuxMiceView(ctx, name, args, viewTimeout(name))
 	if view.Error == "" && ctx.Err() == nil {
+		c.clearWarmSkip(key)
 		c.keep(name, key, view)
 		c.put(key, view, linuxmiceTTL(name))
 	} else if ctx.Err() == nil {
+		if warmSkippableError(view.Error) {
+			c.markWarmSkip(key, warmSkipDuration)
+		}
 		c.failed(key, view.Error)
 	}
 	c.mu.Lock()

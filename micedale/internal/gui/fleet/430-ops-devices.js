@@ -64,6 +64,8 @@
       const ticket = ++opsTicket;
       const current = () => ticket === opsTicket && state.tab === kind;
       ["verdict", "hostDevice"].forEach((id) => { $(id).style.display = "none"; });
+      // Device pages provide one unified device-selector + Refresh bar.
+      if ($("toolbar")) $("toolbar").style.display = "none";
       // The Windows list needs the devices' `windows` flag; a cached list
       // from an older lmice lacks it, and is then read fresh.
       const knowsWindows = (state.views.devices?.data?.devices || []).some((d) => d.windows);
@@ -92,7 +94,8 @@
       // not one that is off. iOS apps: the Mac it last read.
       const status = state.views.devices?.data?.devices || [];
       const systemOf = (d) => deviceSystem(d, status, state.views.health?.data?.devices);
-      const offline = new Set(status.filter((d) => ["unreachable", "offline"].includes(d.state)).map((d) => d.id));
+      const readOnly = new Set(status.filter(deviceReadOnly).map((d) => d.id));
+      const offline = new Set(status.filter((d) => !deviceReadOnly(d) && ["unreachable", "offline"].includes(d.state)).map((d) => d.id));
       if (everywhere) state.opsDevice = "*";
       else state.opsDevice = pickOpsDevice(kind, devices, kind === "ios" ? state.iosDevice || opsChosen.ios : opsChosen[kind], state.opsDevice === "*" ? "" : state.opsDevice, offline, systemOf);
       opsChosen[kind] = state.opsDevice;
@@ -108,9 +111,14 @@
         $("view").innerHTML = `<div class="empty">${forWindows ? "No Windows PCs in the fleet yet. On the PC, run Let LinuxMice in.cmd from <code>lmice setup windows DIR</code>, then <code>lmice fleet join NAME --target USER@ADDRESS -y</code>." : `No devices in the fleet yet. Add one on Devices (Add a device), or in a terminal: ${attCommandLine("lmice fleet code --os linux -y")}`}</div>`;
         return;
       }
-      $("view").innerHTML = `<div class="panel"><div class="toolbar"><select id="opsDevice">${kind === "services" ? `<option value="*" ${everywhere ? "selected" : ""}>every device: what runs where</option>` : ""}${devices.map((d) => `<option value="${esc(d)}" ${d === state.opsDevice ? "selected" : ""}${unfit(d) && d !== state.opsDevice ? " disabled" : ""}>${esc(d)}${unfit(d) ? ` (${esc(SYSTEM_NAME[systemOf(d)])}: not for this page)` : offline.has(d) ? " (not answering)" : ""}</option>`).join("")}</select><button id="opsReload" type="button">Reload</button><span class="muted" id="opsMessage" role="status">loading…</span></div></div><div id="opsResult"></div>`;
+      $("view").innerHTML = `<div class="toolbar"><select id="opsDevice" aria-label="Device">${kind === "services" ? `<option value="*" ${everywhere ? "selected" : ""}>every device: what runs where</option>` : ""}${devices.map((d) => `<option value="${esc(d)}" ${d === state.opsDevice ? "selected" : ""}${unfit(d) && d !== state.opsDevice ? " disabled" : ""}>${esc(d)}${unfit(d) ? ` (${esc(SYSTEM_NAME[systemOf(d)])}: not for this page)` : readOnly.has(d) ? " (read-only)" : offline.has(d) ? " (not answering)" : ""}</option>`).join("")}</select><button id="opsReload" type="button">Refresh</button><span class="muted" id="opsMessage" role="status">loading…</span></div><div id="opsResult"></div>`;
       $("opsDevice").addEventListener("change", () => { state.opsDevice = opsChosen[kind] = $("opsDevice").value; if (kind === "ios") state.iosDevice = state.opsDevice; loadDeviceView(kind, false); });
       $("opsReload").addEventListener("click", () => loadDeviceView(kind, true));
+      if (!everywhere && readOnly.has(state.opsDevice) && kind === "ports") {
+        $("opsMessage").textContent = "read-only node";
+        $("opsResult").innerHTML = `<div class="panel notice"><p><span class="pill ro">read-only</span> <b>${esc(state.opsDevice)}</b> uses a read-only <code>lmice-reader</code> account. Port and firewall inspection requires full SSH access and is not available on read-only site nodes.</p></div>`;
+        return;
+      }
       if (everywhere) {
         try {
           const view = await api(`/v1/linuxmice/servicesfleet${force ? "?refresh=1" : ""}`);

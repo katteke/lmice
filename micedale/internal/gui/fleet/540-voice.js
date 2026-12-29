@@ -42,14 +42,27 @@
       voice.chunks = []; voice.frames = 0; voice.recording = false; voice.pending = false;
       voice.status = message; voicePaint();
     }
+    // voice-error:begin (read by pagefixes_test.go through node)
+    function voiceErrorText(error) {
+      const status = error?.status;
+      const msg = String(error?.message || "").trim();
+      if (status === 403) {
+        return `Transcription unavailable (403): ${msg || "sign in with your account to use voice transcription"}. You can still type or use your device’s dictation.`;
+      }
+      if (msg) {
+        return `Transcription error${status ? ` (${status})` : ""}: ${msg}. You can still type or use your device’s dictation.`;
+      }
+      return "Could not reach transcription. You can still type or use your device’s dictation.";
+    }
+    // voice-error:end
     async function checkVoice() {
       try {
         const result = await api('/v1/voice');
         voice.ready = result.ready === true;
         if (!voice.recording && !voice.pending && !voice.busy) voice.status = voice.ready ? "Ready to transcribe." : "Transcription is unavailable. You can still type or use your device’s dictation.";
-      } catch (_) {
+      } catch (error) {
         voice.ready = false;
-        if (!voice.recording && !voice.pending && !voice.busy) voice.status = "Could not reach transcription. You can still type or use your device’s dictation.";
+        if (!voice.recording && !voice.pending && !voice.busy) voice.status = voiceErrorText(error);
       }
       voicePaint();
     }

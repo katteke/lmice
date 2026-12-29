@@ -23,6 +23,31 @@ import (
 // githubTagPattern is a release tag publish makes: NAME-YYYY.MM.DD-COMMIT.
 var githubTagPattern = regexp.MustCompile(`^([a-z0-9][a-z0-9-]{0,39})-([0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9a-f]{1,40})$`)
 
+// githubSemverTagPattern is a public semver tag on lmice's own repository: v1.0.0.
+var githubSemverTagPattern = regexp.MustCompile(`^v([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]{0,31})?)$`)
+
+// githubToolSemverTagPattern is a tool-prefixed semver tag: NAME-1.0.0 or NAME-v1.0.0.
+var githubToolSemverTagPattern = regexp.MustCompile(`^([a-z0-9][a-z0-9-]{0,39})-v?([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]{0,31})?)$`)
+
+// parseGitHubTag extracts (tool, version) from either a date-commit tag
+// (NAME-YYYY.MM.DD-COMMIT) or a semver tag (v1.0.0 -> lmice/1.0.0, NAME-1.0.0).
+func parseGitHubTag(tag string) (tool, version string, ok bool) {
+	if m := githubTagPattern.FindStringSubmatch(tag); m != nil {
+		return m[1], m[2], true
+	}
+	if m := githubSemverTagPattern.FindStringSubmatch(tag); m != nil {
+		if _, _, _, _, ok := parseSemver(m[1]); ok {
+			return siteTool, m[1], true
+		}
+	}
+	if m := githubToolSemverTagPattern.FindStringSubmatch(tag); m != nil {
+		if _, _, _, _, ok := parseSemver(m[2]); ok {
+			return m[1], m[2], true
+		}
+	}
+	return "", "", false
+}
+
 // githubRepoPattern is OWNER/NAME as GitHub allows it.
 var githubRepoPattern = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}/[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$`)
 
@@ -97,19 +122,28 @@ func (r registry) githubPackages() ([]registryPackage, error) {
 			break
 		}
 		for _, rel := range got {
-			m := githubTagPattern.FindStringSubmatch(rel.Tag)
-			if m == nil {
+			tool, version, ok := parseGitHubTag(rel.Tag)
+			if !ok {
 				continue
 			}
 			when := rel.Published
 			if when == "" {
 				when = rel.Created
 			}
-			packages = append(packages, registryPackage{Name: m[1], Version: m[2], Created: when})
+			seenTools := map[string]bool{tool: true}
+			packages = append(packages, registryPackage{Name: tool, Version: version, Created: when})
 			for _, a := range rel.Assets {
 				id, ok := strings.CutPrefix(a.URL, prefix)
 				if ok && id != "" && strings.Trim(id, "0123456789") == "" {
 					r.assets[a.Name] = a.URL
+					// A shared semver release (v1.0.1) may also attach another
+					// tool's archives (e.g. micedale-1.0.1-linux-x86_64.tar.gz).
+					if strings.HasSuffix(a.Name, ".tar.gz") {
+						if t, _, found := strings.Cut(a.Name, "-"+version+"-"); found && siteProductPattern.MatchString(t) && !seenTools[t] {
+							seenTools[t] = true
+							packages = append(packages, registryPackage{Name: t, Version: version, Created: when})
+						}
+					}
 				}
 			}
 		}

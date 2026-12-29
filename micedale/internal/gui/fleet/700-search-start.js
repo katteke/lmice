@@ -209,9 +209,25 @@
     // With changes off, a greyed button says why when pointed at.
     function explainDisabled() {
       if (!state.caps || state.caps.actions_enabled) return;
-      for (const b of document.querySelectorAll("main button:disabled:not([title])")) b.title = "Changes are off in this GUI: run the change in a terminal, or turn changes on with MICEDALE_ACTIONS=1 in ~/.config/linuxmice/micedale.env and a restart of micedale.";
+      const hint = actionsOffHint();
+      for (const b of document.querySelectorAll("main button:disabled:not([title])")) b.title = hint;
     }
-    $("search").addEventListener("input", () => { if (OWN_FILTER.includes(state.tab)) render(); applySearch(); showFinds(); });
+    let slashFocusedAt = 0;
+    $("search").addEventListener("beforeinput", (event) => {
+      if (Date.now() - slashFocusedAt < 150 && event.data === "/") {
+        event.preventDefault();
+        slashFocusedAt = 0;
+      }
+    });
+    $("search").addEventListener("input", () => {
+      if (Date.now() - slashFocusedAt < 150 && $("search").value === "/") {
+        $("search").value = "";
+        slashFocusedAt = 0;
+      }
+      if (OWN_FILTER.includes(state.tab)) render();
+      applySearch();
+      showFinds();
+    });
     // The fleet's list is read when the box is first used, not on every page load.
     $("search").addEventListener("focus", loadFind);
     $("search").addEventListener("keydown", (event) => {
@@ -226,9 +242,18 @@
       if (event.key === "Enter") { event.stopPropagation(); if (openPick()) $("search").blur(); }
       if (event.key === "Escape") { $("search").value = ""; $("search").dispatchEvent(new Event("input")); }
     });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "/" && !event.target.closest("input, textarea, select, [contenteditable]")) { event.preventDefault(); $("search").focus(); }
-    });
+    // search-slash:begin (read by pagefixes_test.go through node)
+    function handleGlobalSlash(event, box = $("search")) {
+      if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return false;
+      if (event.target?.closest?.("input, textarea, select, [contenteditable]")) return false;
+      event.preventDefault();
+      event.stopPropagation?.();
+      if (typeof slashFocusedAt !== "undefined") slashFocusedAt = Date.now();
+      if (box) { box.focus(); box.select?.(); }
+      return true;
+    }
+    // search-slash:end
+    document.addEventListener("keydown", (event) => { handleGlobalSlash(event); });
     $("verdict").addEventListener("change", render);
     $("refresh").addEventListener("click", () => { if (state.tab === "move") { state.move.result = null; } if (state.tab === "devices") { state.views.health = null; } load(true); });
     $("diffRun").addEventListener("click", runDiff);

@@ -18,26 +18,32 @@ func signinPageFor(t *testing.T, handler http.Handler, path string, cookies ...*
 }
 
 // The Sign-in page has one main way in. With a password sign-in it is that
-// (only it opens the vault), and the token, the approval code and lmice
-// signin wait under "Other ways in"; without one, the token comes first.
+// (only it opens the vault), and the zero-token approval flow and fallback
+// token wait under "Other ways in"; without one, the zero-token flow
+// (`lmice signin` / `lmice gui open`) comes first above the fallback token.
 func TestTheSigninPageLeadsWithThePasswordWhenThereIsOne(t *testing.T) {
 	server := linuxmiceTestServer(t)
 	handler := server.Handler()
 	page := signinPageFor(t, handler, "/signin").Body.String()
-	if strings.Contains(page, `id="password-go"`) || strings.Index(page, `id="token-form"`) > strings.Index(page, `<details class="way" id="other">`) {
-		t.Fatalf("without a password sign-in, the token comes first:\n%s", page)
+	zeroToken := strings.Index(page, `id="cmd"`)
+	guiOpen := strings.Index(page, `lmice gui open`)
+	tokenWay := strings.Index(page, `id="token-way"`)
+	tokenForm := strings.Index(page, `id="token-form"`)
+	if strings.Contains(page, `id="password-go"`) || zeroToken < 0 || guiOpen < 0 || tokenWay < 0 || tokenForm < 0 || !(zeroToken < tokenWay && guiOpen < tokenForm) {
+		t.Fatalf("without a password sign-in, the zero-token flow must precede the fallback token:\n%s", page)
 	}
-	if !strings.Contains(page, `placeholder="micedale token" autocomplete="off" spellcheck="false" autofocus>`) {
-		t.Error("without a password sign-in, the token field has the focus")
+	if !strings.Contains(page, `On <code>test-device</code>, run <code>micedale token</code>`) {
+		t.Errorf("fallback token hint should name the actual host/device:\n%s", page)
 	}
 
 	useSignInService(server, newFakeSignInService(t))
 	page = signinPageFor(t, handler, "/signin").Body.String()
 	button := strings.Index(page, `<a class="button go" id="password-go" href="/auth/oidc/start">Sign in with your password</a>`)
 	other := strings.Index(page, "<summary>Other ways in (for a device or a terminal)</summary>")
+	zeroToken = strings.Index(page, `id="cmd"`)
 	token := strings.Index(page, `id="token-form"`)
-	if button < 0 || other < 0 || token < 0 || !(button < other && other < token) {
-		t.Fatalf("the password sign-in first, then the other ways with the token in them:\n%s", page)
+	if button < 0 || other < 0 || zeroToken < 0 || token < 0 || !(button < other && other < zeroToken && zeroToken < token) {
+		t.Fatalf("the password sign-in first, then the other ways with zero-token above the token:\n%s", page)
 	}
 	for _, want := range []string{"Only this way opens the vault", "These open lmice's views, but not the vault."} {
 		if !strings.Contains(page, want) {

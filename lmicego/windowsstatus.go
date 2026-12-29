@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 )
 
 //go:embed windows-status.ps1
@@ -110,7 +111,7 @@ var cmdWindows = Command{
 	Changes: true,
 	Data:    dataMachine,
 	words:   true,
-	options: "Options: -d DEVICE (one; this device when left out), space, run -- SCRIPT, ssh [on|off|status], -n, -y, -o json, --config PATH; on lmice.exe -o json (this PC alone; Windows Update can take a minute to answer)\n",
+	options: "Options: -d DEVICE (one; this device when left out), space, run -- SCRIPT, ssh [on|off|status], -n, -y, -o json, --config PATH; on lmice.exe: [-d THIS_PC] [space] -o json (this PC alone; Windows Update can take a minute to answer)\n",
 	run:     runWindows,
 	Systems: []string{"windows"},
 }
@@ -119,13 +120,38 @@ func runWindowsStatus(opts cli.Options, out io.Writer) error {
 	if !platform.NativeWindows {
 		return cli.UsageError("lmice windows here is the Linux lmice's (a WSL device's Windows, or a PC by -d); lmice.exe reads the PC it runs on")
 	}
-	if opts.Fleet || len(opts.Devices) > 0 || len(opts.Rest) > 0 {
-		return cli.UsageError(fmt.Sprintf("lmice windows on %s reads this PC alone, and takes no words", platform.GoOnlyName()))
-	}
 	this := platform.DeviceName("")
+	if opts.Fleet || len(opts.Devices) > 1 {
+		return cli.UsageError(fmt.Sprintf("lmice windows on %s reads this PC (%s) alone", platform.GoOnlyName(), this))
+	}
+	if len(opts.Devices) == 1 && !strings.EqualFold(opts.Devices[0], this) {
+		return cli.UsageError(fmt.Sprintf("lmice windows on %s reads this PC (%s) alone, not %s", platform.GoOnlyName(), this, opts.Devices[0]))
+	}
 	here := Machine{ID: this, Windows: true}
+	if len(opts.Rest) > 0 {
+		if len(opts.Rest) == 1 && opts.Rest[0] == "space" {
+			argv, stdin := windowsCommandOn(here, this, windowsSpaceScript)
+			r := windowsRunOn(here, this, argv, stdin, 4*time.Minute)
+			if !r.Started {
+				return fmt.Errorf("PowerShell could not read this PC's disk space: %v", r.Err)
+			}
+			if r.Code != 0 && strings.TrimSpace(r.Stdout) == "" {
+				return fmt.Errorf("Windows did not answer (%s)", strings.TrimSpace(r.Stderr))
+			}
+			if opts.JSON {
+				return cli.WriteJSON(out, struct {
+					Schema string `json:"schema_version"`
+					Device string `json:"device"`
+					Text   string `json:"text"`
+				}{"linuxmice.windows.space.v1", this, r.Stdout})
+			}
+			_, err := io.WriteString(out, strings.TrimRightFunc(r.Stdout, unicode.IsSpace)+"\n")
+			return err
+		}
+		return cli.UsageError(fmt.Sprintf("lmice windows on %s reads this PC alone (and `space`), not %q", platform.GoOnlyName(), strings.Join(opts.Rest, " ")))
+	}
 	argv, stdin := windowsCommandOn(here, this, windowsStatusScript)
-	r := runOn(here, this, argv, stdin, 4*time.Minute)
+	r := windowsRunOn(here, this, argv, stdin, 4*time.Minute)
 	if !r.Started {
 		return fmt.Errorf("PowerShell could not read this PC: %v", r.Err)
 	}

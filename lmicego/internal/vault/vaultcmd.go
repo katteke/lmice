@@ -89,7 +89,7 @@ const vaultHelp = `lmice vault: this PC's own secrets, used without being seen (
 
 show, copy, uses, agents, ask, protect, fix-pub, serve, the rekey of a protected vault (or one that seals a vault) and a passphrase shown are the owner's, from a terminal; an agent or a program is refused. Every use is in lmice changes.
 A new vault's key is post-quantum (age-keygen -pq); init and protect refuse an age older than 1.3, naming the update.
-A secret that asks first is answered only by a person at a terminal here (there is no GUI on this PC): an agent's use of one is refused.
+A secret that asks first is answered only by a person at a terminal here: an agent's use of one is refused.
 A protected vault opens only for a person at this terminal: age asks for its passphrase, which lmice never sees.
 The Vault page's Allow, fill, reveal, copies in other devices' files, sudo and import are a fleet device's lmice.
 
@@ -97,7 +97,7 @@ Examples:
   lmice vault init -y
   lmice vault add work/pc1-remote --user admin -y
   lmice vault add work/pc1-remote --from-credential pc1-remote -y
-  lmice vault uses work/pc1-remote run -y
+  lmice vault uses business/api-token run -y
   lmice vault run --env PASSWORD=work/pc1-remote -- powershell -NoProfile -File .\set-password.ps1
   lmice vault http work/api-token https://api.example.com/v1/me
   lmice vault protect work -n

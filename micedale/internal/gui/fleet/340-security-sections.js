@@ -122,27 +122,53 @@
     // repositories as plain git on the device the person is at), or a warm
     // copy where one is set; while a takeover stands, every page shows a
     // banner (standbyBanner), since this GUI may be the controller's.
-    // What this GUI cannot do here, said once at the top of every page with
-    // the way to change it: no lmice on this machine, or changes turned off
-    // (their buttons stay greyed; Hide keeps the notice away in this browser).
+    // Top bar host/OS/read-only badge and expandable notice (OS-aware).
+    // Read-only instructions stay collapsed behind the header pill until
+    // clicked so pages are not pushed down.
+    function renderHeaderStatus() {
+      const slot = $("headerStatus");
+      const caps = state.caps;
+      if (!slot || !caps) return;
+      const host = caps.device ? `<span class="header-host" title="Connected machine">${esc(caps.device)}</span>` : "";
+      const osTag = osShortLabel(caps.os);
+      const osBadge = osTag ? `<span class="os-badge" title="Operating system">${esc(osTag)}</span>` : "";
+      let mode = "";
+      if (!caps.available) mode = `<span class="pill bad">lmice missing</span>`;
+      else if (!caps.actions_enabled) {
+        const open = !$("capsNotice")?.hidden;
+        mode = `<button type="button" class="header-ro" id="readOnlyPill" aria-expanded="${open}" aria-controls="capsNotice" title="Changes are off in this GUI. Click for enable instructions.">Read-only</button>`;
+      }
+      slot.innerHTML = host + osBadge + mode;
+    }
     function capsNotice() {
       const box = $("capsNotice");
       const caps = state.caps;
       if (!box || !caps) return;
-      let hidden = false;
-      try { hidden = localStorage.getItem("lmice-actions-notice") === "hidden"; } catch (_) {}
+      const osKind = normalizedOS(caps.os);
       if (!caps.available) {
-        box.innerHTML = `<div class="panel notice" role="status"><p><b>lmice is not installed on this machine</b>, so no page can show anything yet.</p><p class="muted">Install lmice (the linuxmice-cli package, or a build in ~/.local/bin; or set MICEDALE_LMICE to where it is), then <button type="button" data-retry="page">Try again</button></p></div>`;
+        const where = osKind === "windows" ? "install lmice.exe (or set MICEDALE_LMICE to its path)" : "the linuxmice-cli package, or a build in ~/.local/bin; or set MICEDALE_LMICE to where it is";
+        box.innerHTML = `<div class="panel notice" role="status"><p><b>lmice is not installed on this machine</b>, so no page can show anything yet.</p><p class="muted">Install lmice (${where}), then <button type="button" data-retry="page">Try again</button></p></div>`;
         box.hidden = false;
-      } else if (!caps.actions_enabled && !hidden) {
-        box.innerHTML = `<div class="panel notice" role="status"><p><b>Changes are off in this GUI.</b> Every page shows; a change shows its command to copy and run in a terminal, or its button stays greyed.</p><p class="fail-next"><span class="muted">To turn changes on, on this machine:</span> ${attCommandLine(ACTIONS_ON_COMMAND)} <button type="button" data-caps-hide>Hide</button></p></div>`;
-        box.hidden = false;
-      } else box.hidden = true;
+      } else if (!caps.actions_enabled) {
+        const restartNote = osKind === "windows" ? ` Then restart micedale (or restart lmice-app).` : "";
+        const shellLabel = osKind === "windows" ? "In PowerShell on this PC:" : "To turn changes on, on this machine:";
+        box.innerHTML = `<div class="panel notice" role="status"><p><b>Changes are off in this GUI.</b> Every page shows; a change shows its command to copy and run in a terminal, or its button stays greyed.</p><p class="fail-next"><span class="muted">${shellLabel}</span> ${attCommandLine(actionsOnCommand())}${restartNote ? `<span class="muted">${restartNote}</span>` : ""} <button type="button" data-caps-hide>Close</button></p></div>`;
+        box.hidden = !state.capsNoticeOpen;
+      } else {
+        state.capsNoticeOpen = false;
+        box.hidden = true;
+      }
+      renderHeaderStatus();
     }
     document.addEventListener("click", (event) => {
+      if (event.target.closest("#readOnlyPill")) {
+        state.capsNoticeOpen = !state.capsNoticeOpen;
+        capsNotice();
+        return;
+      }
       if (!event.target.closest("button[data-caps-hide]")) return;
-      try { localStorage.setItem("lmice-actions-notice", "hidden"); } catch (_) {}
-      $("capsNotice").hidden = true;
+      state.capsNoticeOpen = false;
+      capsNotice();
     });
     function standbyBanner(report) {
       const box = $("standbyBanner");

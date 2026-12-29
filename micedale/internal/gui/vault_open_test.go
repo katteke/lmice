@@ -131,3 +131,68 @@ func TestAProtectedVaultOpensForAPersonForAWhile(t *testing.T) {
 		t.Fatal("the passphrase reached a command line")
 	}
 }
+
+func TestIsAgeSecretKeyAcceptsClassicAndPostQuantumKeys(t *testing.T) {
+	for _, valid := range []string{
+		"AGE-SECRET-KEY-1FAKECLASSICKEY",
+		"AGE-SECRET-KEY-PQ-1FAKEPOSTQUANTUMKEY",
+	} {
+		if !isAgeSecretKey([]byte(valid)) {
+			t.Errorf("isAgeSecretKey(%q) = false, want true", valid)
+		}
+	}
+	for _, bad := range []string{
+		"",
+		"AGE-SECRET-KEY-1WITH SPACE",
+		"AGE-SECRET-KEY-PQ-1WITH\nNEWLINE",
+		"AGE-SECRET-KEY-PQ-1WITH\tTAB",
+		"age1publickey",
+		"AGE-SECRET-KEY-2UNKNOWN",
+	} {
+		if isAgeSecretKey([]byte(bad)) {
+			t.Errorf("isAgeSecretKey(%q) = true, want false", bad)
+		}
+	}
+}
+
+func TestProtectedVaultOpensWithPostQuantumKey(t *testing.T) {
+	linuxOnly(t, "lmice as an sh stand-in")
+	dir := t.TempDir()
+	argsFile := filepath.Join(dir, "args")
+	fake := filepath.Join(dir, "lmice")
+	script := `#!/bin/sh
+printf '%s\n' "$*" >> ` + argsFile + `
+case "$*" in
+  "vault open personal")
+    IFS= read -r pass
+    if [ "$pass" = "pq-passphrase-1234" ]; then echo AGE-SECRET-KEY-PQ-1FAKEPQKEY; exit 0; fi
+    echo "error: wrong passphrase" >&2; exit 1 ;;
+esac
+if [ -n "$LMICE_VAULT_OPENED" ]; then IFS= read -r key; printf 'opened %s with %s\n' "$LMICE_VAULT_OPENED" "$key" >> ` + argsFile + `; fi
+printf 'ok'
+`
+	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("MICEDALE_LMICE", fake)
+	t.Setenv("MICEDALE_ACTIONS", "1")
+	t.Setenv("MICEDALE_RUNNER", "direct")
+	server := linuxmiceTestServer(t)
+	handler := server.Handler()
+	person := personSession(t, server, handler)
+	req := signinRequest(http.MethodPost, "/v1/vault/open", `{"vault":"personal","passphrase":"pq-passphrase-1234"}`, tailnetBrowser, person)
+	req.Host = "homeserver.example.ts.net:7346"
+	req.Header.Set("Origin", "https://homeserver.example.ts.net:7346")
+	rec := httptest.NewRecorder()
+	handler.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"open": true`) {
+		t.Fatalf("PQ vault open failed: %d %s", rec.Code, rec.Body)
+	}
+	reveal := signinRequest(http.MethodPost, "/v1/vault/reveal", `{"vault":"personal","name":"entry"}`, tailnetBrowser, person)
+	reveal.Host = "homeserver.example.ts.net:7346"
+	reveal.Header.Set("Origin", "https://homeserver.example.ts.net:7346")
+	handler.ServeHTTP(httptest.NewRecorder(), reveal)
+	if got := readFile(argsFile); !strings.Contains(got, "opened personal with AGE-SECRET-KEY-PQ-1FAKEPQKEY") {
+		t.Fatalf("PQ key was not handed to lmice stdin: %s", got)
+	}
+}

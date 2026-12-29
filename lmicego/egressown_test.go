@@ -16,12 +16,14 @@ var egressNamedOnly = map[string]string{
 	"www.clamav.net":        "ClamAV's signature pages, a link in a malware finding",
 	"www.apple.com":         "the property list DTD, a namespace",
 	"schemas.microsoft.com": "Task Scheduler's XML namespace",
+	"www.w3.org":            "the SVG XML namespace in inline data-URI CSS backgrounds",
 	"toml.io":               "the TOML specification, a comment",
 	"ntfy.sh":               "a comment: lmice notifies through the fleet's own ntfy server",
 	"www.eff.org":           "the source and licence of the built-in passphrase wordlist, a comment",
 	"opencode.ai":           "OpenCode's settings schema, a $schema line in the box's generated settings",
 	"claude.ai":             "optional install script line inside the generated WSL setup kit (setupkit.go), run only if the user opts in",
 	"pkgs.tailscale.com":    "Tailscale package repository in the generated WSL join kit (setupkit.go), run only on the target laptop",
+	"lmice.net":             "lmice's public install site, named in a comment (controller.go; only reached on machines installed from there)",
 }
 
 // egressSampleHost: a made-up host for examples and tests (RFC 2606

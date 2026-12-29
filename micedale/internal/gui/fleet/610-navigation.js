@@ -49,6 +49,7 @@
       backups: ["Backups", "Backups pulled from other machines, how fresh they are, whether they can be read, and the copy on a USB drive."],
       agents: ["Agents", "Claude sessions on this machine: Remote Control, their browser and their sandboxed desktops."],
       org: ["Organization", "Your organization's devices against its policies, who can sign in, and every change made through lmice."],
+      changes: ["Changes", "Every change made through lmice across your devices, chained by hash so edited records show."],
       vault: ["Vault", "Manage logins, API tokens and agent access."],
       files: ["Files", "Bring a file or folder from one device to another. Pick what to bring on the left, the folder it goes into on the right. Nothing is overwritten: a name already there gets (2)."],
       flows: ["Flows", "Everything that moves data between your devices and services: what, from where to where, how, why, and when it last ran. Nothing else copies anything on its own."],
@@ -66,10 +67,21 @@
       togglePages(open);
       if (open) $("morePages").open = true;
     });
-    function narrowWindow() { return window.matchMedia?.("(max-width: 900px)").matches || false; }
+    // route-aliases:begin (read by pagefixes_test.go through node)
+    const ROUTE_ALIASES = { network: "net", signin: "identity", sso: "identity", organization: "org", "github-copies": "github", recovery: "rescue", advisories: "cve", tailscale: "tailnet" };
+    function resolveRoute(route, pages = PAGES) {
+      const [raw = "", section = ""] = String(route || "").split("/");
+      const key = raw.toLowerCase();
+      const mapped = Object.hasOwn(ROUTE_ALIASES, key) ? ROUTE_ALIASES[key] : key;
+      if (Object.hasOwn(pages, mapped)) return { tab: mapped, section, unknown: "" };
+      return { tab: "attention", section: "", unknown: raw };
+    }
+    // route-aliases:end
+    function narrowWindow() { return window.matchMedia?.("(max-width: 820px)").matches || false; }
     function setTab(route, push = true) {
-      let [tab, section = ""] = String(route || "").split("/");
-      if (!PAGES[tab]) { tab = "attention"; section = ""; }
+      const resolved = resolveRoute(route);
+      const tab = resolved.tab, section = resolved.section;
+      state.routeUnknown = resolved.unknown;
       if (state.tab !== tab && $("search").value) { $("search").value = ""; showFinds(); }
       if (state.tab === "voice" && tab !== "voice") voiceDiscard();
       state.tab = tab;
@@ -93,7 +105,7 @@
       if (narrow) $("morePages").open = false;
       else if ($("morePages").querySelector(`button[data-tab="${tab}"]`)) $("morePages").open = true;
       $("pageTitle").textContent = PAGES[tab][0];
-      $("pageLead").textContent = PAGES[tab][1];
+      $("pageLead").textContent = resolved.unknown ? `No page named "#${resolved.unknown}" — showing ${PAGES[tab][0]}. ${PAGES[tab][1]}` : PAGES[tab][1];
       document.title = `${PAGES[tab][0]} · lmice`;
       const hash = `#${tab}${section ? `/${section}` : ""}`;
       if (push && location.hash !== hash) history.pushState(null, "", hash);

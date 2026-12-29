@@ -378,6 +378,7 @@ func TestCheckoutsAgentScriptsOnAndOff(t *testing.T) {
 	}
 	// Run the generated plist-writing snippet against a fake HOME with a
 	// symlinked binary inside ~/.local/opt to verify expansion and XML validity.
+	needsPOSIXShell(t)
 	fakeHome := t.TempDir()
 	optBin := filepath.Join(fakeHome, ".local", "opt", "gitdcy", "current", "bin", "gitdcy")
 	if err := os.MkdirAll(filepath.Dir(optBin), 0o755); err != nil {

@@ -218,9 +218,13 @@ func findIndex(machines []Machine, decls map[string]declared, reads map[string]d
 		if m.Kind == "server" {
 			kind = "server"
 		}
+		cmd := "lmice describe -d " + m.ID
+		if m.Windows {
+			cmd = "lmice windows --device " + m.ID
+		}
 		r.Results = append(r.Results, FoundItem{
 			Kind: kind, ID: m.ID, Name: m.ID, Device: m.ID, Does: m.Does, Offline: m.Offline,
-			Command: "lmice describe -d " + m.ID,
+			Command: cmd,
 		})
 	}
 	return r

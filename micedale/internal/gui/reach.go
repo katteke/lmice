@@ -102,7 +102,9 @@ var hubInterface = func(ip net.IP) string {
 
 // tailnetWhois names the tailnet machine that has this address.
 func tailnetWhois(ip net.IP) (string, error) {
-	out, err := exec.Command("tailscale", "whois", "--json", ip.String()).Output()
+	cmd := exec.Command("tailscale", "whois", "--json", ip.String())
+	hideConsoleWindow(cmd)
+	out, err := cmd.Output()
 	if err != nil {
 		return "", fmt.Errorf("tailscale whois %s: %w", ip, err)
 	}

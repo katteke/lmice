@@ -55,6 +55,9 @@ func windowsToolsStatus(opts cli.Options, out io.Writer) error {
 		return err
 	}
 	report := ToolsReport{SchemaVersion: toolsSchema, Device: platform.DeviceName(""), Status: "ok", Tools: []ToolState{lmiceExeState(home)}}
+	if app := lmiceAppState(home); app != nil {
+		report.Tools = append(report.Tools, *app)
+	}
 	report.Tools = append(report.Tools, productStates()...)
 	outdated := 0
 	for _, t := range report.Tools {
@@ -139,6 +142,61 @@ func lmiceExeState(home string) ToolState {
 		t.Detail += fmt.Sprintf("; %d file(s) changed and not committed there (a build waits for a commit)", t.UncommittedChanges)
 	}
 	return t
+}
+
+// lmiceAppState reports sibling lmice-app.exe beside lmice.exe when present,
+// or nil when lmice-app.exe is not installed.
+func lmiceAppState(home string) *ToolState {
+	app := installedLmiceApp()
+	if app == "" {
+		return nil
+	}
+	t := ToolState{Name: "lmice-app", Binary: app, Updatable: true}
+	if info, err := os.Stat(app); err == nil {
+		mod := info.ModTime().Unix()
+		t.InstalledUnix = &mod
+	}
+	version := strings.TrimSpace(strings.TrimPrefix(installedSays(app), "lmice-app "))
+	commit := ""
+	if _, after, ok := strings.Cut(version, "-"); ok {
+		commit = after
+	}
+	source := readLmiceSource(home)
+	if source == "" {
+		t.InstalledFrom, t.State = strPtr("release"), "no-source"
+		t.Detail = fmt.Sprintf("%s, beside lmice.exe", version)
+		if version == "" {
+			t.Detail = "installed beside lmice.exe"
+		}
+		return &t
+	}
+	t.InstalledFrom, t.Repo = strPtr("source"), source
+	head, err := checkoutGit(source, "rev-parse", "--short=10", "HEAD")
+	if err != nil {
+		t.State, t.Detail = "no-source", fmt.Sprintf("%s; its checkout %s does not answer (%v)", version, source, err)
+		return &t
+	}
+	t.RepoHead = strPtr(head)
+	if when, err := checkoutGit(source, "log", "-1", "--format=%ct"); err == nil {
+		if v, err := strconv.ParseInt(when, 10, 64); err == nil {
+			t.RepoHeadUnix = &v
+		}
+	}
+	if dirty, err := checkoutGit(source, "status", "--porcelain", "--untracked-files=no"); err == nil && dirty != "" {
+		t.UncommittedChanges = len(strings.Split(dirty, "\n"))
+	}
+	if commit != "" {
+		if n, err := checkoutGit(source, "rev-list", "--count", commit+"..HEAD"); err == nil {
+			t.NewerCommits, _ = strconv.Atoi(n)
+		}
+	}
+	t.State = "current"
+	t.Detail = fmt.Sprintf("%s, beside lmice.exe from %s (at %s)", version, source, head)
+	if t.NewerCommits > 0 {
+		t.State = "outdated"
+		t.Detail += fmt.Sprintf("; %d commit(s) newer: lmice tools update -y rebuilds it with lmice.exe", t.NewerCommits)
+	}
+	return &t
 }
 
 // selfPath is this program's own file, "" when not known.

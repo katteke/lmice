@@ -189,3 +189,25 @@ console.log(JSON.stringify([vaultPrivateMigration(false), vaultPrivateMigration(
 		t.Fatalf("private guidance appears in %d vault states, want 4", n)
 	}
 }
+
+func TestWindowsClosedVaultShowsLocalGuidance(t *testing.T) {
+	out := runPageScript(t, "vault-closed", `
+const state = { caps: { device: "workstation", os: "windows" }, vault: {} };
+function esc(v) { return String(v ?? ""); }
+function pill(l) { return "[" + l + "]"; }
+function personText(s) { return String(s ?? ""); }
+function attCommandLine(c) { return "<cmd>" + c + "</cmd>"; }`, `
+console.log(vaultClosedText({ password: false }));`)
+	if !strings.Contains(out, "Operator Local Vault") || !strings.Contains(out, "lmice-app") || !strings.Contains(out, "<cmd>lmice vault</cmd>") {
+		t.Errorf("Windows closed vault missing local guidance:\n%s", out)
+	}
+	if strings.Contains(out, "lmice sso gui") || strings.Contains(out, "MICEDALE_OIDC_") {
+		t.Errorf("Windows closed vault must not tell user to run Linux OIDC setup:\n%s", out)
+	}
+	render := pageFunction(t, "    function renderVault() {")
+	tableIdx := strings.Index(render, `<table class="vault-table">`)
+	privIdx := strings.LastIndex(render, "privateAccessPanel(canChange)")
+	if tableIdx < 0 || privIdx < tableIdx {
+		t.Error("Private session access must render below the logins table")
+	}
+}

@@ -191,7 +191,7 @@ func reachRefused(name string, opts cli.Options) string {
 		// A fleet device's lmice asking this one's (no terminal): it
 		// answers for this machine or not at all, never with another's.
 		return fmt.Sprintf("lmice %s is not in %s on %s, and asked over SSH without a terminal (another machine's lmice asking this one) it answers for this machine or not at all: run it with a fleet device's whole lmice", name, platform.GoOnlyName(), this)
-	case slices.Contains(hereOnly, name), slices.Contains(hereOnly, word):
+	case !(name == "guard" && len(opts.Devices) > 0 && !onlyThis(opts.Devices)) && (slices.Contains(hereOnly, name) || slices.Contains(hereOnly, word)):
 		return fmt.Sprintf("lmice %s works on the machine it runs on, and %s on %s does not have it yet; another device's lmice would answer for itself instead, so it is not passed on", word, platform.GoOnlyName(), this)
 	case slices.Contains(dataIn, word) && keepsDataHere():
 		// A PC whose data stays on it (ADR 0120) never types a secret or a
@@ -281,7 +281,7 @@ func reachWanted(name string, opts cli.Options) bool {
 		return false
 	}
 	switch name {
-	case "", "help", "--help", "-h", "version", "--version", "commands", "probe":
+	case "", "help", "--help", "-h", "version", "--version", "commands", "probe", "micedale":
 		return false
 	case "guide":
 		return opts.Fleet || platform.NativeMac

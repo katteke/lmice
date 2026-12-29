@@ -67,6 +67,7 @@ func litString(expr ast.Expr) string {
 // (joining argv with spaces and handing it to sh -c) so a multiline probe with
 // subshells and quotes is proven to execute intact over SSH.
 func TestTailnetAndFlowsProbeOverSSHJoin(t *testing.T) {
+	needsPOSIXShell(t)
 	dir := t.TempDir()
 	fakeSSH := filepath.Join(dir, "fake-ssh")
 	// OpenSSH concatenates remote argv with spaces and evaluates through the remote shell.

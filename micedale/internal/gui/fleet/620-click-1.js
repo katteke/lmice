@@ -32,7 +32,11 @@
       // A reminder's button goes to the page that does it, at its section.
       const openPage = event.target.closest("button[data-open-page]");
       if (openPage) {
-        if (PAGES[openPage.dataset.openPage.split("/")[0]]) setTab(openPage.dataset.openPage);
+        const targetTab = openPage.dataset.openPage.split("/")[0];
+        if (openPage.dataset.opsPick && targetTab) {
+          state.opsDevice = opsChosen[targetTab] = openPage.dataset.opsPick;
+        }
+        if (PAGES[targetTab]) setTab(openPage.dataset.openPage);
         return;
       }
       // A step's button (lmice steps): its job, with what the person sees

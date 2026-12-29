@@ -51,6 +51,21 @@
       loadSSO();
     }
 
+    // identity-independent:begin (read by pagefixes_test.go through node)
+    // When /v1/linuxmice/identity fails (for example when the vault module is
+    // off), browser sessions (/v1/session) and SSO apps (/v1/linuxmice/sso)
+    // still load and render independently.
+    function renderIdentityUnavailable(error) {
+      $("cards").innerHTML = "";
+      $("view").innerHTML = `<div id="browsers" data-section="browsers"><div class="panel muted">loading browsers…</div></div>` +
+        `<div class="panel" data-section="gui-signin"><h3>This GUI's password sign-in</h3><div id="guiSignin"><p class="muted">reading…</p></div><p class="muted"><code>lmice sso gui</code></p></div>` +
+        failBox("Sign-in accounts", error) +
+        `<div class="panel" data-section="apps"><h3>Apps that sign in through it</h3><div id="ssoApps"><p class="muted">loading the apps that can move to it…</p></div></div>`;
+      loadBrowsers();
+      loadSSO();
+    }
+    // identity-independent:end
+
     // The apps the services integration runs that can move to signing in through the
     // sign-in service (lmice sso, ADR 0125): one button each, its steps
     // shown as they ran, and the way back.

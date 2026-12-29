@@ -227,10 +227,12 @@ func lmiceCommand(ctx context.Context, binary string, args []string, changes boo
 			cmd.Env = append(cmd.Env, proof)
 		}
 		cmd.WaitDelay = lmiceWaitDelay
+		hideConsoleWindow(cmd)
 		return cmd
 	}
 	cmd := exec.CommandContext(ctx, binary, args...)
 	cmd.WaitDelay = lmiceWaitDelay
+	hideConsoleWindow(cmd)
 	// lmice's change log records who started a change (LMICE_VIA); the
 	// vault's gates believe the proof only (guiProof).
 	cmd.Env = append(append(os.Environ(), "LMICE_VIA=gui"), env...)

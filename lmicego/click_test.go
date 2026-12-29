@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"io"
+	"linuxmice/lmicego/internal/cli"
 	"os"
 	"path/filepath"
 	"strings"
@@ -152,5 +155,53 @@ func TestSigninLinkTakesOnlyTheGUIsOneTimeLink(t *testing.T) {
 		if link, err := signinLink([]byte(bad)); err == nil {
 			t.Fatalf("%s gave %q", bad, link)
 		}
+	}
+}
+
+func TestGuiOpenReusesOneTimeLinkAndMicedaleHint(t *testing.T) {
+	newCompanies(t, "acmefleet")
+	link := "https://ctl.example:7346/auth/link/OPEN1234"
+	rec := clickStubs(t, t.TempDir(), func(reachFleet) (string, error) { return link, nil }, func(string) (string, error) {
+		return "lmice-app", nil
+	})
+	var out bytes.Buffer
+	if err := runGui(cli.Options{Rest: []string{"open", "acmefleet"}, JSON: true}, &out); err != nil {
+		t.Fatalf("gui open: %v", err)
+	}
+	if len(rec.asked) != 1 || len(rec.opened) != 1 || rec.opened[0] != link {
+		t.Fatalf("asked=%d opened=%v", len(rec.asked), rec.opened)
+	}
+	var resp struct {
+		Schema     string `json:"schema_version"`
+		Address    string `json:"address"`
+		OpenedWith string `json:"opened_with"`
+		SignedIn   bool   `json:"signed_in"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &resp); err != nil || resp.Schema != "linuxmice.gui.open.v1" || resp.OpenedWith != "lmice-app" || !resp.SignedIn {
+		t.Fatalf("unexpected json: %v %s", err, out.String())
+	}
+
+	// Unknown command `lmice micedale` prints a helpful hint toward `lmice gui open`.
+	err := dispatchCommand("micedale", []string{"micedale"}, cli.Options{}, &bytes.Buffer{})
+	if cli.ExitCode(err) != 2 || !strings.Contains(err.Error(), "lmice gui open") {
+		t.Fatalf("micedale hint: %v", err)
+	}
+}
+
+func TestSiblingLmiceAppDetectedBesideLmiceExe(t *testing.T) {
+	dir := t.TempDir()
+	oldExe := clickExe
+	t.Cleanup(func() { clickExe = oldExe })
+	clickExe = func() (string, error) { return filepath.Join(dir, "lmice.exe"), nil }
+
+	t.Setenv("USERPROFILE", t.TempDir())
+	t.Setenv("LOCALAPPDATA", t.TempDir())
+	if got := siblingLmiceApp(); got != "" {
+		t.Fatalf("unexpected sibling app when missing: %q", got)
+	}
+	want := filepath.Join(dir, lmiceAppName)
+	writeAt(t, want, "app")
+	if got := siblingLmiceApp(); got != want {
+		t.Fatalf("siblingLmiceApp() = %q, want %q", got, want)
 	}
 }

@@ -126,7 +126,7 @@ func TestTestsRunCLIFlowsAndRefusedInputs(t *testing.T) {
 		t.Fatalf("empty last: out=%q err=%v", out.String(), err)
 	}
 
-	repo := t.TempDir()
+	repo := filepath.ToSlash(t.TempDir())
 	cfg := filepath.Join(home, testsConfigRel)
 	if err := os.MkdirAll(filepath.Dir(cfg), 0o755); err != nil {
 		t.Fatal(err)

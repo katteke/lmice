@@ -1,13 +1,21 @@
 // LAN page: lmice lan -o json.
 
     // LAN: who is on the local network and whether the router agrees (lmice lan).
-    function renderLanForm(force) {
+    async function renderLanForm(force) {
       $("cards").innerHTML = "";
       $("meta").textContent = "";
-      $("view").innerHTML = `<div class="panel"><div class="toolbar"><input id="lanDevice" placeholder="device (empty: the one the server runs on)" value="${esc(state.lanDevice || "")}" style="min-width:20em"><button class="primary" id="lanGo" type="button">Sweep the network</button><span class="muted" id="lanMessage" role="status"></span></div>
+      if (!fleetDevices().length) {
+        try { state.views.devices = await api("/v1/linuxmice/devices"); } catch (_) { /* default device still works */ }
+        if (state.tab !== "lan") return;
+      }
+      const devices = fleetDevices();
+      const selected = state.lanDevice || "";
+      const options = [`<option value=""${selected === "" ? " selected" : ""}>${esc(state.caps?.device || "this machine")} (default)</option>`]
+        .concat(devices.filter((d) => d !== state.caps?.device).map((d) => `<option value="${esc(d)}"${d === selected ? " selected" : ""}>${esc(d)}</option>`)).join("");
+      $("view").innerHTML = `<div class="panel"><div class="toolbar"><select id="lanDevice" aria-label="Device">${options}</select><button class="primary" id="lanGo" type="button">Sweep the network</button><span class="muted" id="lanMessage" role="status"></span></div>
         <p class="muted">Two views of one network: what the device sees after pinging every address (its neighbour table) and what the router handed out (pool, leases, reservations, read through the reader in <code>lan.toml</code>). Every disagreement is a finding with its why. <code>lmice lan</code></p></div><div id="lanResult"></div>`;
       $("lanGo").addEventListener("click", () => runLan(true));
-      $("lanDevice").addEventListener("keydown", (e) => { if (e.key === "Enter") runLan(true); });
+      $("lanDevice").addEventListener("change", () => runLan(true));
       if (state.lanResult && !force) showLan(state.lanResult); else runLan(false);
     }
 
@@ -16,7 +24,7 @@
     let lanTicket = 0;
     async function runLan(explicit) {
       const ticket = ++lanTicket;
-      const device = state.lanDevice = ($("lanDevice").value || "").trim();
+      const device = state.lanDevice = ($("lanDevice")?.value || "").trim();
       const current = () => ticket === lanTicket && state.tab === "lan" && $("lanResult");
       $("lanMessage").textContent = "sweeping the network and reading the router…";
       try {
@@ -26,7 +34,8 @@
         state.lanResult = view.data; showLan(view.data); $("lanMessage").textContent = "";
       } catch (error) {
         if (!current()) return;
-        $("lanMessage").textContent = explicit ? `failed: ${error.message}` : error.message; $("lanResult").innerHTML = "";
+        $("lanMessage").textContent = "";
+        $("lanResult").innerHTML = failBox("LAN", error);
       }
     }
 

@@ -201,11 +201,15 @@ func fleetFree(name string, opts cli.Options) bool {
 		// The check of the agents' lmice MCP entries (mcpcheck.go): about
 		// this machine's agents, whichever fleet they serve.
 		return len(opts.Rest) > 0 && opts.Rest[0] == "check"
-	case "", "help", "--help", "-h", "version", "--version", "commands", "probe", "guide", "gui":
+	case "", "help", "--help", "-h", "version", "--version", "commands", "probe", "guide", "gui", "micedale":
 		return name != "guide" || !opts.Fleet
 	case "fleet":
 		// fleet standalone, and a PC adding a fleet it reaches (reachsite.go).
 		return len(opts.Rest) > 0 && (opts.Rest[0] == "standalone" || reachSiteWords(opts))
+	case "tools":
+		// Read-only release publish metadata (`lmice tools publish --info`)
+		// resolves cleanly on multi-fleet PCs without requiring a fleet word.
+		return len(opts.Rest) > 1 && opts.Rest[0] == "publish" && slices.Contains(opts.Rest[1:], "--info")
 	case "uninstall":
 		// lmice off this machine, every fleet's with it (each kept aside).
 		return onlyThis(opts.Devices)
@@ -292,6 +296,8 @@ func fleetHere(name string, opts cli.Options) bool {
 		return onlyThis(opts.Devices)
 	case "server":
 		return headPull(opts) || serverJoinHere(opts)
+	case "tools":
+		return len(opts.Rest) > 1 && opts.Rest[0] == "publish" && slices.Contains(opts.Rest[1:], "--info")
 	}
 	return false
 }

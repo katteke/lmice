@@ -1,23 +1,34 @@
 // Modules and Fleet file pages: lmice modules and lmice fleet file -o json; settings, drills, fleet diff.
 
+    // modules-hide:begin (read by pagefixes_test.go through node)
+    // Locally working pages that a remote head's module flags must never hide on Windows.
+    const LOCAL_WINDOWS_PAGES = new Set(["windows", "checkouts", "changes"]);
+    function applyModuleVisibility(modules, root = document, os = state.caps?.os) {
+      const keepLocal = String(os || "").toLowerCase().trim().startsWith("win");
+      state.offModules = new Set();
+      for (const m of modules || []) {
+        if (!m.on) state.offModules.add(m.id);
+        for (const page of m.pages || []) {
+          if (page.id === "changes" || (keepLocal && LOCAL_WINDOWS_PAGES.has(page.id))) continue;
+          const b = root.querySelector(`[data-tab="${page.id}"]`);
+          if (b) b.hidden = !m.on;
+        }
+      }
+      // Hide any .page-group accordion whose pages are all hidden (no ghost groups).
+      for (const group of root.querySelectorAll("#tabs .page-group")) {
+        const shown = [...group.querySelectorAll("button[data-tab]")].some((b) => !b.hidden);
+        group.hidden = !shown;
+      }
+    }
+    // modules-hide:end
     // Pages that belong to a module hide when it is off here; lmice names
     // each module's pages (`lmice modules -o json`, pages).
     async function hideOffModules() {
       try {
         const view = await api("/v1/linuxmice/modules");
-        for (const m of view.data?.modules || []) {
-          for (const page of m.pages || []) {
-            const b = document.querySelector(`[data-tab="${page.id}"]`);
-            if (b) b.hidden = !m.on;
-          }
-        }
-        // A group heading whose pages are all hidden goes with them.
-        for (const group of document.querySelectorAll("#tabs .group")) {
-          let next = group.nextElementSibling, shown = false;
-          for (; next && !next.classList.contains("group"); next = next.nextElementSibling) shown = shown || !next.hidden;
-          group.hidden = !shown;
-        }
+        applyModuleVisibility(view.data?.modules || []);
       } catch (_) { /* an older lmice has no modules: show everything */ }
+      finally { $("tabs")?.removeAttribute("data-modules-loading"); }
     }
 
     // What a module brings once it is on, as `lmice modules on ID` says it
@@ -39,7 +50,7 @@
       $("cards").innerHTML = `<div class="card"><strong>${esc(personText(data.detail))}</strong><span>core: ${data.core.map(esc).join(" ")}</span></div>`;
       const rows = data.modules.map((m) => `<tr><td><b style="white-space:nowrap">${esc(m.id)}</b><br><span class="muted">${esc(m.name)}</span></td><td>${esc(m.about)}<br><span class="muted">${moduleBrings(m).map(esc).join(" · ")}</span></td><td>${pill(m.on ? "ok" : "off")}</td><td><button data-module="${esc(m.id)}" data-module-on="${m.on ? "0" : "1"}" type="button" ${canChange ? "" : "disabled"}>${m.on ? "Switch off…" : "Switch on…"}</button></td></tr>`).join("");
       const startsOff = data.default === "off" ? "A module is off here until it is switched on: this machine runs the core and what was switched on, nothing else. " : "";
-      $("view").innerHTML = `<div class="scroll"><table><thead><tr><th>Module</th><th>What it does, and what it brings</th><th>Here</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="panel"><p>${startsOff}<code>lmice modules</code> · <code>lmice modules on ID -n</code> (what it brings) · <code>lmice modules on ID</code> · <code>lmice modules off ID</code>. The choice is per machine, kept in its own <code>~/.config/linuxmice/modules.toml</code>.</p></div>`;
+      $("view").innerHTML = `<div class="scroll"><table><thead><tr><th>Module</th><th>What it does, and what it brings</th><th>Here</th><th></th></tr></thead><tbody>${rows}</tbody></table></div><div class="panel"><p>${startsOff}<code>lmice modules</code> · <code>lmice modules on ID -n</code> (what it brings) · <code>lmice modules on ID</code> · <code>lmice modules off ID</code>. The choice is per machine, kept in its own <code>${esc(modulesFilePath())}</code>.</p></div>`;
     }
 
     function renderFleetFile(data) {

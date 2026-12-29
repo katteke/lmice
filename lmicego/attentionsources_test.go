@@ -117,6 +117,35 @@ func TestHealthUpkeepFindingsBecomeItemsWithTheirFix(t *testing.T) {
 	if srcFind(items, "health:controller:lmice-old") != nil {
 		t.Fatal("the newest lmice is called older")
 	}
+	if srcFind(items, "health:away:site-down") != nil {
+		t.Fatal("a device that is away, not a site, is raised")
+	}
+}
+
+// A site box that does not answer is a warning: it is always on, and the
+// people of its location have no way in without it; a laptop that is away
+// stays a word in the source's line.
+func TestASiteThatDoesNotAnswerIsAWarning(t *testing.T) {
+	setTestHome(t, t.TempDir())
+	srcAnswer(t, map[string]string{"health": `{"devices": [
+		{"device": "head", "status": "ok", "os": "Linux", "findings": []},
+		{"device": "branch-east", "status": "offline", "detail": "ssh: connect to host 10.78.0.3 port 22: Connection timed out"},
+		{"device": "laptop", "status": "offline", "detail": "ssh: connect to host 10.78.0.2 port 22: Connection timed out"}
+	]}`})
+	old := attentionSites
+	attentionSites = func(string) map[string]bool { return map[string]bool{"branch-east": true, "branch-west": true} }
+	t.Cleanup(func() { attentionSites = old })
+	items, sources := attentionHealth("")
+	if sources[0].Detail != "3 devices; offline: branch-east, laptop" {
+		t.Fatalf("%+v", sources)
+	}
+	f := srcFind(items, "health:branch-east:site-down")
+	if f == nil || f.Severity != "warn" || !strings.Contains(f.Detail, "Connection timed out") || !strings.Contains(f.Fix, "lmice health -d branch-east") {
+		t.Fatalf("%+v", items)
+	}
+	if srcFind(items, "health:laptop:site-down") != nil || srcFind(items, "health:branch-west:site-down") != nil {
+		t.Fatalf("only the site that did not answer is raised: %+v", items)
+	}
 }
 
 // A machine that should have answered and did not leaves the source ok

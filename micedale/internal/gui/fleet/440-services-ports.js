@@ -22,13 +22,15 @@
     }
     function showServices(d) {
       const services = d.services || [], timers = serviceTimers(services);
+      const ro = typeof isDeviceReadOnly === "function" && isDeviceReadOnly(state.opsDevice);
       $("opsResult").innerHTML = servicesInOrder(services).map(s => {
         const name = esc(s.name);
         return `<details class="panel ops-row"${serviceRank(s) < 2 ? " open" : ""}>
           <summary><b>${name}</b><span class="muted">${esc(s.kind)}</span><span>${serviceStateCell(s, timers)}</span></summary>
           <div class="toolbar">
-            <button type="button" data-logs="${name}">Logs</button>
-            <button type="button" data-restart="${name}" ${state.caps?.actions_enabled ? "" : "disabled"}>Restart…</button>
+            <button type="button" data-logs="${name}"${ro ? ' disabled title="Logs are not available on read-only (lmice-reader) nodes"' : ""}>Logs</button>
+            <button type="button" data-restart="${name}" ${state.caps?.actions_enabled && !ro ? "" : "disabled"}>Restart…</button>
+            ${ro ? `<span class="muted">Read-only node (logs and restarts disabled)</span>` : ""}
             <span class="mono">${esc(personText(s.detail))}</span>
           </div><pre role="status" tabindex="0" hidden></pre></details>`;
       }).join("") || '<div class="empty">No services reported.</div>';
@@ -39,18 +41,39 @@
         <p class="mono">${esc(personText(f.detail))}</p><p class="muted">${esc(personText(f.fix))}</p></div>`).join("");
     }
 
+    function formatPortOwner(owner) {
+      if (!owner) return "";
+      if (typeof owner === "string") return owner;
+      if (typeof owner !== "object") return String(owner);
+      const proc = owner.name && owner.pid ? `${owner.name} (PID ${owner.pid})` : (owner.name || (owner.pid ? `PID ${owner.pid}` : ""));
+      const parts = [
+        proc,
+        owner.path || "",
+        owner.agent ? `started by ${owner.agent}` : "",
+        Array.isArray(owner.chain) && owner.chain.length ? `via ${owner.chain.join(" <- ")}` : "",
+      ].filter(Boolean);
+      return parts.join(" · ");
+    }
+
     function showPorts(d) {
       $("cards").innerHTML = `<div class="card"><strong>Firewall</strong><span>${esc(d.firewall)}</span></div>`;
       const ports = [...(d.ports || [])].sort((a,b) => Number(!!b.open_to_anyone) - Number(!!a.open_to_anyone));
       const rows = ports.map(p => {
         const local = ["this device", "tailnet", "wireguard", "docker"].includes(p.reach);
         const rules = (p.rules || []).map(esc).join("<br>");
+        const ownerText = formatPortOwner(p.owner);
+        const winInfo = !rules ? [
+          ownerText ? `Owner: ${esc(ownerText)}` : "",
+          p.expected ? `Expected: ${esc(String(p.expected))}` : "",
+          p.let_in != null && p.let_in !== "" ? `Inbound: ${esc(Array.isArray(p.let_in) ? p.let_in.join(", ") : String(p.let_in))}` : "",
+          p.let_in_by && (!Array.isArray(p.let_in_by) || p.let_in_by.length) ? `Allowed by: ${esc(Array.isArray(p.let_in_by) ? p.let_in_by.join(", ") : p.let_in_by)}` : "",
+        ].filter(Boolean).join("<br>") : "";
         return `<details class="panel ops-row"${p.open_to_anyone ? " open" : ""}>
           <summary><b>${esc(p.port)}/${esc(p.proto)} · ${esc(p.process || "Unknown program")}</b>
             <span class="mono">${esc(p.address)}</span>
             <span>${pill(local && !p.open_to_anyone ? "ok" : "warn")} ${esc(p.reach)}</span></summary>
           ${p.open_to_anyone ? `<p>Host firewall allows any source. ${esc(p.open_why)}</p>` : ""}
-          <p class="mono">${rules || "No matching firewall rules reported."}</p></details>`;
+          <p class="mono">${rules || winInfo || "No matching firewall rules reported."}</p></details>`;
       }).join("");
       $("opsResult").innerHTML = opsFindings(d.findings) + (rows || '<div class="empty">No listeners reported.</div>');
     }
@@ -63,7 +86,7 @@
     // is critical, and what is off on purpose says where that is recorded.
     function showServicesFleet(d) {
       const read = d.devices.filter((x) => x.status === "ok").length;
-      $("opsMessage").textContent = `${(d.services || []).length} service(s) on ${read} of ${d.devices.length} machine(s) read`;
+      $("opsMessage").textContent = personText(`${(d.services || []).length} service(s) on ${read} of ${d.devices.length} machine(s) read`);
       const where = (g) => g.on.map((i) => {
         const inner = [];
         if (g.kinds.length > 1) inner.push(i.kind);
@@ -74,6 +97,7 @@
       const twice = new Set((d.findings || []).map((f) => f.key));
       const rows = (d.services || []).map((g) => `<tr><td>${twice.has(g.name) ? pill("warn") + " " : ""}<b>${esc(g.name)}</b></td><td>${esc(g.kinds.join(", "))}</td><td class="detail">${where(g)}</td></tr>`).join("");
       const unread = d.devices.filter((x) => x.status !== "ok").map((x) => `${esc(x.device)} (${esc(x.status)})`).join(", ");
+      const partial = d.devices.filter((x) => x.status === "ok" && /listener|not read|limited|partial/i.test(x.detail || "")).map((x) => `<b>${esc(x.device)}</b>: ${esc(personText(x.detail))}`).join("; ");
       const declared = d.declared || [], checks = d.checks || [];
       const tag = (label, level) => `<span class="pill ${level}">${esc(label)}</span>`;
       const verdict = { stopped: ["stopped", "bad"], off: ["off on purpose", ""], optional: ["optional, off", ""], finished: ["ran and finished", "ok"], unjudged: ["not judged", ""] };
@@ -82,6 +106,6 @@
       const checkRows = checks.filter((c) => !c.answered).map((c) => `<tr><td>${c.code ? tag("not answering", "bad") : tag("not asked", "")}</td><td><b>${esc(c.device)}</b> <code>${esc(c.url)}</code>${c.service ? ` <span class="muted">(${esc(c.service)})</span>` : ""}</td><td class="detail">${esc(c.code ? (c.code === "000" ? "nothing answered within 5 s" : "HTTP " + c.code) : "")}</td><td class="detail">${esc(c.why || "")}</td></tr>`).join("");
       const running = declared.length - notRunning.length, answered = checks.filter((c) => c.answered).length;
       const declaredPanel = declared.length + checks.length ? `<div class="panel"><h3>What the devices declare</h3><p class="muted">${running} of ${declared.length} running · ${answered} of ${checks.length} checks answered</p>${declaredRows || checkRows ? `<div class="scroll"><table><thead><tr><th></th><th>Service</th><th>State</th><th>Why</th></tr></thead><tbody>${declaredRows}${checkRows}</tbody></table></div>` : ""}</div>` : "";
-      $("opsResult").innerHTML = `${unread ? `<p class="muted">Not read: ${unread}</p>` : ""}${opsFindings(d.findings)}${declaredPanel}
+      $("opsResult").innerHTML = `${unread ? `<p class="muted">Not read: ${unread}</p>` : ""}${partial ? `<p class="muted">${partial}</p>` : ""}${opsFindings(d.findings)}${declaredPanel}
         <div class="scroll"><table><thead><tr><th>Service</th><th>Kind</th><th>Runs on</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     }

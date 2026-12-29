@@ -1,11 +1,15 @@
 // Advisories page, its form and runner: lmice cve -o json.
 
-    // Advisories: which device still runs a kernel below the version Ubuntu or Debian names as fixed for a CVE, and what Debian ships (lmice cve).
+    // Advisories: CVE tracking across fleet devices and servers (lmice cve).
     function renderCveForm(force) {
       $("cards").innerHTML = "";
       $("meta").textContent = "";
+      if (state.offModules?.has("cve")) {
+        $("view").innerHTML = failBox("Advisories", { message: "module cve is off on this machine", command: "lmice modules on cve" });
+        return;
+      }
       $("view").innerHTML = `<div class="panel"><div class="toolbar"><input id="cveId" placeholder="CVE-YYYY-NNNNN, GHSA-… or its GitHub page" value="${esc(state.cveId || "")}" style="min-width:22em"><button class="primary" id="cveGo" type="button">Check every device</button><span class="muted" id="cveMessage" role="status"></span></div>
-        <p class="muted">Empty: the CVEs <code>attention.toml</code> watches (<code>cve = [...]</code>). Ubuntu's and Debian's trackers give the fixed version per release; each device answers with the kernel it runs, its release and the newest kernel on disk, and, when the advisory names other packages (a library such as brotli), which of them it has installed at which version: one line per package, the worst decides. What <code>lmice deps</code> finds in an app's own packages (npm, PyPI, Go, crates.io) for the same CVE is a line too. The Debian column is what Debian ships: a Debian device's own release, or for an Ubuntu device Debian's stable release, so "Debian has the fix and Ubuntu doesn't" shows here. <code>lmice cve CVE-ID</code></p>
+        <p class="muted">Empty: the CVEs <code>attention.toml</code> watches (<code>cve = [...]</code>). For Linux devices and servers, distribution trackers (Ubuntu and Debian) provide fixed kernel and package versions per release, with a Debian comparison column; across Linux, macOS, and Windows devices, <code>lmice deps</code> also checks app packages (npm, PyPI, Go, crates.io) for the same CVE. <code>lmice cve CVE-ID</code></p>
         <p class="muted">Another id (GHSA, GO, PYSEC …) checks every device's own packages instead: <code>lmice deps --advisory ID</code>. A GitHub advisory's page (<code>https://github.com/OWNER/REPO/security/advisories/GHSA-…</code>) also works when GitHub has not yet reviewed it into its database, so it is in no list lmice reads: lmice reads it from the repository and keeps judging it on every run.</p></div><div id="cveResult"></div>`;
       $("view").insertAdjacentHTML("beforeend", `<div id="eolResult"></div><div id="hardenResult"></div><div id="rootUseResult"></div><div id="rootResult"></div>`);
       loadRootUse();
@@ -28,7 +32,7 @@
           const view = await api(`/v1/linuxmice/advisory?id=${encodeURIComponent(typed)}&refresh=1`);
           if (view.error) throw viewError(view);
           $("cards").innerHTML = ""; showAdvisory(view.data, typed); $("cveMessage").textContent = "";
-        } catch (error) { $("cveMessage").textContent = `failed: ${error.message}`; $("cveResult").innerHTML = ""; }
+        } catch (error) { $("cveMessage").textContent = ""; $("cveResult").innerHTML = failBox("Advisories", error); }
         return;
       }
       state.cveId = typed.toUpperCase();
@@ -39,7 +43,7 @@
         const view = await api(`/v1/linuxmice/cve?${new URLSearchParams(Object.assign(state.cveId ? { id: state.cveId } : {}, explicit ? { refresh: "1" } : {}))}`);
         if (view.error) throw viewError(view);
         state.cveResult = view.data; showCve(view.data); $("cveMessage").textContent = "";
-      } catch (error) { $("cveMessage").textContent = explicit ? `failed: ${error.message}` : error.message; $("cveResult").innerHTML = ""; }
+      } catch (error) { $("cveMessage").textContent = ""; $("cveResult").innerHTML = failBox("Advisories", error); }
     }
 
     function renderCve(data) { showCve(data); }

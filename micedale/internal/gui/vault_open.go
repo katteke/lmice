@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -190,7 +191,7 @@ func (s *Server) handleVaultKey(w http.ResponseWriter, r *http.Request, action s
 	out, errOut, err := runLmiceEnv(r.Context(), asked, []string{"vault", "open", req.Vault}, input, false, time.Minute)
 	defer wipeBytes(out)
 	key := bytes.TrimSpace(out)
-	if err != nil || !bytes.HasPrefix(key, []byte("AGE-SECRET-KEY-1")) || bytes.ContainsAny(key, " \t\r\n") {
+	if err != nil || !isAgeSecretKey(key) {
 		writeError(w, http.StatusForbidden, lmiceError(errOut, err))
 		return
 	}
@@ -199,6 +200,13 @@ func (s *Server) handleVaultKey(w http.ResponseWriter, r *http.Request, action s
 		"open": true, "until": until.Unix(),
 		"detail": "the " + req.Vault + " vault is open until " + until.Format("15:04") + ", then it closes by itself",
 	})
+}
+
+var ageSecretKeyRE = regexp.MustCompile(`^AGE-SECRET-KEY-(?:PQ-)?1[A-Z0-9]+$`)
+
+// isAgeSecretKey validates a single-line classic or post-quantum age secret key.
+func isAgeSecretKey(key []byte) bool {
+	return ageSecretKeyRE.Match(key)
 }
 
 // firstJSON is the first JSON value lmice printed (an error may follow it).

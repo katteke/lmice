@@ -112,18 +112,15 @@ type githubListedRelease struct {
 	} `json:"assets"`
 }
 
-// releaseTagVersion is the version a GitHub release tag NAME-VERSION names for
-// name, as publish makes it; "" for another tool's tag.
+// releaseTagVersion is the version a GitHub release tag names for name
+// (NAME-YYYY.MM.DD-COMMIT, v1.0.0 for lmice, or NAME-v?1.0.0); "" for another
+// tool's tag.
 func releaseTagVersion(tag, name string) string {
-	rest, ok := strings.CutPrefix(tag, name+"-")
-	if !ok {
+	tool, version, ok := parseGitHubTag(tag)
+	if !ok || tool != name {
 		return ""
 	}
-	day, commit, ok := strings.Cut(rest, "-")
-	if !ok || !releaseDay(day) || commit == "" || len(commit) > 40 || !hexOnly(commit) {
-		return ""
-	}
-	return rest
+	return version
 }
 
 // githubListedVersions are name's versions, newest first, and every file
@@ -145,6 +142,17 @@ func githubListedVersions(listing, name, api, repo string) ([]string, map[string
 		}
 		for _, rel := range page {
 			version := releaseTagVersion(rel.Tag, name)
+			if version == "" {
+				if _, semver, ok := parseGitHubTag(rel.Tag); ok && strings.HasPrefix(rel.Tag, "v") {
+					assetPrefix := name + "-" + semver + "-"
+					for _, a := range rel.Assets {
+						if strings.HasPrefix(a.Name, assetPrefix) && strings.HasSuffix(a.Name, ".tar.gz") {
+							version = semver
+							break
+						}
+					}
+				}
+			}
 			if version == "" {
 				continue
 			}
@@ -776,10 +784,56 @@ func commitTime(f *toolsFleet, name, version string) (uint64, bool) {
 	return n, err == nil
 }
 
-// isNewer: candidate is a newer build than active (YYYY.MM.DD-COMMIT), by
-// day, and on the same day by when each commit was made; known false when
-// that cannot be told (the caller then changes nothing).
+// parseSemver parses MAJOR.MINOR.PATCH[-PRE] into numeric core + optional prerelease.
+func parseSemver(v string) (major, minor, patch uint64, pre string, ok bool) {
+	core, pre, _ := strings.Cut(v, "-")
+	parts := strings.Split(core, ".")
+	if len(parts) != 3 {
+		return 0, 0, 0, "", false
+	}
+	maj, err1 := strconv.ParseUint(parts[0], 10, 64)
+	min, err2 := strconv.ParseUint(parts[1], 10, 64)
+	pat, err3 := strconv.ParseUint(parts[2], 10, 64)
+	if err1 != nil || err2 != nil || err3 != nil {
+		return 0, 0, 0, "", false
+	}
+	// Avoid misreading YYYY.MM.DD (no commit suffix) as semver.
+	if len(parts[0]) == 4 && len(parts[1]) == 2 && len(parts[2]) == 2 && maj >= 2000 {
+		return 0, 0, 0, "", false
+	}
+	return maj, min, pat, pre, true
+}
+
+// isNewer: candidate is a newer build than active, either by semver
+// (MAJOR.MINOR.PATCH[-PRE]) or by date-commit (YYYY.MM.DD-COMMIT, by day then
+// commit time); known false when that cannot be told (the caller then changes
+// nothing).
 func isNewer(active, candidate string, when func(string) (uint64, bool)) (newer, known bool) {
+	if amaj, amin, apat, apre, aok := parseSemver(active); aok {
+		cmaj, cmin, cpat, cpre, cok := parseSemver(candidate)
+		if !cok {
+			return false, false
+		}
+		if cmaj != amaj {
+			return cmaj > amaj, true
+		}
+		if cmin != amin {
+			return cmin > amin, true
+		}
+		if cpat != apat {
+			return cpat > apat, true
+		}
+		if apre == cpre {
+			return false, true
+		}
+		if apre == "" {
+			return false, true
+		}
+		if cpre == "" {
+			return true, true
+		}
+		return cpre > apre, true
+	}
 	day := func(v string) string {
 		d, _, _ := strings.Cut(v, "-")
 		if len(d) != 10 || strings.Trim(d, "0123456789.") != "" {

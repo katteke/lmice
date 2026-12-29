@@ -228,7 +228,7 @@ func TestEveryGUICoverageLineIsReal(t *testing.T) {
 	dir := t.TempDir()
 	argsFile := filepath.Join(dir, "args")
 	fake := filepath.Join(dir, "lmice")
-	script := "#!/bin/sh\nprintf '%s\\n' \"$@\" > " + argsFile + "\nprintf '{}'\n"
+	script := "#!/bin/sh\nprintf '%s\\n' \"$*\" >> " + argsFile + "\nprintf '{}'\n"
 	if err := os.WriteFile(fake, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -246,8 +246,15 @@ func TestEveryGUICoverageLineIsReal(t *testing.T) {
 			_ = os.Remove(argsFile)
 			code, _ := getLinuxMice(t, server, e.what+coverageRefresh(e.what))
 			args, _ := os.ReadFile(argsFile)
-			if code != http.StatusOK || !containsWords(strings.Fields(string(args)), words) {
-				t.Errorf("%s: GET %s answered %d running lmice %q, not %q", e.path, e.what, code, strings.Fields(string(args)), strings.Join(words, " "))
+			matched := false
+			for _, line := range strings.Split(strings.TrimSpace(string(args)), "\n") {
+				if containsWords(strings.Fields(line), words) {
+					matched = true
+					break
+				}
+			}
+			if code != http.StatusOK || !matched {
+				t.Errorf("%s: GET %s answered %d running lmice %q, not %q", e.path, e.what, code, strings.TrimSpace(string(args)), strings.Join(words, " "))
 			}
 			name := strings.TrimPrefix(strings.SplitN(e.what, "?", 2)[0], "/v1/linuxmice/")
 			if !pageReadsView(name) {

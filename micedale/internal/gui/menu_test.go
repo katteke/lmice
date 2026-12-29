@@ -22,7 +22,7 @@ func TestTheMenuOpensWithTheShortList(t *testing.T) {
 		main = append(main, m[1])
 	}
 	// Start a fleet shows only on a machine in no fleet yet.
-	if want := []string{"attention", "start", "devices", "voice", "services", "backups", "net", "vault"}; !slices.Equal(main, want) {
+	if want := []string{"attention", "start", "devices", "servers", "windows", "services", "backups", "net", "changes", "vault"}; !slices.Equal(main, want) {
 		t.Errorf("the short menu is %v, want %v", main, want)
 	}
 	if strings.Contains(fleetHTML[more:more+60], " open") {
@@ -37,7 +37,7 @@ func TestTheMenuOpensWithTheShortList(t *testing.T) {
 // the short list or under More pages) with a PAGES entry, so its #hash
 // route, links and Attention's buttons still open it.
 func TestEveryFormerPageIsStillReachable(t *testing.T) {
-	former := []string{"attention", "start", "devices", "setup", "tools", "upkeep", "hardware", "compare", "services", "ports", "display", "windows", "debloat", "net", "tailnet", "vpn", "cve", "lan", "router", "checkouts", "schedules", "inventory", "skills", "ios", "browsers", "remove", "fleetfile", "modules", "rescue", "files", "flows", "repos", "folders", "move", "handover", "projects", "selfhost", "integrations", "backups", "github", "guard", "servers", "pages", "tests", "apps", "https", "agents", "org", "vault", "identity"}
+	former := []string{"attention", "start", "devices", "setup", "tools", "upkeep", "hardware", "compare", "services", "ports", "display", "windows", "debloat", "net", "tailnet", "vpn", "cve", "lan", "router", "checkouts", "schedules", "inventory", "skills", "ios", "browsers", "remove", "fleetfile", "modules", "rescue", "files", "flows", "repos", "folders", "move", "handover", "projects", "selfhost", "integrations", "backups", "github", "guard", "servers", "pages", "tests", "apps", "https", "agents", "org", "changes", "vault", "identity", "voice"}
 	start := strings.Index(fleetHTML, "const PAGES = {")
 	pages := fleetHTML[start : start+strings.Index(fleetHTML[start:], "\n    };")]
 	for _, id := range former {
@@ -69,11 +69,15 @@ func TestSecondaryPagesHaveSmallNamedGroups(t *testing.T) {
 	menu := strings.SplitN(fleetHTML, `id="morePages">`, 2)[1]
 	menu = strings.SplitN(menu, "</nav>", 2)[0]
 	groups := regexp.MustCompile(`(?s)<details class="page-group">\s*<summary>[^<]+</summary>(.*?)</details>`)
+	found := groups.FindAllStringSubmatch(menu, -1)
+	if len(found) != 4 {
+		t.Errorf("expected 4 consolidated secondary groups, got %d", len(found))
+	}
 	total := 0
-	for _, group := range groups.FindAllStringSubmatch(menu, -1) {
+	for _, group := range found {
 		count := strings.Count(group[1], "data-tab=")
-		if count == 0 || count > 9 {
-			t.Errorf("expected 1 to 9 pages in %s", group[0])
+		if count == 0 || count > 12 {
+			t.Errorf("expected 1 to 12 pages in %s", group[0])
 		}
 		total += count
 	}

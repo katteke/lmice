@@ -196,6 +196,11 @@
     }
 
     function loadAdded(device) {
+      if (isDeviceReadOnly(device)) {
+        state.added = { device, message: `${device} is a read-only node (lmice-reader): checking what lmice added requires full SSH access and is not supported here.` };
+        openDevicePanel("added");
+        return;
+      }
       state.added = { device, message: "reading the machine (a few seconds)…" };
       openDevicePanel("added");
       api(`/v1/linuxmice/uninstall-plan?device=${encodeURIComponent(device)}&refresh=1`)

@@ -650,13 +650,28 @@ github_latest() {
 				v = value($0, "url")
 				if (v != "" && index(v, prefix) == 1 && substr(v, length(prefix) + 1) ~ /^[0-9]+$/) u = v
 				v = value($0, "name")
-				if (v ~ /^[a-z0-9][a-z0-9-]*-[0-9][0-9][0-9][0-9]\.[0-9][0-9]\.[0-9][0-9]-[0-9a-f]+-[a-z0-9]+-[a-z0-9_]+\.tar\.gz(\.sha256(\.minisig)?)?$/) n = v
+				if (v ~ /^[a-z0-9][a-z0-9-]*-([0-9][0-9][0-9][0-9]\.[0-9][0-9]\.[0-9][0-9]-[0-9a-f]+|[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?)-[a-z0-9]+-[a-z0-9_]+\.tar\.gz(\.sha256(\.minisig)?)?$/) n = v
 				if (u != "" && n != "") { print n, u, (p == "" ? "-" : p); u = ""; n = "" }
 			}' >>"$tmp/assets"
 		gl_page=$((gl_page + 1))
 	done
-	version=$(sed -n "s/^lmice-\([0-9.]*-[0-9a-f]*\)-$target\.tar\.gz [^ ]* \([^ ]*\)$/\2 \1/p" "$tmp/assets" |
-		awk '{ split($2, d, "-"); print ($1 == "-" ? d[1] : $1), $2 }' | sort -s -r -k1,1 | head -n 1 | cut -d' ' -f2)
+	version=$(awk -v tgt="$target" '
+		$1 ~ "^lmice-([0-9][0-9][0-9][0-9]\\.[0-9][0-9]\\.[0-9][0-9]-[0-9a-f]+|[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z][0-9A-Za-z.-]*)?)-" tgt "\\.tar\\.gz$" {
+			v = $1
+			sub(/^lmice-/, "", v)
+			sub("-" tgt "\\.tar\\.gz$", "", v)
+			key = $3
+			if (key == "-") {
+				if (v ~ /^[0-9][0-9][0-9][0-9]\.[0-9][0-9]\.[0-9][0-9]-/) {
+					split(v, d, "-")
+					key = d[1]
+				} else {
+					split(v, s, /[.-]/)
+					key = sprintf("%010d.%010d.%010d", s[1] + 0, s[2] + 0, s[3] + 0)
+				}
+			}
+			print key, v
+		}' "$tmp/assets" | sort -s -r -k1,1 | head -n 1 | cut -d' ' -f2)
 	[ -n "$version" ] || stop "$gh_repo holds no lmice build for $target; $nothing"
 	targets=$target
 }
@@ -904,6 +919,7 @@ main() {
 	where=$base
 	if [ -n "$gh_repo" ]; then
 		[ -z "$LMICE_JOIN" ] || stop "a join code goes to the GUI that served the line, not with LMICE_GITHUB_RELEASES; $nothing"
+		offer=
 	elif [ "$token_stdin" = yes ]; then
 		stop "--token-stdin is for a GitHub releases repository's token: run it as LMICE_GITHUB_RELEASES=OWNER/NAME sh install.sh --token-stdin < FILE; $nothing"
 	else

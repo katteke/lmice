@@ -11,6 +11,7 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -152,6 +153,9 @@ func upstreamAhead(top string) (commit string, newer int, note string) {
 	return up, newer, ""
 }
 
+// lmiceAppName is the optional Windows desktop app placed beside lmice.exe.
+const lmiceAppName = "lmice-app.exe"
+
 // goRun runs go with the environment given added, in dir.
 var goRun = func(dir string, env []string, args ...string) error {
 	cmd := exec.Command("go", args...)
@@ -164,6 +168,54 @@ var goRun = func(dir string, env []string, args ...string) error {
 	return nil
 }
 
+// goRunStream runs go in dir with env added, streaming output live to stream
+// (when non-nil) while capturing output for failure summaries.
+var goRunStream = func(dir string, env []string, stream io.Writer, args ...string) (string, error) {
+	cmd := exec.Command("go", args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), env...)
+	var buf bytes.Buffer
+	w := io.Writer(&buf)
+	if stream != nil {
+		w = io.MultiWriter(&buf, stream)
+	}
+	cmd.Stdout = w
+	cmd.Stderr = w
+	err := cmd.Run()
+	return buf.String(), err
+}
+
+// installedLmiceApp returns the path to lmice-app.exe when installed beside
+// lmice.exe, or "" when absent.
+func installedLmiceApp() string {
+	if exe := installedLmiceExe(); exe != "" {
+		cand := filepath.Join(filepath.Dir(exe), lmiceAppName)
+		if info, err := os.Stat(cand); err == nil && !info.IsDir() {
+			return cand
+		}
+	}
+	for _, dir := range lmiceInstallDirs() {
+		cand := filepath.Join(dir, lmiceAppName)
+		if info, err := os.Stat(cand); err == nil && !info.IsDir() {
+			return cand
+		}
+	}
+	return ""
+}
+
+// buildLmiceApp builds the optional desktop app (micedale/app) for Windows
+// into out when its source module is present in checkout top.
+func buildLmiceApp(top, version, out string) error {
+	appDir := filepath.Join(top, "micedale", "app")
+	guiDir := filepath.Join(top, "micedale")
+	guiModule, err := moduleOf(guiDir)
+	if err != nil {
+		return fmt.Errorf("micedale/go.mod names no module: %w", err)
+	}
+	ldflags := "-s -w -H=windowsgui -X " + guiModule + "/internal/gui.Version=" + version
+	return goRun(appDir, windowsGo, "build", "-trimpath", "-ldflags="+ldflags, "-o", out, ".")
+}
+
 // buildLocalSite builds lmice.exe from the checkout top into work and lays
 // it out as an install site there: work/site/lmice/latest, the archive
 // lmice-VERSION-windows-x86_64.tar.gz (bin/lmice.exe and
@@ -171,7 +223,9 @@ var goRun = func(dir string, env []string, args ...string) error {
 // uninstall.ps1. As a release's build: lmicego copied aside so the
 // version resource (cmd/winres) never lands in the checkout, then go build
 // -trimpath with the version and commit time; lmicew.exe, the tasks'
-// launcher, beside lmice.exe in bin.
+// launcher, beside lmice.exe in bin. When lmice-app.exe is already installed
+// beside lmice.exe and micedale/app is present in top, it is rebuilt into
+// bin/lmice-app.exe too.
 func buildLocalSite(top, version, committed, work string) (string, error) {
 	src := filepath.Join(work, "src", "lmicego")
 	if err := copyTree(filepath.Join(top, "lmicego"), src); err != nil {
@@ -189,6 +243,13 @@ func buildLocalSite(top, version, committed, work string) (string, error) {
 	}
 	if err := buildTaskLauncher(filepath.Join(top, "lmicego"), src, version, filepath.Join(pack, "bin", taskLauncherName)); err != nil {
 		return "", err
+	}
+	if installedLmiceApp() != "" {
+		if _, err := os.Stat(filepath.Join(top, "micedale", "app", "go.mod")); err == nil {
+			if err := buildLmiceApp(top, version, filepath.Join(pack, "bin", lmiceAppName)); err != nil {
+				return "", err
+			}
+		}
 	}
 	components, err := filepath.Glob(filepath.Join(top, "components", "*.toml"))
 	if err != nil {

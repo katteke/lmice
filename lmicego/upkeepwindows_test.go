@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"linuxmice/lmicego/internal/cli"
 	"linuxmice/lmicego/internal/fileops"
@@ -135,5 +136,64 @@ func TestUpkeepWindowsLeavesAgentWorktreesAlone(t *testing.T) {
 	}
 	if !fileops.IsDir(wt) {
 		t.Errorf("upkeep silently deleted agent worktree %s:\n%s", wt, out.String())
+	}
+}
+
+// Regression test: `lmice upkeep --format json` (the read-only GUI view) must
+// return exit 0 with the planned UpkeepReport JSON instead of exit 3.
+func TestUpkeepWindowsJSONPlanReturnsExitZero(t *testing.T) {
+	dir := lmiceCheckoutAt(t)
+	version, _, err := checkoutVersion(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeAt(t, filepath.Join(dir, "components", "b.toml"), "x")
+	for _, args := range [][]string{{"add", "."}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "next"}} {
+		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+	}
+	home := t.TempDir()
+	local := filepath.Join(home, "AppData", "Local")
+	setTestHome(t, home)
+	t.Setenv("LOCALAPPDATA", local)
+	t.Setenv("LINUXMICE_HOLDS", filepath.Join(t.TempDir(), "holds.json"))
+	writeAt(t, filepath.Join(home, ".lmice", "lmice.exe"), "installed")
+	writeAt(t, lmiceSourceRecord(home), dir+"\n")
+	old := time.Now().Add(-30 * 24 * time.Hour)
+	cache := filepath.Join(local, "go-build", "aa")
+	writeAt(t, cache, "x")
+	_ = os.Chtimes(cache, old, old)
+	_ = os.Chtimes(filepath.Join(local, "go-build"), old, old)
+
+	wasSays, wasRun, wasPack, wasNative, wasMic := installedSays, attentionRun, packagedHere, platform.NativeWindows, micCamNow
+	t.Cleanup(func() {
+		installedSays, attentionRun, packagedHere, platform.NativeWindows, micCamNow = wasSays, wasRun, wasPack, wasNative, wasMic
+	})
+	installedSays = func(string) string { return "lmice " + version }
+	attentionRun = func([]string) ([]byte, error) {
+		return []byte(`{"status":"ok","detail":"nothing needs attention"}`), nil
+	}
+	packagedHere = func() string { return "" }
+	micCamNow = func(time.Time) string { return "" }
+	platform.NativeWindows = true
+
+	var out bytes.Buffer
+	if err := runUpkeepWindows(cli.Options{JSON: true}, &out); err != nil {
+		t.Fatalf("JSON plan should exit 0, got %v\n%s", err, out.String())
+	}
+	var report UpkeepReport
+	if err := json.Unmarshal(out.Bytes(), &report); err != nil {
+		t.Fatalf("invalid json: %v\n%s", err, out.String())
+	}
+	if report.SchemaVersion != upkeepSchema || report.Executed || len(report.Devices) != 1 {
+		t.Fatalf("unexpected report: %+v", report)
+	}
+	d := report.Devices[0]
+	if !d.Reachable || d.Health.Status != "ok" || len(d.Updates) != 1 || d.Updates[0] != "lmice" || d.ReclaimableFolders != 1 {
+		t.Fatalf("unexpected device plan: %+v", d)
+	}
+	if !fileops.IsDir(filepath.Join(local, "go-build")) {
+		t.Error("read-only JSON plan removed files")
 	}
 }

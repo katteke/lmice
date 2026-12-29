@@ -1,13 +1,14 @@
 // Recovery page (lmice rescue status -o json) and the diff dialog (lmice fleet diff).
 
     function renderRescue(data) {
-      $("cards").innerHTML = `<div class="card"><strong>${esc(state.caps?.device || "this node")} ${pill(data.summary.state)}</strong><span>${data.summary.ok} ok · ${data.summary.warnings} warnings · ${data.summary.critical} critical · ${data.summary.unknown} unknown</span></div>`;
+      const host = data.host || state.caps?.device || "this node";
+      $("cards").innerHTML = `<div class="card"><strong>${esc(host)} ${pill(data.summary.state)}</strong><span>${data.summary.ok} ok · ${data.summary.warnings} warnings · ${data.summary.critical} critical · ${data.summary.unknown} unknown</span></div>`;
       const group = (title, checks) => `<h3>${esc(title)}</h3><div class="scroll"><table><tbody>${checks.map((c) => `<tr><td>${pill(c.state)}</td><td>${esc(c.label)}</td><td class="detail">${esc(personText(c.detail))}</td></tr>`).join("")}</tbody></table></div>`;
       const s = data.source_survival;
       $("view").innerHTML = group("Access routes", data.access_routes) + group("Critical services", data.critical_services) + group("Backups", data.backups) +
         `<h3>Source survival</h3><p>${pill(s.state)} ${s.total_repositories} repos · ${s.cloud_remote_repositories} on a cloud remote · ${s.local_or_forge_repositories} local/forge only · ${s.repositories_without_remotes} without a remote</p>` +
         (data.recommendations.length ? `<h3>Recommendations</h3><ul>${data.recommendations.map((r) => `<li>${esc(r)}</li>`).join("")}</ul>` : "") +
-        `<p class="muted">Health covers the node this page runs on (${esc(state.caps?.device || "")}). Its checks assume a Linux server with systemd; on macOS most of them read "unknown".</p>`;
+        `<p class="muted">Health covers ${esc(host)}. Its checks assume a Linux server with systemd; on Windows and macOS most of them read "unknown".</p>`;
     }
 
     function openDiff(location) {

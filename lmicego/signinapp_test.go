@@ -45,6 +45,7 @@ func TestSigninAppRemoteAnswersKeepOnlyTheDetail(t *testing.T) {
 }
 
 func TestSigninAppLinuxInstallAndRemoveInTempHome(t *testing.T) {
+	needsPOSIXShell(t)
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	// Avoid calling real xdg-user-dir/gio/update-desktop-database.

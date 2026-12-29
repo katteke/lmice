@@ -51,7 +51,7 @@ func releaseBox(t *testing.T) (home, checkout string) {
 	}
 	check, builds := releaseCheck, releaseBuilds
 	t.Cleanup(func() { releaseCheck, releaseBuilds = check, builds })
-	releaseCheck = func(string, string) error { return nil }
+	releaseCheck = func(string, string, io.Writer) error { return nil }
 	releaseBuilds = func(src, home, version, committed, work string) ([]releaseBuild, error) {
 		// The copy carries the fleet's key in all three places.
 		pack := filepath.Join(work, "pack")
@@ -220,23 +220,74 @@ func TestRenameSettledRenames(t *testing.T) {
 // is given the checkout the copy came from, or it stops before any check
 // (2026-12-03, the first release signed on a PC).
 func TestReleaseCheckNamesTheCheckoutForOwnerWords(t *testing.T) {
-	was, wasGit := goRun, agentsGitPath
-	t.Cleanup(func() { goRun, agentsGitPath = was, wasGit })
+	was, wasGit := goRunStream, agentsGitPath
+	t.Cleanup(func() { goRunStream, agentsGitPath = was, wasGit })
 	root := t.TempDir()
 	writeAt(t, filepath.Join(root, "usr", "bin", "ssh.exe"), "")
 	agentsGitPath = func() string { return filepath.Join(root, "cmd", "git.exe") }
 	var ran [][]string
-	goRun = func(dir string, env []string, args ...string) error {
+	goRunStream = func(dir string, env []string, stream io.Writer, args ...string) (string, error) {
 		ran = append(ran, append([]string{dir}, args...))
-		return nil
+		if stream != nil {
+			_, _ = io.WriteString(stream, "step ok\n")
+		}
+		return "step ok\n", nil
 	}
 	src, top := t.TempDir(), t.TempDir()
-	if err := releaseCheck(src, top); err != nil {
+	var progress bytes.Buffer
+	if err := releaseCheck(src, top, &progress); err != nil {
 		t.Fatal(err)
 	}
 	first := ran[0]
 	if first[0] != filepath.Join(src, "lmicego") || first[2] != "./cmd/owner-words" || first[len(first)-1] != top {
 		t.Fatalf("owner-words ran as %q, want it in the copy's lmicego naming %s", first, top)
+	}
+	for _, want := range []string{"[1/6] lmicego: go run ./cmd/owner-words", "[4/6] lmicego: go test", "step ok"} {
+		if !strings.Contains(progress.String(), want) {
+			t.Errorf("releaseCheck progress missing %q:\n%s", want, progress.String())
+		}
+	}
+}
+
+// Regression test: a failing go test inside releaseCheck must surface --- FAIL:
+// and FAIL lines at the front instead of hundreds of leading dry-run lines.
+func TestReleaseCheckSummarizesTestFailuresBeforeDryRunNoise(t *testing.T) {
+	was, wasGit := goRunStream, agentsGitPath
+	t.Cleanup(func() { goRunStream, agentsGitPath = was, wasGit })
+	root := t.TempDir()
+	writeAt(t, filepath.Join(root, "usr", "bin", "ssh.exe"), "")
+	agentsGitPath = func() string { return filepath.Join(root, "cmd", "git.exe") }
+	var noisy strings.Builder
+	for i := 0; i < 60; i++ {
+		noisy.WriteString("dry run, would: do harmless thing\n")
+	}
+	noisy.WriteString("--- FAIL: TestPublicSiteAndReleaseBuilderContracts (0.12s)\n")
+	noisy.WriteString("    public_launch_test.go:484: site/public/install.sh is out of sync\n")
+	noisy.WriteString("FAIL\tlinuxmice/lmicego\t12.345s\n")
+	goRunStream = func(dir string, env []string, stream io.Writer, args ...string) (string, error) {
+		if len(args) > 0 && args[0] == "test" {
+			return noisy.String(), os.ErrInvalid
+		}
+		return "", nil
+	}
+	err := releaseCheck(t.TempDir(), t.TempDir(), &bytes.Buffer{})
+	if err == nil {
+		t.Fatal("expected releaseCheck failure")
+	}
+	msg := err.Error()
+	if strings.Contains(msg, "dry run, would:") {
+		t.Errorf("failure message still carries noisy dry-run lines:\n%s", msg)
+	}
+	for _, want := range []string{"--- FAIL: TestPublicSiteAndReleaseBuilderContracts", "site/public/install.sh is out of sync", "FAIL\tlinuxmice/lmicego"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("failure message missing %q:\n%s", want, msg)
+		}
+	}
+	if len(msg) > 300 {
+		// Ensure the test name appears well inside a 300-byte audit truncation window.
+		if !strings.Contains(msg[:300], "TestPublicSiteAndReleaseBuilderContracts") {
+			t.Errorf("failing test name pushed past 300 bytes:\n%s", msg)
+		}
 	}
 }
 
@@ -309,5 +360,26 @@ func TestReleaseSignerForAnAgentWithoutABroker(t *testing.T) {
 	}
 	if _, err := releaseSignerFor(cli.Options{Yes: true}, "work/release:note", "lmice x", k.PublicFile()); cli.ExitCode(err) != 2 {
 		t.Errorf("a field: %v", err)
+	}
+}
+
+// Regression test: `lmice tools publish --info` resolves cleanly on a multi-fleet
+// PC both without a fleet word (falling back to the default fleet) and with
+// `--in FLEET` (reflecting that fleet locally without forwarding over SSH).
+func TestReleasePublishInfoResolvesOnMultiFleetPC(t *testing.T) {
+	newCompanies(t, "own", "acmefleet")
+	var out bytes.Buffer
+	if err := run([]string{"tools", "publish", "--info", "-o", "json"}, &out); err != nil {
+		t.Fatalf("without --in: %v\n%s", err, out.String())
+	}
+	if !strings.Contains(out.String(), `"schema_version": "linuxmice.tools.publish.info.v1"`) || !strings.Contains(out.String(), `"fleet": "workfleet"`) {
+		t.Fatalf("default fleet info: %s", out.String())
+	}
+	out.Reset()
+	if err := run([]string{"tools", "publish", "--info", "--in", "acmefleet", "-o", "json"}, &out); err != nil {
+		t.Fatalf("with --in acmefleet: %v\n%s", err, out.String())
+	}
+	if !strings.Contains(out.String(), `"fleet": "acmefleet"`) {
+		t.Fatalf("--in acmefleet info: %s", out.String())
 	}
 }

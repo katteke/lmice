@@ -111,6 +111,17 @@ func TestServerJoinStepChecksTheResolvedRequest(t *testing.T) {
 	if err := good.checkResolved(); err != nil {
 		t.Fatal(err)
 	}
+	// Post-quantum composite and ES384 host keys (OpenSSH 10.6/10.7) are accepted.
+	for _, key := range []string{
+		"ssh-mldsa44-ed25519 " + strings.Repeat("A", 2000),
+		"ssh-mldsa87-p384 " + strings.Repeat("B", 3600) + "==",
+		"sk-ecdsa-sha2-nistp384@openssh.com " + strings.Repeat("C", 180),
+	} {
+		r := serverJoinRequest{Target: "admin@vps", Host: "10.78.0.1", Port: 22, User: "admin", HostKeys: []string{key}}
+		if err := r.checkResolved(); err != nil {
+			t.Errorf("rejected valid host key %s: %v", key[:24], err)
+		}
+	}
 	for _, bad := range []serverJoinRequest{
 		{Host: "-oProxyCommand=calc", Port: 22, User: "admin", HostKeys: good.HostKeys},
 		{Host: "10.78.0.1", Port: 0, User: "admin", HostKeys: good.HostKeys},

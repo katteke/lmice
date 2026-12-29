@@ -13,10 +13,8 @@
 # newest windows-x86_64 build from BASE, checks it against its checksum and
 # its signature against lmice's release key below: by the lmice.exe already
 # here (lmice tools verify) on an update, else by minisign.exe where it is on
-# PATH (Windows PowerShell cannot check an Ed25519 signature by itself); a
-# first install with neither checks the checksum only and says so (the
-# install site checked the signature when it took the build in), puts it in
-# %USERPROFILE%\.lmice and on your PATH, and runs `lmice health`: this PC, a
+# PATH, else by this PowerShell itself (Test-Minisign; never unchecked), puts
+# it in %USERPROFILE%\.lmice and on your PATH, and runs `lmice health`: this PC, a
 # fleet of one. Not AppData: Windows keeps a new file that a packaged app (an
 # MSIX app such as a coding agent's desktop app) or a program it starts
 # writes under AppData in that app's own copy, which no other program sees,
@@ -427,6 +425,15 @@ try {
   function GitHub-Refused($err) {
     $code = 0
     try { $code = [int]$err.Exception.Response.StatusCode } catch { }
+    $hasToken = [bool](Read-GitHubToken)
+    if (-not $hasToken) {
+      switch ($code) {
+        401 { return "GitHub answered 401 for $gh without a token: it is private, or not there. A private releases repository needs a token with read access to its contents: in $ghTokenFile, or given once as `$env:LMICE_GITHUB_TOKEN (lmice tools update --token-stdin keeps one there without showing it)" }
+        404 { return "GitHub answered 404 for $gh without a token: it is private, or not there. A private releases repository needs a token with read access to its contents: in $ghTokenFile, or given once as `$env:LMICE_GITHUB_TOKEN (lmice tools update --token-stdin keeps one there without showing it)" }
+        403 { return "GitHub answered 403 for $gh without a token: the rate limit for reading without one (60 an hour from one address); wait an hour, or give a token" }
+        429 { return "GitHub answered 429 for $gh without a token: the rate limit for reading without one (60 an hour from one address); wait an hour, or give a token" }
+      }
+    }
     $kept = "the token in $ghTokenFile"
     if ($env:LMICE_GITHUB_TOKEN) { $kept = 'the token given (nothing of it was kept)' }
     switch ($code) {
@@ -441,19 +448,21 @@ try {
   # file's asset address kept in $ghAssets (only this repository's own on
   # this API), and the newest version with all three files: the newest
   # published (created_at is the tag's commit date, one date for every
-  # release of a builds-only repository), by day when GitHub gives none.
+  # release of a builds-only repository), by day or semver when GitHub gives none.
   function Read-GitHubLmice([string]$token, [string]$target, [string]$tool = 'lmice') {
     $prefix = "$ghApi/repos/$gh/releases/assets/"
     $order = @()
     $when = @{}
+    $headers = @{ Accept = 'application/vnd.github+json' }
+    if ($token) { $headers['Authorization'] = "Bearer $token" }
     for ($page = 1; $page -le 10; $page++) {
-      $got = @(Invoke-RestMethod -UseBasicParsing -Uri "$ghApi/repos/$gh/releases?per_page=100&page=$page" -Headers @{ Authorization = "Bearer $token"; Accept = 'application/vnd.github+json' } -ErrorAction Stop | ForEach-Object { $_ })
+      $got = @(Invoke-RestMethod -UseBasicParsing -Uri "$ghApi/repos/$gh/releases?per_page=100&page=$page" -Headers $headers -ErrorAction Stop | ForEach-Object { $_ })
       if ($got.Count -eq 0) { break }
       foreach ($r in $got) {
         foreach ($a in @($r.assets | ForEach-Object { $_ })) {
           $n = "$($a.name)"
           $u = "$($a.url)"
-          if ($n -notmatch "^$tool-([0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9a-f]{1,40})-$target\.tar\.gz(\.sha256(\.minisig)?)?$") { continue }
+          if ($n -notmatch "^$tool-([0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9a-f]{1,40}|[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]{0,31})?)-$target\.tar\.gz(\.sha256(\.minisig)?)?$") { continue }
           $v = $Matches[1]
           if ($u.StartsWith($prefix) -and $u.Substring($prefix.Length) -match '^[0-9]+$') {
             $ghAssets[$n] = $u
@@ -461,7 +470,10 @@ try {
             # ConvertFrom-Json may give a date: written back in one sortable form.
             $p = $r.published_at
             if ($p -is [datetime]) { $p = $p.ToUniversalTime().ToString("yyyy-MM-dd'T'HH:mm:ss'Z'") }
-            $when[$v] = if ("$p") { "$p" } else { $v.Substring(0, 10).Replace('.', '-') }
+            if ("$p") { $when[$v] = "$p" }
+            elseif ($v -match '^([0-9]{4}\.[0-9]{2}\.[0-9]{2})-') { $when[$v] = $Matches[1].Replace('.', '-') }
+            elseif ($v -match '^([0-9]+)\.([0-9]+)\.([0-9]+)') { $when[$v] = ('0000000000' + $Matches[1]).Substring($Matches[1].Length) + '.' + ('0000000000' + $Matches[2]).Substring($Matches[2].Length) + '.' + ('0000000000' + $Matches[3]).Substring($Matches[3].Length) }
+            else { $when[$v] = $v }
           }
         }
       }
@@ -669,7 +681,9 @@ try {
       # From GitHub: a build's file by its name, at its own asset address.
       $u = $ghAssets[@("$path" -split '/')[-1]]
       if (-not $u) { return $false }
-      try { Invoke-WebRequest -UseBasicParsing -Uri $u -Headers @{ Authorization = "Bearer $ghToken"; Accept = 'application/octet-stream' } -OutFile $file -ErrorAction Stop; return $true } catch { return $false }
+      $headers = @{ Accept = 'application/octet-stream' }
+      if ($ghToken) { $headers['Authorization'] = "Bearer $ghToken" }
+      try { Invoke-WebRequest -UseBasicParsing -Uri $u -Headers $headers -OutFile $file -ErrorAction Stop; return $true } catch { return $false }
     }
     try { Invoke-WebRequest -UseBasicParsing -Uri "$base/$path" -OutFile $file -ErrorAction Stop; $true } catch { $false }
   }
@@ -946,10 +960,6 @@ try {
     $look.Phase = 'DOWNLOAD'
     if ($gh) {
       $ghToken = Read-GitHubToken
-      if (-not $ghToken) {
-        Write-Host "lmice install: reading lmice's releases from $gh needs a token with read access to that repository's contents: in $env:USERPROFILE\.config\linuxmice\github-releases-token, or given once as `$env:LMICE_GITHUB_TOKEN (lmice tools update --token-stdin keeps one there without showing it); nothing was installed."
-        return
-      }
       $version = ''
       try { $version = Read-GitHubLmice $ghToken $target } catch {
         Write-Host "lmice install: $(GitHub-Refused $_); nothing was installed."
@@ -964,7 +974,11 @@ try {
       # Where it came from, as install.sh records it: lmice tools update and
       # lmice fleet standalone read it (github_releases), so a PC installed
       # from GitHub keeps updating from there.
-      try { Set-Content -LiteralPath (Join-Path $env:USERPROFILE '.config\linuxmice\github-releases') -Value $gh -Encoding ascii -ErrorAction Stop } catch { }
+      try {
+        $ghRecord = Join-Path $env:USERPROFILE '.config\linuxmice\github-releases'
+        New-Item -ItemType Directory -Force (Split-Path $ghRecord) | Out-Null
+        Set-Content -LiteralPath $ghRecord -Value $gh -Encoding ascii -ErrorAction Stop
+      } catch { }
     } elseif (-not (Get-Site 'lmice/latest' (Join-Path $work 'latest'))) {
       Write-Host "lmice install: could not read $base/lmice/latest; check that this PC reaches that address (on the fleet's network: is Tailscale signed in, or the fleet's WireGuard tunnel up, here?)."
       return
@@ -1238,11 +1252,23 @@ try {
       $folder.LastWriteTime.ToString('yyyy-MM-dd HH:mm')
     }
     function Get-Kept {
-      @(Get-ChildItem $blocked -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[A-Za-z0-9]+$' })
+      @(Get-ChildItem $blocked -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^([0-9]{4}\.[0-9]{2}\.[0-9]{2}-[A-Za-z0-9]+|[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z][0-9A-Za-z.-]{0,31})?)$' })
     }
     # NEWER A B: build A is newer than build B (or B is no build's version).
     function Test-Newer([string]$a, [string]$b) {
-      $a -ne $b -and ($b -notmatch '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}' -or $a.Substring(0, 10) -ge $b.Substring(0, 10))
+      if ($a -eq $b) { return $false }
+      if ($a -match '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}-' -and $b -match '^[0-9]{4}\.[0-9]{2}\.[0-9]{2}-') {
+        return $a.Substring(0, 10) -ge $b.Substring(0, 10)
+      }
+      if ($a -match '^([0-9]+)\.([0-9]+)\.([0-9]+)(?:-([0-9A-Za-z.-]+))?$' -and $b -match '^([0-9]+)\.([0-9]+)\.([0-9]+)(?:-([0-9A-Za-z.-]+))?$') {
+        $am = @($a -replace '-.*$', '' -split '\.'); $bm = @($b -replace '-.*$', '' -split '\.')
+        for ($i = 0; $i -lt 3; $i++) { if ([int]$am[$i] -ne [int]$bm[$i]) { return [int]$am[$i] -gt [int]$bm[$i] } }
+        $ap = ($a -split '-', 2)[1]; $bp = ($b -split '-', 2)[1]
+        if (-not $ap -and $bp) { return $true }
+        if ($ap -and -not $bp) { return $false }
+        return [string]::CompareOrdinal("$ap", "$bp") -gt 0
+      }
+      $true
     }
     # An update brings its products first: lmice.exe's own update may stop
     # (a build Windows refuses), and a product's does not wait for it.
@@ -1454,8 +1480,14 @@ try {
         while (Test-Path -LiteralPath $aside) { $n++; $aside = "$old.bak-$(Get-Date -Format yyyy-MM-dd)-$n" }
         try { Move-Item -LiteralPath $old -Destination $aside -ErrorAction Stop; Write-Host "This PC is on its own: the GUI address an earlier install line left is kept aside as $aside." } catch { Write-Host "Could not move the earlier GUI address aside ($($_.Exception.Message)); a click on lmice may still open that GUI." }
       }
-    } elseif (-not $gh -and $site -match '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?$') {
+    } elseif (-not $gh -and $base -match '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?/install$') {
       try { Set-Content -Encoding ascii -Path (Join-Path $dir 'gui.txt') -Value $site -ErrorAction Stop } catch { Write-Host "Could not record the GUI's address beside lmice.exe ($($_.Exception.Message))." }
+    }
+    # Record the HTTPS install site base URL (including solo installs such as
+    # https://lmice.net) so `lmice tools update` knows where to fetch updates
+    # without giving a solo PC a fleet GUI address.
+    if (-not $gh -and $base -match '^https://[A-Za-z0-9.-]+(:[0-9]{1,5})?(/[A-Za-z0-9._~/-]*)?$') {
+      try { Set-Content -Encoding ascii -Path (Join-Path $dir 'install-base.txt') -Value $base -ErrorAction Stop } catch { }
     }
     try {
       $link = Join-Path ([Environment]::GetFolderPath('Programs')) 'lmice.lnk'
@@ -1930,7 +1962,11 @@ Start-Service ssh-agent
       else { Write-Host '(a private GitHub backup besides: add --repo OWNER/NAME, naming the account or organization it belongs to)' }
       if ($gh) {
         Write-Host ''
-        Write-Host "Its updates come from $gh, with the token kept in $env:USERPROFILE\.config\linuxmice\github-releases-token: lmice tools update -y (lmice fleet standalone writes github_releases = `"$gh`" into this PC's fleet file as well)"
+        if ($ghToken) {
+          Write-Host "Its updates come from $gh, with the token kept in $env:USERPROFILE\.config\linuxmice\github-releases-token: lmice tools update -y (lmice fleet standalone writes github_releases = `"$gh`" into this PC's fleet file as well)"
+        } else {
+          Write-Host "Its updates come from $gh (public repository, no token needed): rerun this install line to update (lmice fleet standalone writes github_releases = `"$gh`" into this PC's fleet file as well)"
+        }
       }
       return
     }

@@ -102,6 +102,16 @@ func TestAnotherProgramCarriesItsOwnName(t *testing.T) {
 				t.Errorf("%s %s = %q, want %q", name, k, info[k], v)
 			}
 		}
+		if name == "lmice-app" {
+			f, err := pe.NewFile(bytes.NewReader(data))
+			if err != nil {
+				t.Fatal(err)
+			}
+			// 1 RT_ICON + 2 RT_GROUP_ICON (IDs 3 and 32512 for Wails v3) + 1 RT_VERSION = 4 relocs.
+			if got := len(f.Sections[0].Relocs); got != 4 {
+				t.Fatalf("lmice-app relocs = %d, want 4", got)
+			}
+		}
 	}
 	for _, bad := range []string{"", "w", "lmice.exe", "lmiceW", "lmice-w", "other"} {
 		if _, err := SysoNamed(nil, "", bad); err == nil {

@@ -132,7 +132,12 @@
           </details>
         </section>` + vaultAddHelp(device);
       }
-      if (!v.password) return lead + `<p>This browser is signed in with the device token, <code>lmice signin</code> or a link: anything running on this machine can do that, so it opens the rest of lmice but never a password.</p><p class="muted">The password sign-in is not set up for this GUI yet (<code>MICEDALE_OIDC_*</code> in micedale's settings, a client at this device's sign-in service).</p><p class="fail-next"><span class="muted">To set it up, in a terminal on the device that runs the sign-in service (it shows its plan first with -n):</span> ${attCommandLine("lmice sso gui -y")}</p><p class="fail-next"><span class="muted">Until then, the vault in a terminal here:</span> ${attCommandLine("lmice vault")}</p>` + vaultAddHelp(device);
+      if (!v.password) {
+        if (String(state.caps?.os || "").toLowerCase().trim().startsWith("win")) {
+          return `<p class="vault-lead">Browser sign-in is not configured on this Windows PC, so the web vault stays locked here.</p><p>Use the <b>Operator Local Vault</b> in <code>lmice-app</code>, or run <code>lmice vault</code> in PowerShell on this PC to read and manage your local vault.</p><p class="fail-next"><span class="muted">In PowerShell on this PC:</span> ${attCommandLine("lmice vault")}</p>` + vaultAddHelp(device);
+        }
+        return lead + `<p>This browser is signed in with the device token, <code>lmice signin</code> or a link: anything running on this machine can do that, so it opens the rest of lmice but never a password.</p><p class="muted">The password sign-in is not set up for this GUI yet (<code>MICEDALE_OIDC_*</code> in micedale's settings, a client at this device's sign-in service).</p><p class="fail-next"><span class="muted">To set it up, in a terminal on the device that runs the sign-in service (it shows its plan first with -n):</span> ${attCommandLine("lmice sso gui -y")}</p><p class="fail-next"><span class="muted">Until then, the vault in a terminal here:</span> ${attCommandLine("lmice vault")}</p>` + vaultAddHelp(device);
+      }
       if (v.accounts === "asking" || !v.accounts) return lead + `<p class="muted">Reading the sign-in accounts…</p>`;
       const accounts = Array.isArray(v.accounts) ? v.accounts : [];
       const nameOf = (u) => u.username || u.email;
@@ -253,13 +258,13 @@
         `<div class="toolbar vault-switch vault-tabs" role="group" aria-label="Choose a vault">${d.vaults.map((name) => `<button data-vault-which="${esc(name)}" aria-pressed="${name === v.which}" class="${name === v.which ? "active" : ""}" type="button">${esc(name)} (${counts[name]})</button>`).join("")}
           <button class="primary" data-vault-new type="button" ${canChange ? "" : "disabled"}>Add login</button>
           <span class="muted" id="vaultMessage" role="status">${esc(v.message)}</span></div>` +
-        privateAccessPanel(canChange) +
         vaultAccess(v.which, d.agents?.[v.which], canChange) +
         vaultKeyPanel(d, canChange) +
         `<div class="panel" id="vaultShown" hidden></div>` +
         (v.editing ? vaultEditor() : "") +
         (rows ? `<div class="scroll"><table class="vault-table"><thead><tr><th>Login</th><th>User</th><th>Sites</th><th>Agents</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
               : `<div class="empty">${text ? `No matching login in ${esc(v.which)}. Select another vault to search there.` : `The ${esc(v.which)} vault is empty. Add the logins you and your agents use for ${purpose}.`}</div>`) +
+        privateAccessPanel(canChange) +
         `<details class="panel"><summary>Advanced agent permissions</summary>` +
         (() => {
           // One policy per vault: ask, allow (test keys) or allow-except-live (which takes in test keys too).

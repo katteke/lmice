@@ -27,7 +27,7 @@
         const message = (body && body.error) || (res.status >= 500 ? `micedale answered ${res.status}: it may be restarting` : `${res.status} ${text.slice(0, 200)}`);
         const error = new Error(message);
         error.status = res.status;
-        if (/MICEDALE_ACTIONS/.test(message)) error.hint = ACTIONS_OFF_HINT;
+        if (/MICEDALE_ACTIONS/.test(message)) error.hint = actionsOffHint();
         throw error;
       }
       if (!opts.method && path.startsWith("/v1/linuxmice/")) {
@@ -53,9 +53,34 @@
       if (body?.updating) body = Object.assign(body, { error: body.refresh_error || "the new lmice has not answered yet" });
       return body || { error: "no answer from micedale", data: null };
     }
-    // What turns changes on, for a refusal and the page's notice.
-    const ACTIONS_OFF_HINT = "Changes from the GUI are off on this machine. Run the change in a terminal, or turn them on: add MICEDALE_ACTIONS=1 to ~/.config/linuxmice/micedale.env and restart micedale.";
-    const ACTIONS_ON_COMMAND = "echo MICEDALE_ACTIONS=1 >> ~/.config/linuxmice/micedale.env && systemctl --user restart micedale";
+    // os-commands:begin (read by pagefixes_test.go through node)
+    function normalizedOS(os) {
+      const s = String(os || "").toLowerCase().trim();
+      if (s.includes("darwin") || s.includes("mac")) return "darwin";
+      if (s.startsWith("win")) return "windows";
+      if (s.includes("linux")) return "linux";
+      return "";
+    }
+    function osShortLabel(os) {
+      return { windows: "Win", darwin: "macOS", linux: "Linux" }[normalizedOS(os)] || "";
+    }
+    // What turns changes on, for a refusal and the page's notice, per OS.
+    function actionsOnCommand(os = state.caps?.os) {
+      const k = normalizedOS(os);
+      if (k === "windows") return 'Add-Content "$env:USERPROFILE\\.config\\linuxmice\\micedale.env" "MICEDALE_ACTIONS=1"';
+      if (k === "darwin") return 'echo MICEDALE_ACTIONS=1 >> ~/.config/linuxmice/micedale.env && launchctl kickstart -k "gui/$(id -u)/com.linuxmice.micedale"';
+      return "echo MICEDALE_ACTIONS=1 >> ~/.config/linuxmice/micedale.env && systemctl --user restart micedale";
+    }
+    function actionsOffHint(os = state.caps?.os) {
+      const k = normalizedOS(os);
+      if (k === "windows") return "Changes from the GUI are off on this PC. Run the change in PowerShell, or add MICEDALE_ACTIONS=1 to %USERPROFILE%\\.config\\linuxmice\\micedale.env and restart micedale.";
+      if (k === "darwin") return "Changes from the GUI are off on this Mac. Run the change in a terminal, or add MICEDALE_ACTIONS=1 to ~/.config/linuxmice/micedale.env and restart micedale.";
+      return "Changes from the GUI are off on this machine. Run the change in a terminal, or turn them on: add MICEDALE_ACTIONS=1 to ~/.config/linuxmice/micedale.env and restart micedale.";
+    }
+    function modulesFilePath(os = state.caps?.os) {
+      return normalizedOS(os) === "windows" ? "%USERPROFILE%\\.config\\linuxmice\\modules.toml" : "~/.config/linuxmice/modules.toml";
+    }
+    // os-commands:end
     // A view that failed, as an Error that keeps the command and lmice's
     // hint, for failBox.
     function viewError(view, fallback) {
@@ -68,16 +93,19 @@
       return error;
     }
     // A part that could not be shown: what happened, lmice's hint, and the
-    // way on (Try again, and the command to run in a terminal with Copy).
+    // way on (Try again, Open Modules when a module is off, and the command
+    // to run in a terminal with Copy).
     function failBox(what, error, retry = "") {
       const e = typeof error === "string" ? { message: error } : error || {};
       const message = String(e.message || "no answer").trim();
       const first = message.split("\n").filter(Boolean).pop() || message;
       const more = message.includes("\n") ? `<details><summary>All of lmice's output</summary><pre class="mono">${esc(message)}</pre></details>` : "";
+      const moduleOff = /module .+ is off/i.test(message);
+      const openModules = moduleOff ? `<button type="button" class="primary" data-open-page="modules">Open Modules</button>` : "";
       const command = e.command ? `<span class="muted">In a terminal:</span> ${attCommandLine(e.command.replace(/ --format json$/, ""))}` : "";
       // A hint that is a command is one to copy.
       const hint = !e.hint ? "" : /^lmice [\w ./:=@~-]+$/.test(e.hint.trim()) ? `<p class="fail-next"><span class="muted">lmice suggests:</span> ${attCommandLine(e.hint.trim())}</p>` : `<p class="muted">${esc(e.hint)}</p>`;
-      return `<div class="panel fail" role="alert"><p><b>${esc(what)}</b> could not be shown: ${esc(first)}</p>${hint}${more}<p class="fail-next"><button type="button" data-retry="${esc(retry)}">Try again</button> ${command}</p></div>`;
+      return `<div class="panel fail" role="alert"><p><b>${esc(what)}</b> could not be shown: ${esc(first)}</p>${hint}${more}<p class="fail-next">${openModules}<button type="button" data-retry="${esc(retry)}">Try again</button> ${command}</p></div>`;
     }
     // A view's kept answer (stale: from before micedale restarted, or older
     // than it counts for) is drawn at once and asked for again once a fresh
@@ -284,6 +312,7 @@
     function viewKey(name) { return perDeviceTabs.includes(name) ? `${name}:${state.hostDevice}` : name; }
 
     async function load(force) {
+      if ($("toolbar")) $("toolbar").style.display = "";
       if (state.tab === "voice") { renderVoice(); checkVoice(); return; }
       if (state.tab === "vault") { loadVault(); return; }
       if (state.tab === "compare") { renderCompareForm(); return; }
@@ -321,7 +350,7 @@
     function TAB_TITLE() { return document.querySelector(`#tabs [data-tab="${state.tab}"]`)?.childNodes[0]?.textContent.trim() || ""; }
     // How long a view usually takes: the ones that ask every device take
     // seconds to a minute, the rest about a second.
-    const SLOW_VIEWS = { map: "about a minute", deps: "about a minute", ssh: "about a minute", upkeep: "10 to 20 seconds", rootuse: "about 30 seconds", intrusion: "about 20 seconds", events: "about 15 seconds", eol: "up to 10 seconds", devices: "up to 10 seconds", health: "up to 10 seconds", hardware: "a few seconds", servers: "a few seconds", privacy: "up to 10 seconds", harden: "a few seconds", cve: "a few seconds", vpn: "up to a minute", handover: "a few minutes (it asks every device and reads every file's checksum; longer when it hashes the folders again)" };
+    const SLOW_VIEWS = { map: "about a minute", deps: "about a minute", ssh: "about a minute", upkeep: "10 to 20 seconds", rootuse: "about 30 seconds", intrusion: "about 20 seconds", events: "about 15 seconds", eol: "up to 10 seconds", devices: "up to 10 seconds", health: "up to 10 seconds", hardware: "a few seconds", servers: "a few seconds", privacy: "up to 10 seconds", harden: "a few seconds", cve: "a few seconds", vpn: "up to a minute", windows: "10 to 25 seconds", checkouts: "10 to 20 seconds", handover: "a few minutes (it asks every device and reads every file's checksum; longer when it hashes the folders again)" };
     // While a view is made: which command runs, how long it may take, and
     // the seconds so far. Returns the function that stops the clock.
     function showRunning(box, name) {
@@ -356,9 +385,14 @@
           loadInternet();
           return;
         }
+        // Sign-in: browser sessions and SSO apps do not wait for lmice identity.
+        if (state.tab === "identity") {
+          renderIdentityUnavailable(viewError(view, "lmice gave no answer"));
+          return;
+        }
         $("view").innerHTML = failBox(TAB_TITLE() || name, viewError(view, "lmice gave no answer"));
         return;
       }
-      ({ attention: renderAttention, repos: renderRepos, folders: renderFolders, devices: renderDevices, move: renderMove, upkeep: renderUpkeep, agents: renderAgents, projects: renderProjects, tools: renderTools, setup: renderSetup, integrations: renderIntegrations, handover: renderHandover, selfhost: renderSelfhost, backups: renderBackups, https: renderHttps, hardware: renderHardware, fleetfile: renderFleetFile, start: renderStart, modules: renderModules, net: renderNet, tailnet: renderTailnet, vpn: renderVpn, cve: renderCve, lan: renderLan, router: renderRouter, checkouts: renderCheckouts, flows: renderFlows, browsers: renderBrowsers, github: renderGithub, guard: renderGuard, servers: renderServers, pages: renderPages, tests: renderTests, apps: renderApps, identity: renderIdentity, org: renderOrg, rescue: renderRescue })[state.tab](view.data);
+      ({ attention: renderAttention, repos: renderRepos, folders: renderFolders, devices: renderDevices, move: renderMove, upkeep: renderUpkeep, agents: renderAgents, projects: renderProjects, tools: renderTools, setup: renderSetup, integrations: renderIntegrations, handover: renderHandover, selfhost: renderSelfhost, backups: renderBackups, https: renderHttps, hardware: renderHardware, fleetfile: renderFleetFile, start: renderStart, modules: renderModules, net: renderNet, tailnet: renderTailnet, vpn: renderVpn, cve: renderCve, lan: renderLan, router: renderRouter, checkouts: renderCheckouts, flows: renderFlows, browsers: renderBrowsers, github: renderGithub, guard: renderGuard, servers: renderServers, pages: renderPages, tests: renderTests, apps: renderApps, identity: renderIdentity, org: renderOrg, changes: renderChanges, rescue: renderRescue })[state.tab](view.data);
       jumpToSection();
     }

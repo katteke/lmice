@@ -1,9 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"encoding/json"
+	"linuxmice/lmicego/internal/cli"
+	"linuxmice/lmicego/internal/platform"
 	"strings"
 	"testing"
+	"time"
 )
 
 const windowsStatusSample = "windows=Microsoft Windows 11 Pro|26100|5\r\n" +
@@ -121,5 +125,53 @@ func TestWindowsStatusStartupAsTaskManagerShowsIt(t *testing.T) {
 	}
 	if strings.Contains(windowsStatusScript, "Win32_StartupCommand") {
 		t.Error("windows-status.ps1 still reads Win32_StartupCommand")
+	}
+}
+
+func TestWindowsStatusAcceptsLocalDeviceAndSpaceOnWindows(t *testing.T) {
+	wasNative, wasRun := platform.NativeWindows, windowsRunOn
+	t.Cleanup(func() { platform.NativeWindows, windowsRunOn = wasNative, wasRun })
+	platform.NativeWindows = true
+	this := platform.DeviceName("")
+
+	windowsRunOn = func(m Machine, host string, argv []string, stdin string, timeout time.Duration) ran {
+		if strings.Contains(stdin, "Get-ChildItem") && strings.Contains(stdin, "windows-space") || strings.Contains(stdin, windowsSpaceScript) {
+			return ran{Started: true, Stdout: "C: 200 GB free\r\n"}
+		}
+		return ran{Started: true, Stdout: windowsStatusSample}
+	}
+
+	// Case-insensitive --device matching this PC succeeds.
+	var out bytes.Buffer
+	if err := runWindowsStatus(cli.Options{Devices: []string{strings.ToUpper(this)}, JSON: true}, &out); err != nil {
+		t.Fatalf("--device %s: %v", strings.ToUpper(this), err)
+	}
+	var status WindowsStatus
+	if err := json.Unmarshal(out.Bytes(), &status); err != nil || status.Device != this || status.Windows != "Microsoft Windows 11 Pro" {
+		t.Fatalf("status json: %v %+v", err, status)
+	}
+
+	// Another device name is rejected with usage exit code 2.
+	out.Reset()
+	if err := runWindowsStatus(cli.Options{Devices: []string{"other-pc"}}, &out); cli.ExitCode(err) != 2 {
+		t.Fatalf("other-pc: want exit 2, got %v", err)
+	}
+
+	// `lmice windows space` and `lmice windows space --device <this-pc>` work in JSON and text.
+	out.Reset()
+	if err := runWindowsStatus(cli.Options{Devices: []string{strings.ToUpper(this)}, Rest: []string{"space"}, JSON: true}, &out); err != nil {
+		t.Fatalf("space --device: %v", err)
+	}
+	var sp struct {
+		Schema string `json:"schema_version"`
+		Device string `json:"device"`
+		Text   string `json:"text"`
+	}
+	if err := json.Unmarshal(out.Bytes(), &sp); err != nil || sp.Schema != "linuxmice.windows.space.v1" || sp.Device != this || !strings.Contains(sp.Text, "200 GB free") {
+		t.Fatalf("space json: %v %+v", err, sp)
+	}
+	out.Reset()
+	if err := runWindowsStatus(cli.Options{Rest: []string{"space"}}, &out); err != nil || strings.TrimSpace(out.String()) != "C: 200 GB free" {
+		t.Fatalf("space text: %v %q", err, out.String())
 	}
 }

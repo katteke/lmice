@@ -478,3 +478,85 @@ func protectStderr(t *testing.T, f func()) string {
 	out, _ := io.ReadAll(r)
 	return string(out)
 }
+
+func TestDecryptWithPassphraseAndSigningKeys(t *testing.T) {
+	vaultTestSetup(t, true)
+	oldWF := scryptWorkFactor
+	scryptWorkFactor = 10
+	t.Cleanup(func() { scryptWorkFactor = oldWF })
+
+	passphrase := "ignored-by-scrypt"
+	protectStandIn(t, &passphrase)
+	if _, err := vaultCmd(t, "", "init", "-y"); err != nil {
+		t.Fatal(err)
+	}
+
+	// Add a signing key and a non-signing secret in the work vault.
+	if err := Store("work", "release-key", Payload{Password: "lmice-release-key-v1 TESTDATA"}, Meta{Kind: "signing", Added: "2026-12-29", Changed: "2026-12-29"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vaultCmd(t, "regular-pass\n", "add", "work/other", "-y"); err != nil {
+		t.Fatal(err)
+	}
+
+	keys := SigningKeys()
+	if len(keys) != 1 || keys[0].Spec != "work/release-key" || keys[0].Protected {
+		t.Fatalf("plain SigningKeys() = %+v", keys)
+	}
+
+	// Plain vault opens with DecryptWithPassphrase without requiring a passphrase.
+	p, err := DecryptWithPassphrase("work", "release-key", nil)
+	if err != nil || p.Password != "lmice-release-key-v1 TESTDATA" {
+		t.Fatalf("plain DecryptWithPassphrase: %+v %v", p, err)
+	}
+
+	// Seal the work vault key with real scrypt and remove plain key so work is protected.
+	plainKeyBytes, err := os.ReadFile(KeyPath("work"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pub, err := vaultRecipientOf(plainKeyBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed, err := scryptSeal(plainKeyBytes, []byte("correct-desk-passphrase"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(WrappedPath("work"), sealed, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(PubPath("work"), []byte(pub+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(KeyPath("work")); err != nil {
+		t.Fatal(err)
+	}
+
+	keys = SigningKeys()
+	if len(keys) != 1 || !keys[0].Protected {
+		t.Fatalf("protected SigningKeys() = %+v", keys)
+	}
+
+	// Empty and wrong passphrases fail cleanly.
+	if _, err := DecryptWithPassphrase("work", "release-key", nil); err == nil {
+		t.Fatal("expected error for empty passphrase")
+	}
+	if _, err := DecryptWithPassphrase("work", "release-key", []byte("wrong-passphrase")); err == nil || !strings.Contains(err.Error(), "not the passphrase") {
+		t.Fatalf("wrong passphrase err = %v", err)
+	}
+
+	// Correct passphrase succeeds.
+	p, err = DecryptWithPassphrase("work", "release-key", []byte("correct-desk-passphrase"))
+	if err != nil || p.Password != "lmice-release-key-v1 TESTDATA" {
+		t.Fatalf("protected DecryptWithPassphrase: %+v %v", p, err)
+	}
+
+	// Swapped work.pub is refused even with the right passphrase.
+	if err := os.WriteFile(PubPath("work"), []byte("age1attacker\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := DecryptWithPassphrase("work", "release-key", []byte("correct-desk-passphrase")); err == nil || !strings.Contains(err.Error(), "work.pub") {
+		t.Fatalf("swapped pub err = %v", err)
+	}
+}

@@ -46,9 +46,18 @@ var guiAddressPattern = regexp.MustCompile(`^https://[A-Za-z0-9.-]+(:[0-9]{1,5})
 var (
 	// clickExe is lmice.exe's own path.
 	clickExe = os.Executable
-	// clickOpen opens a URL in an app window, else the default browser, and
-	// says which.
+	// clickOpen opens a URL in sibling lmice-app.exe (on Windows), else an
+	// Edge app window, else the default browser, and says which.
 	clickOpen = func(link string) (string, error) {
+		if platform.NativeWindows {
+			if app := siblingLmiceApp(); app != "" {
+				cmd := exec.Command(app, "--url", link)
+				if err := cmd.Start(); err == nil {
+					_ = cmd.Process.Release()
+					return "lmice-app", nil
+				}
+			}
+		}
 		if edge := edgePath(); edge != "" {
 			cmd := exec.Command(edge, "--app="+link)
 			if err := cmd.Start(); err == nil {
@@ -96,6 +105,21 @@ var (
 	// clickPause is how long the console stays after a note.
 	clickPause = func() { time.Sleep(6 * time.Second) }
 )
+
+// siblingLmiceApp returns the path to lmice-app.exe in lmice's trusted install
+// folders, falling back to a sibling next to an absolute lmice.exe path, or "".
+func siblingLmiceApp() string {
+	if installed := installedLmiceApp(); installed != "" {
+		return installed
+	}
+	if exe, err := clickExe(); err == nil && exe != "" && filepath.IsAbs(exe) {
+		cand := filepath.Join(filepath.Dir(exe), lmiceAppName)
+		if info, err := os.Stat(cand); err == nil && !info.IsDir() {
+			return cand
+		}
+	}
+	return ""
+}
 
 // edgePath is Microsoft Edge's own msedge.exe, where Windows installs it.
 func edgePath() string {
@@ -162,6 +186,23 @@ func signinLink(raw []byte) (string, error) {
 	return "", errors.New("no sign-in link in its answer")
 }
 
+// resolveGUIOpenLink builds the URL to open for a fleet GUI: a one-time
+// pre-authenticated sign-in link over fleet SSH when reach != nil, falling back
+// to address+"/" with an explanatory note.
+func resolveGUIOpenLink(address string, reach *reachFleet) (link, note string, signedIn bool) {
+	link = strings.TrimRight(address, "/") + "/"
+	if reach == nil {
+		note = "This PC does not reach the fleet with a key of its own, so it cannot ask for a one-time sign-in link: sign in on the page (its code, let in with lmice signin CODE on a fleet device; a browser stays signed in for 30 days)."
+		return link, note, false
+	}
+	if l, err := clickSignin(*reach); err != nil {
+		note = fmt.Sprintf("No one-time sign-in link (%v): sign in on the page.", err)
+		return link, note, false
+	} else {
+		return l, "", true
+	}
+}
+
 // runClicked opens the GUI for a click on lmice.exe.
 func runClicked(out io.Writer) error {
 	if fleets, err := machineFleets(); err == nil && len(fleets) > 1 {
@@ -190,14 +231,7 @@ func runClicked(out io.Writer) error {
 	if fleet != "" {
 		name = fleet + " (" + address + ")"
 	}
-	link, note := address+"/", ""
-	if reach == nil {
-		note = "This PC does not reach the fleet with a key of its own, so it cannot ask for a one-time sign-in link: sign in on the page (its code, let in with lmice signin CODE on a fleet device; a browser stays signed in for 30 days)."
-	} else if l, err := clickSignin(*reach); err != nil {
-		note = fmt.Sprintf("No one-time sign-in link (%v): sign in on the page.", err)
-	} else {
-		link = l
-	}
+	link, note, _ := resolveGUIOpenLink(address, reach)
 	how, err := clickOpen(link)
 	if err != nil {
 		fmt.Fprintf(out, "lmice could not open its GUI, %s, in a browser here (%v): open %s yourself.\n", name, err, address)

@@ -697,3 +697,15 @@ func TestWalkDriveFanOutPreservesExactTreeAndSkips(t *testing.T) {
 		}
 	}
 }
+
+func TestReadWindowsSpaceRespectsWalkBudget(t *testing.T) {
+	if windowsSpaceWalkBudget <= 0 || windowsSpaceWalkBudget > 30*time.Second {
+		t.Fatalf("windowsSpaceWalkBudget = %v, want bounded (0, 30s]", windowsSpaceWalkBudget)
+	}
+	root := t.TempDir()
+	writeAt(t, filepath.Join(root, "Users", "alice", "a.bin"), "hello")
+	items, _ := walkDriveUntil(root, nil, time.Now().Add(-time.Second))
+	if len(items) != 1 || !items[0].Cut {
+		t.Fatalf("expired deadline should mark item Cut, got %+v", items)
+	}
+}

@@ -194,6 +194,7 @@ func TestCveIDsAndKernelParsing(t *testing.T) {
 }
 
 func TestCveProbeReadsHardenFromSnapshotWithoutSudo(t *testing.T) {
+	needsPOSIXShell(t)
 	dir := t.TempDir()
 	snap, bin := filepath.Join(dir, "snap"), filepath.Join(dir, "bin")
 	_ = os.MkdirAll(snap, 0o755)

@@ -167,9 +167,18 @@
         return parts.join("");
       };
       // One line each in an opened group: its title (with its device when
-      // the entry spans several), and its detail when the title does not say
-      // it already; the command above lists the fixes.
-      const itemLine = (i, many) => { const d0 = attDevice(i), t = many ? `${d0}: ${attShort(i.title, d0, false)}` : attShort(i.title, d0, false), d = String(i.detail || ""); return `<li><b>${esc(t)}</b>${d && !t.toLowerCase().includes(d.slice(0, 40).toLowerCase()) ? `<span class="muted">${esc(d.length > 220 ? d.slice(0, 220) + "…" : d)}</span>` : ""}</li>`; };
+      // the entry spans several), its detail (expandable when long), and its
+      // fix inline so a grouped item never forces a CLI fallback.
+      const itemLine = (i, many) => {
+        const d0 = attDevice(i), t = many ? `${d0}: ${attShort(i.title, d0, false)}` : attShort(i.title, d0, false);
+        const d = String(i.detail || ""), fix = String(i.fix || "");
+        const showDetail = d && !t.toLowerCase().includes(d.slice(0, 40).toLowerCase());
+        const detailHtml = !showDetail ? "" : d.length > 220
+          ? `<details class="att-item-more"><summary class="muted">${esc(d.slice(0, 220))}…</summary><span class="muted">${esc(d)}</span></details>`
+          : `<span class="muted">${esc(d)}</span>`;
+        const fixHtml = fix ? `<span class="att-how">Fix: ${esc(fix)}</span>` : "";
+        return `<li><b>${esc(t)}</b>${detailHtml}${fixHtml}</li>`;
+      };
       const drawer = (e) => {
         if (!e.group) {
           const i = e.items[0];

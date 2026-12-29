@@ -748,3 +748,20 @@ func TestVaultFindReachesTheFleetAsTheRustLmiceDid(t *testing.T) {
 		t.Fatalf("box2: %v, want %s", err, want)
 	}
 }
+
+// Regression test: `lmice guard --device <remote-host>` on Windows is allowed
+// to forward to the fleet controller, while bare `lmice guard` or `--device <this-pc>`
+// stays refused by hereOnly.
+func TestReachAllowsGuardWithExplicitRemoteDevice(t *testing.T) {
+	goOnlyAs(t, "windows")
+	this := platform.DeviceName("")
+	if why := reachRefused("guard", cli.Options{}); why == "" {
+		t.Fatal("bare `lmice guard` should be refused on Windows")
+	}
+	if why := reachRefused("guard", cli.Options{Devices: []string{this}}); why == "" {
+		t.Fatalf("`lmice guard --device %s` should be refused on Windows", this)
+	}
+	if why := reachRefused("guard", cli.Options{Devices: []string{"linux-head"}}); why != "" {
+		t.Fatalf("`lmice guard --device linux-head` should forward, got refusal: %s", why)
+	}
+}

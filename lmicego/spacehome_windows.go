@@ -9,7 +9,12 @@ import (
 	"path/filepath"
 	"sync"
 	"syscall"
+	"time"
 )
+
+// spaceHomeWalkBudget bounds `lmice probe space-home` so walking a large user
+// profile never hangs interactive/GUI disk queries indefinitely.
+var spaceHomeWalkBudget = 20 * time.Second
 
 // Windows file attributes the walk reads (fileapi.h): a reparse point (a
 // junction or link: what it points to is counted where it lives), and a
@@ -34,6 +39,10 @@ func spaceHomeFacts() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	var deadline time.Time
+	if spaceHomeWalkBudget > 0 {
+		deadline = time.Now().Add(spaceHomeWalkBudget)
+	}
 	lines := make([]string, len(entries))
 	slots := make(chan struct{}, 6)
 	var wg sync.WaitGroup
@@ -47,7 +56,7 @@ func spaceHomeFacts() ([]string, error) {
 			defer wg.Done()
 			slots <- struct{}{}
 			defer func() { <-slots }()
-			n := spaceSizeOf(filepath.Join(home, entry.Name()), entry, a)
+			n := spaceSizeOfUntil(filepath.Join(home, entry.Name()), entry, a, deadline)
 			lines[idx] = fmt.Sprintf("home=%d|%s", (n+512)/1024, entry.Name())
 		}(i, e, attrs)
 	}
@@ -65,6 +74,10 @@ func spaceHomeFacts() ([]string, error) {
 // points and cloud-only files count nothing, a folder it may not read counts
 // what it could.
 func spaceSizeOf(path string, e fs.DirEntry, attrs uint32) int64 {
+	return spaceSizeOfUntil(path, e, attrs, time.Time{})
+}
+
+func spaceSizeOfUntil(path string, e fs.DirEntry, attrs uint32, deadline time.Time) int64 {
 	if attrs&fileAttributeReparsePoint != 0 {
 		return 0
 	}
@@ -79,6 +92,9 @@ func spaceSizeOf(path string, e fs.DirEntry, attrs uint32) int64 {
 	}
 	var n int64
 	_ = filepath.WalkDir(path, func(p string, d fs.DirEntry, err error) error {
+		if !deadline.IsZero() && time.Now().After(deadline) {
+			return filepath.SkipAll
+		}
 		if err != nil || p == path {
 			return nil
 		}

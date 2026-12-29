@@ -690,6 +690,8 @@ func builtinCommand(name string, opts cli.Options, out io.Writer) (bool, error) 
 	case "probe":
 		// Plumbing lmice runs on a machine, not listed as a command.
 		return true, runProbes(opts, out)
+	case "micedale":
+		return true, cli.UsageError("unknown command \"micedale\": did you mean `lmice gui open`? (`lmice guide` lists them)")
 	}
 	return false, nil
 }
@@ -736,6 +738,9 @@ func dispatchCommand(name string, args []string, opts cli.Options, out io.Writer
 			fmt.Fprintf(out, "lmice %s: %s\n\nExamples:\n  %s\n\n%s%s", c.Name, about, strings.ReplaceAll(c.Example, "; ", "\n  "), options, helpExitCodes)
 			return nil
 		}
+	}
+	if name == "micedale" {
+		return cli.UsageError("unknown command \"micedale\": did you mean `lmice gui open`? (`lmice guide` lists them)")
 	}
 	if err := onGoOnly(name, opts); err != nil {
 		return err

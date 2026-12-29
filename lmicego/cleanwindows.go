@@ -210,7 +210,16 @@ func applyWindowsBuildOutput(r SpaceReport, minAge uint64, extra *windowsBuildOu
 	judged.Drives, judged.Places, judged.Games, judged.Programs = r.Drives, r.Places, r.Games, r.Programs
 	ws := extra.ws
 	judged.Whole = &ws
-	keepDriveTree(ws.Drive, ws.tree, extra.now)
+	cut := false
+	for _, it := range ws.Top {
+		if it.Cut {
+			cut = true
+			break
+		}
+	}
+	if !cut {
+		keepDriveTree(ws.Drive, ws.tree, extra.now)
+	}
 	if judged.Status == "full" && len(ws.Top) > 0 {
 		var biggest []string
 		for _, it := range ws.Top[:min(3, len(ws.Top))] {

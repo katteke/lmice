@@ -1,6 +1,14 @@
 // Devices page: lmice fleet status and health --fleet -o json; power, recover, disk, audits and join panels.
-    function healthCells(h) {
-      if (!h || !h.os) return `<td colspan="7" class="detail">${deviceDetail(h?.detail || "loading health…")}</td>`;
+    function healthCells(h, d) {
+      if (!h || !h.os) {
+        if (!h && state.views?.health && !state.healthLoading) {
+          if (d?.local) {
+            return `<td colspan="7" class="detail"><span class="muted">${d.windows || normalizedOS(d.os) === "windows" ? "Local Windows PC — open Windows for live telemetry" : "Local device"}</span></td>`;
+          }
+          return `<td colspan="7" class="detail">${deviceDetail(d?.detail || "not in fleet health report")}</td>`;
+        }
+        return `<td colspan="7" class="detail">${deviceDetail(h?.detail || "loading health…")}</td>`;
+      }
       const disk = h.disks.reduce((worst, d) => (!worst || d.used_percent > worst.used_percent ? d : worst), null);
       const hottest = h.temperatures.reduce((top, t) => (!top || t.celsius > top.celsius ? t : top), null);
       const fan = h.fans[0];
@@ -249,30 +257,43 @@
       });
     }
     // device-state:begin (read by devices_page_test.go through node)
+    // A site node reached through lmice-reader is read-only by design:
+    // calm pill, never red "not answering".
+    function deviceReadOnly(d) {
+      return !!d && (d.state === "limited" || d.read_only === true || /lmice-read/i.test(String(d.detail || "")));
+    }
+    function isDeviceReadOnly(id) {
+      const list = state.views?.devices?.data?.devices || [];
+      return deviceReadOnly(list.find((d) => d.id === id));
+    }
     // A device that does not answer is off when Tailscale says it is
     // offline and it is not one the fleet keeps on (its GUI device and
     // release host), as Attention's away list judges it: off is the
     // owner's choice, shown calm. One that should answer and does not
     // (Tailscale sees it, or it is kept on) stays red.
     function deviceOff(d, keptOn = []) {
-      return d.state === "unreachable" && /is offline \(Tailscale/.test(d.detail || "") && !keptOn.includes(d.id);
+      return !deviceReadOnly(d) && d.state === "unreachable" && /is offline \(Tailscale/.test(d.detail || "") && !keptOn.includes(d.id);
     }
     function deviceLastSeen(d) { return (String(d.detail || "").match(/last seen (\d{4}-\d{2}-\d{2})/) || [])[1] || ""; }
-    // Online first, then the ones that should answer and do not, then the
+    // Online (and read-only) first, then the ones that should answer and do not, then the
     // ones that are off; otherwise in the fleet's order.
     function devicesInOrder(devices, keptOn = []) {
-      const rank = (d) => d.state === "online" || d.state === "locked" ? 0 : deviceOff(d, keptOn) ? 2 : 1;
+      const rank = (d) => d.state === "online" || d.state === "locked" || deviceReadOnly(d) ? 0 : deviceOff(d, keptOn) ? 2 : 1;
       return devices.map((d, i) => [d, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([d]) => d);
     }
-    // The SSH column: held, off with the day it was last seen, or the state.
+    // The SSH column: held, read-only, off with the day it was last seen, or the state.
     function deviceStateCell(d, held, keptOn = []) {
       if (held) return pill("held");
+      if (deviceReadOnly(d)) {
+        return `<span class="pill ro" title="${esc(personText(d.detail || "read-only node (lmice-reader)"))}">read-only</span>${d.duration_ms ? `<br><span class="muted">${d.duration_ms} ms</span>` : ""}`;
+      }
       if (deviceOff(d, keptOn)) {
         const seen = deviceLastSeen(d);
         return `<span class="dev-off" title="${esc(personText(d.detail))}">off${seen ? ` · last seen ${esc(seen)}` : ""}</span>`;
       }
       // One the fleet keeps on that does not answer is an alarm, in words.
-      return `${d.state === "unreachable" ? pill("not answering", "bad") : pill(d.state)}<br><span class="muted">${d.duration_ms} ms</span>`;
+      const sub = d.local ? `<br><span class="muted">local</span>` : d.duration_ms != null ? `<br><span class="muted">${d.duration_ms} ms</span>` : "";
+      return `${d.state === "unreachable" ? pill("not answering", "bad") : pill(d.state)}${sub}`;
     }
     // The devices the fleet keeps on (lmice fleet standalone: gui_device,
     // release_host, about 50 ms): never off by choice.
@@ -323,23 +344,30 @@
       $("view").innerHTML = healthMeta + `<div class="scroll device-list"><table class="devices"><thead><tr><th>Device</th><th>SSH</th><th>Health</th><th>CPU load</th><th>Memory</th><th>Disk</th><th>Temp</th><th>Fan</th><th>Power</th><th>Detail</th></tr></thead><tbody>${devicesInOrder(data.devices, keptOn).map((d) => {
         const h = health.find((x) => x.device === d.id);
         const off = deviceOff(d, keptOn);
+        const ro = deviceReadOnly(d);
+        const isWin = !!(d.windows || normalizedOS(d.os || h?.os) === "windows");
+        const osTag = osShortLabel(d.os || (d.windows ? "windows" : "") || h?.os);
+        const osBadge = osTag ? ` <span class="os-badge">${esc(osTag)}</span>` : "";
+        const localBadge = d.local || d.id === state.caps?.device ? ` <span class="muted">(this PC)</span>` : "";
         const heldWhy = d.held || ((d.detail || "").includes(" is held until ") ? d.detail : "");
         const held = heldWhy !== "";
-        const hold = d.id === state.caps?.device ? "" : held
-          ? `<br>${pill("held")} <span class="muted">${esc((heldWhy.match(/held until ([^:]*)/) || [])[1] || "")}</span> <button data-hold-off="${esc(d.id)}" type="button" ${state.caps?.actions_enabled ? "" : "disabled"}>Release…</button>`
-          : `<br><select id="holdFor-${esc(d.id)}" aria-label="how long"><option value="1h">1 h</option><option value="3h">3 h</option><option value="4h" selected>4 h</option><option value="12h">12 h</option></select> <button data-hold="${esc(d.id)}" type="button" title="No changes until then (rolls, installs, fixes, restarts, settings); reads such as Attention and health go on" ${state.caps?.actions_enabled ? "" : "disabled"}>Hold…</button>`;
-        return `<tr data-section="device-${esc(d.id)}"${off ? ` class="dev-off"` : ""}><td>${esc(d.id)}<br><span class="muted mono">${esc(d.target)}</span>${dataStays(d.data)}${d.windows ? "" : `<br><button data-describe="${esc(d.id)}" type="button">Describe</button> <button data-tweaks="${esc(d.id)}" type="button">Tweaks</button>`} <button data-added="${esc(d.id)}" type="button" title="What lmice put on this machine and what lmice uninstall would take off or keep (read-only)">What lmice added</button>${hold}${d.id === state.caps?.device ? "" : `<div class="dev-forget">${jobButton("Forget…", "fleet-forget", `lmice fleet forget ${d.id}`, `${d.id} leaves the fleet's records: its entry in the fleet file and this device's list, and the keys keys.toml credits to it, commented out with the date (kept as history, nothing deleted). No machine changes: its keys where they may log in, a WireGuard membership and its tailnet node stay (lmice fleet forget ${d.id} -n names each, with its command). A device out of our hands is Lost devices' instead.`, { id: d.id }, "danger")}</div>`}</td><td>${deviceStateCell(d, held, keptOn)}</td>${off ? `<td colspan="8" class="muted">not read while it is off</td>` : `<td>${!h ? "" : stateOff(h.status) ? `<span class="muted">not read</span>` : pill(h.status)}</td>${healthCells(h)}`}</tr>`;
+        const isProtected = !!(d.local || d.head || d.id === state.caps?.device || keptOn.includes(d.id));
+        const hold = isProtected ? "" : held
+          ? `${pill("held")} <span class="muted">${esc((heldWhy.match(/held until ([^:]*)/) || [])[1] || "")}</span> <button data-hold-off="${esc(d.id)}" type="button" ${state.caps?.actions_enabled ? "" : "disabled"}>Release…</button>`
+          : `<select id="holdFor-${esc(d.id)}" aria-label="how long"><option value="1h">1 h</option><option value="3h">3 h</option><option value="4h" selected>4 h</option><option value="12h">12 h</option></select> <button data-hold="${esc(d.id)}" type="button" title="No changes until then (rolls, installs, fixes, restarts, settings); reads such as Attention and health go on" ${state.caps?.actions_enabled ? "" : "disabled"}>Hold…</button>`;
+        const forget = isProtected ? "" : `<div class="dev-forget">${jobButton("Forget…", "fleet-forget", `lmice fleet forget ${d.id}`, `${d.id} leaves the fleet's records: its entry in the fleet file and this device's list, and the keys keys.toml credits to it, commented out with the date (kept as history, nothing deleted). No machine changes: its keys where they may log in, a WireGuard membership and its tailnet node stay (lmice fleet forget ${d.id} -n names each, with its command). A device out of our hands is Lost devices' instead.`, { id: d.id }, "danger")}</div>`;
+        const manage = isProtected ? "" : `<details class="dev-manage"${held ? " open" : ""}><summary>Manage</summary><div class="dev-manage-body">${hold}${forget}</div></details>`;
+        const winLinks = isWin ? `<button data-open-page="windows" data-ops-pick="${esc(d.id)}" type="button">Windows</button><button data-open-page="debloat" data-ops-pick="${esc(d.id)}" type="button">Debloat</button>` : "";
+        const addedBtn = ro ? "" : `<button data-added="${esc(d.id)}" type="button" title="What lmice put on this machine and what lmice uninstall would take off or keep (read-only)">What lmice added</button>`;
+        return `<tr data-section="device-${esc(d.id)}"${off ? ` class="dev-off"` : ""}><td><b>${esc(d.id)}</b>${osBadge}${localBadge}<br><span class="muted mono">${esc(d.target || "")}</span>${dataStays(d.data)}<div class="dev-quick">${isWin ? winLinks : `<button data-describe="${esc(d.id)}" type="button">Describe</button><button data-tweaks="${esc(d.id)}" type="button">Tweaks</button>`}${addedBtn}</div>${manage}</td><td>${deviceStateCell(d, held, keptOn)}</td>${off ? `<td colspan="8" class="muted">not read while it is off</td>` : `<td>${!h ? (d.local && state.views.health && !state.healthLoading ? `<span class="muted">local</span>` : "") : stateOff(h.status) ? `<span class="muted">not read</span>` : pill(h.status)}</td>${healthCells(h, d)}`}</tr>`;
       }).join("")}</tbody></table></div>
         <div id="devicePanel">${devicePanelHtml()}</div>
         ${addDevicePanel()}
         <h3 class="audits-head">Checks across the fleet</h3>
         ${DEVICE_AUDITS.map(auditSection).join("")}
-        <p class="muted">Health comes from a small read-only probe (<code>lmice health --fleet</code>); macOS does not expose temperatures or fans without extra tools. Power is the machine's own profile: power-saver keeps it cool and quiet and makes long jobs slower (<code>lmice power set PROFILE --device D</code>); on a Mac, what closing the lid does (<code>lmice power --device D</code>). On a Mac, memory is judged by macOS's own pressure, not by how full it looks. The same probe reads what keeps a device current: releases older than this device's (a device that was off missed the rolls), on a Mac lmice's jobs that failed or hang, unsigned programs, macOS updates left for two weeks, the firewall, and coding agents whose instructions are a copy instead of a link; each says its fix here and is an Attention item.</p>
+        <details class="panel"><summary>About health and power readings</summary><p class="muted">Health comes from a small read-only probe (<code>lmice health --fleet</code>); macOS does not expose temperatures or fans without extra tools. Power is the machine's own profile: power-saver keeps it cool and quiet and makes long jobs slower (<code>lmice power set PROFILE --device D</code>); on a Mac, what closing the lid does (<code>lmice power --device D</code>). On a Mac, memory is judged by macOS's own pressure, not by how full it looks. The same probe reads what keeps a device current: releases older than this device's (a device that was off missed the rolls), on a Mac lmice's jobs that failed or hang, unsigned programs, macOS updates left for two weeks, the firewall, and coding agents whose instructions are a copy instead of a link; each says its fix here and is an Attention item.</p></details>
         ${health.some((h) => h.tailnet_lock === false) ? `<div class="panel"><p>${pill("warn")} <b>Tailnet Lock is off</b> on ${health.filter((h) => h.tailnet_lock === false).map((h) => esc(h.device)).join(", ")}. Tailscale cannot read your traffic (it is end-to-end encrypted), but its servers could add a device to your tailnet. With Tailnet Lock on, only devices you sign can join. Turn it on once in a terminal: <code>tailscale lock init</code> with the keys of two or three of your devices (<code>tailscale lock status</code> shows them), and keep the printed disablement secrets offline.</p></div>` : ""}
-        <h3>Copy files</h3>
-        <div class="panel"><p class="muted">Between this machine (${esc(state.caps?.device || "")}) and a fleet device, over the fleet's SSH. Nothing is overwritten: copying onto an existing path is refused.</p>
-          <div class="toolbar"><select id="copyWay"><option value="fetch">from a device to here</option><option value="send">from here to a device</option></select><select id="copyDevice">${fleetDevices().map((d) => `<option>${esc(d)}</option>`).join("")}</select><input id="copyRemote" placeholder="path on the device, e.g. ~/notes.txt"><input id="copyLocal" placeholder="path here, e.g. ~/Downloads/notes.txt"><button data-copy-files type="button" ${state.caps?.actions_enabled ? "" : "disabled"}>Copy…</button></div>
-        </div>`;
+        <div class="panel"><div class="toolbar"><span><strong>Copy files between devices</strong> <span class="muted">Browse and transfer files side-by-side without overwriting existing paths.</span></span><button type="button" data-open-page="files">Open Files</button></div></div>`;
       const table = $("view").querySelector("table.devices");
       for (const row of table.tBodies[0].rows) {
         for (const cell of row.cells) {

@@ -294,8 +294,43 @@ func attentionHealth(config string) ([]AttentionItem, []AttentionSource) {
 	detail := fmt.Sprintf("%d devices", len(report.Devices))
 	if len(offline) > 0 {
 		detail += "; offline: " + strings.Join(offline, ", ")
+		items = append(items, attentionSitesDown(report, attentionSites(config))...)
 	}
 	return items, []AttentionSource{attentionSourceLine("health", "ok", detail)}
+}
+
+// attentionSites are the fleet's sites (lmice server site): the devices it
+// reads as lmice-reader. A var for tests.
+var attentionSites = func(config string) map[string]bool {
+	sites := map[string]bool{}
+	inv, err := goFleetList(config)
+	if err != nil {
+		return sites
+	}
+	for _, d := range inv.Devices {
+		if strings.HasPrefix(d.Target, readerAccount+"@") {
+			sites[d.ID] = true
+		}
+	}
+	return sites
+}
+
+// attentionSitesDown is a warning for each site that did not answer. A site
+// is a box at a company location that is never switched off: unlike a
+// laptop that is away, one that does not answer has lost its power, its
+// network or its tunnel, and the people of that location their way in.
+func attentionSitesDown(report attHealthFleet, sites map[string]bool) []AttentionItem {
+	var items []AttentionItem
+	for _, d := range report.Devices {
+		if d.Status != "offline" || !sites[d.Device] {
+			continue
+		}
+		items = append(items, attentionItem("health", d.Device, "site-down", "warn",
+			d.Device+": the site does not answer",
+			"a site box is always on; without it nobody reaches its location through the tunnel ("+d.Detail+")",
+			"lmice health -d "+d.Device+" reads it again; at the location, its power and network cable; a dead box is replaced by a spare (docs/fleet/company-fleet-trouble.md, \"A site box replaced by a spare\")"))
+	}
+	return items
 }
 
 // attentionTweakNamed: the device's tweaks hold one of that name (a

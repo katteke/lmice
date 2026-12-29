@@ -67,6 +67,21 @@ func installSite() string {
 	return ""
 }
 
+// installBase is the install site's base URL the install line recorded beside
+// lmice.exe (install-base.txt in a folder of lmiceInstallDirs), "" when none.
+// Unlike gui.txt, solo installs (such as https://lmice.net) record this too
+// so `lmice tools update` knows where to fetch updates without opening a GUI.
+func installBase() string {
+	for _, dir := range lmiceInstallDirs() {
+		raw, _ := os.ReadFile(filepath.Join(dir, "install-base.txt"))
+		base := strings.TrimRight(strings.TrimSpace(string(raw)), "/")
+		if strings.HasPrefix(base, "https://") && siteBasePattern.MatchString(base) {
+			return base
+		}
+	}
+	return ""
+}
+
 // reachSite is the site whose /reach line a PC runs: the fleet file's gui,
 // else the one the install line recorded, else a placeholder.
 func reachSite() string {

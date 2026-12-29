@@ -244,7 +244,7 @@ func TestHandoverWaitAndThePhoneLayout(t *testing.T) {
 	if !regexp.MustCompile(`handover: "[^"]*minutes`).MatchString(fleetHTML) {
 		t.Error("Handover's wait does not say it can take minutes")
 	}
-	narrow := fleetHTML[strings.Index(fleetHTML, "@media (max-width: 900px) {"):]
+	narrow := fleetHTML[strings.Index(fleetHTML, "@media (max-width: 820px) {"):]
 	narrow = narrow[:strings.Index(narrow, "\n    }\n")]
 	for _, want := range []string{"html, body { height: auto; }", "body { display: block; overflow: visible; }", "main { flex: none; overflow: visible;"} {
 		if !strings.Contains(narrow, want) {

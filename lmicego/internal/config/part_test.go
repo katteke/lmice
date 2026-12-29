@@ -284,3 +284,36 @@ func TestWordsFromEitherPlace(t *testing.T) {
 		t.Fatal(w, src)
 	}
 }
+
+func TestKeepAndWritePrunesBackupsToFiveNewest(t *testing.T) {
+	home := t.TempDir()
+	p := Path(home)
+	write(t, p, "[attention]\nnotify = \"v0\"\n")
+	base := time.Date(2026, 11, 1, 12, 0, 0, 0, time.UTC)
+	for i := 1; i <= 8; i++ {
+		ts := base.Add(time.Duration(i) * 24 * time.Hour)
+		bak, err := Replace(p, []byte("[attention]\nnotify = \"v"+string(rune('0'+i))+"\"\n"), ts)
+		if err != nil {
+			t.Fatalf("write %d: %v", i, err)
+		}
+		// Give each backup distinct mtime so pruning order is deterministic across filesystems.
+		_ = os.Chtimes(bak, ts, ts)
+	}
+	baks, err := filepath.Glob(p + ".bak-*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(baks) != maxSettingsBackups {
+		t.Fatalf("kept %d backups, want %d: %v", len(baks), maxSettingsBackups, baks)
+	}
+	for _, older := range []string{"2026-11-02", "2026-11-03", "2026-11-04"} {
+		if _, err := os.Stat(p + ".bak-" + older); err == nil {
+			t.Errorf("old backup %s should have been pruned", older)
+		}
+	}
+	for _, newer := range []string{"2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08", "2026-11-09"} {
+		if _, err := os.Stat(p + ".bak-" + newer); err != nil {
+			t.Errorf("newest backup %s missing: %v", newer, err)
+		}
+	}
+}

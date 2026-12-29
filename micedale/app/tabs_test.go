@@ -195,3 +195,45 @@ func TestTabBarScript(t *testing.T) {
 		t.Fatalf("script missing --lmice-tabbar-h offset or setup-page suppression")
 	}
 }
+
+func TestOrderShortcutTabsDeterministicMapping(t *testing.T) {
+	// Fleet + Operator + two integration tabs:
+	// DiscoverTabs places Operator at index 1, while the visible top bar renders
+	// [1] LinuxMice, [2] Alpha, [3] Beta. OrderShortcutTabs aligns CmdOrCtrl+1..3
+	// with those exact visible badges and places Operator cleanly at CmdOrCtrl+4.
+	discovered := []AppTab{
+		{ID: primaryTabID, Title: primaryTabTitle, URL: "https://head.example:7347/fleet"},
+		{ID: deskTabID, Title: deskTabTitle, URL: "http://127.0.0.1:42000/_desk-abcd/"},
+		{ID: "alpha", Title: "Alpha", URL: "https://alpha.example/"},
+		{ID: "beta", Title: "Beta", URL: "https://beta.example/"},
+	}
+	barTabs, ordered := OrderShortcutTabs(discovered)
+	if len(barTabs) != 3 || barTabs[0].ID != primaryTabID || barTabs[1].ID != "alpha" || barTabs[2].ID != "beta" {
+		t.Fatalf("unexpected barTabs: %+v", barTabs)
+	}
+	wantIDs := []string{primaryTabID, "alpha", "beta", deskTabID}
+	if len(ordered) != len(wantIDs) {
+		t.Fatalf("ordered len = %d, want %d", len(ordered), len(wantIDs))
+	}
+	for i, want := range wantIDs {
+		got, ok := ShortcutTabAt(ordered, i+1)
+		if !ok || got.ID != want {
+			t.Fatalf("CmdOrCtrl+%d = (%+v, %v), want %q", i+1, got, ok, want)
+		}
+	}
+	if _, ok := ShortcutTabAt(ordered, 0); ok {
+		t.Fatal("slot 0 must be out of range")
+	}
+	if _, ok := ShortcutTabAt(ordered, 5); ok {
+		t.Fatal("slot 5 must be out of range")
+	}
+	if _, ok := ShortcutTabAt(ordered, 10); ok {
+		t.Fatal("slot 10 must be out of range")
+	}
+
+	// Without integration tabs, CmdOrCtrl+1 is Fleet and CmdOrCtrl+2 is Operator.
+	bar2, ordered2 := OrderShortcutTabs(discovered[:2])
+	if len(bar2) != 1 || len(ordered2) != 2 || ordered2[0].ID != primaryTabID || ordered2[1].ID != deskTabID {
+		t.Fatalf("2-tab case: bar=%+v ordered=%+v", bar2, ordered2)
+	}
+}

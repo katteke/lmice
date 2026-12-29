@@ -55,9 +55,18 @@ func TestRunSSHClientCopiesEverythingAndTheExitCode(t *testing.T) {
 	var both bytes.Buffer
 	c = cmd()
 	c.Stdout, c.Stderr = &both, &both
-	runSSHClient(c)
-	if !strings.Contains(both.String(), "said on stderr") || strings.Count(both.String(), strings.Repeat("x", 99)+"\n") != 30000 {
-		t.Fatalf("combined %d bytes", both.Len())
+	err = runSSHClient(c)
+	if !errors.As(err, &exit) || exit.ExitCode() != 7 {
+		t.Fatalf("combined exit: %v", err)
+	}
+	// Stdout and stderr write concurrently to &both, so stderr may land
+	// mid-line between stdout chunks; removing the one stderr line rejoins
+	// the exact stdout stream and still fails if any byte is dropped.
+	const wantStderr = "said on stderr, read 0\n"
+	combined := both.String()
+	withoutStderr := strings.Replace(combined, wantStderr, "", 1)
+	if combined == withoutStderr || len(withoutStderr) != 30000*100 || strings.Count(withoutStderr, strings.Repeat("x", 99)+"\n") != 30000 {
+		t.Fatalf("combined %d bytes (without stderr %d bytes)", both.Len(), len(withoutStderr))
 	}
 
 	c = cmd()

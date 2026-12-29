@@ -150,7 +150,7 @@ func TestAppCatalogMissingDirsAndPrecedence(t *testing.T) {
 
 func TestAppPlanInspectMissingAndApproval(t *testing.T) {
 	system, _, _ := setupAppCatalogDirs(t)
-	missingAdapter := filepath.Join(t.TempDir(), "missing-adapter")
+	missingAdapter := filepath.ToSlash(filepath.Join(t.TempDir(), "missing-adapter"))
 	sample := strings.Replace(sampleAppManifestText(t), "/usr/libexec/linuxmice/application/sample", missingAdapter, 1)
 	if err := os.WriteFile(filepath.Join(system, "sample.toml"), []byte(sample), 0o644); err != nil {
 		t.Fatal(err)

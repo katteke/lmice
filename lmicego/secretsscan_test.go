@@ -411,7 +411,9 @@ func TestSecretsScanStopsAtItsBudgetAndSaysSo(t *testing.T) {
 	secretsFixture(t, home)
 	// A budget spent before the reading starts still reads one file, so a
 	// tree whose passes by name take the whole budget still moves on.
-	r := scanSecrets(secretsPlaces(home), time.Nanosecond, secretsCachePath(home), time.Now())
+	// Negative duration guarantees time.Now().After(deadline) even on a
+	// fast SSD before the OS clock ticks.
+	r := scanSecrets(secretsPlaces(home), -time.Nanosecond, secretsCachePath(home), time.Now())
 	if !r.Stopped || r.Read != 1 || !strings.Contains(r.Detail, "stopped at the time budget") || !strings.Contains(secretsText(r), "stopped at the time budget") {
 		t.Fatalf("%+v", r)
 	}
@@ -450,7 +452,7 @@ func TestSecretsScanStartsWhereTheLastRunStopped(t *testing.T) {
 	// Stopped at once, it has said all the cache knows, read the first file
 	// to read after where the last run stopped (not the first place's), and
 	// stops at the next.
-	r := scanSecrets(places, time.Nanosecond, cache, time.Now())
+	r := scanSecrets(places, -time.Nanosecond, cache, time.Now())
 	if _, resume := loadSecretsCache(cache); !r.Stopped || r.Read != 1 || len(resume) != 1 || resume[cloud] != server {
 		t.Fatalf("stopped %v, read %d, at %+v", r.Stopped, r.Read, resume)
 	}
@@ -462,7 +464,7 @@ func TestSecretsScanStartsWhereTheLastRunStopped(t *testing.T) {
 	sub := filepath.Join(home, "Downloads", "sub")
 	writeFile(t, filepath.Join(sub, "a.txt"), "a\n", time.Hour)
 	writeFile(t, filepath.Join(sub, "b.txt"), "b\n", time.Hour)
-	if p := scanSecrets([]secretsPlace{{sub, sub, false}}, time.Nanosecond, cache, time.Now()); !p.Stopped || p.Read != 1 {
+	if p := scanSecrets([]secretsPlace{{sub, sub, false}}, -time.Nanosecond, cache, time.Now()); !p.Stopped || p.Read != 1 {
 		t.Fatalf("the PATH run: stopped %v, read %d", p.Stopped, p.Read)
 	}
 	if _, resume := loadSecretsCache(cache); len(resume) != 2 || resume[cloud] != server || resume[sub] != filepath.Join(sub, "b.txt") {

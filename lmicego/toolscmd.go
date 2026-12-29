@@ -240,9 +240,9 @@ func toolsUpdateCmd(opts cli.Options, f *toolsFleet, words []string, out io.Writ
 }
 
 func toolsPublishCmd(opts cli.Options, f *toolsFleet, words []string, out io.Writer) error {
-	if slices.Contains(words, "--key") {
+	if slices.Contains(words, "--key") || slices.Contains(words, "--info") {
 		// A fleet's own release, signed with its key from the vault
-		// (releasepublish.go).
+		// (releasepublish.go), or read-only --info for the Operator tab.
 		return runReleasePublish(opts, words, out)
 	}
 	name, flags, err := toolsWords("publish", words, []string{"--out", "--from-source"}, nil)

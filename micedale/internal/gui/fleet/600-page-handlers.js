@@ -22,8 +22,9 @@
         });
         return;
       }
-      if (state.tab === "org" && event.target.id === "changesSearch") {
+      if ((state.tab === "org" || state.tab === "changes") && event.target.id === "changesSearch") {
         event.preventDefault();
+        const tab = state.tab;
         const f = new FormData(event.target);
         state.changesQuery = { search: String(f.get("search") || "").trim(), since: String(f.get("since") || "") };
         state.changesFound = null;
@@ -32,8 +33,8 @@
         const params = new URLSearchParams();
         if (state.changesQuery.search) params.set("search", state.changesQuery.search);
         if (state.changesQuery.since) params.set("since", state.changesQuery.since);
-        api(`/v1/linuxmice/changes?${params}`).then((v) => { state.changesFound = v; if (state.tab === "org") render(); })
-          .catch((error) => { state.changesFound = { data: { changes: [], devices: [] }, error: error.message }; if (state.tab === "org") render(); });
+        api(`/v1/linuxmice/changes?${params}`).then((v) => { state.changesFound = v; if (state.tab === tab) render(); })
+          .catch((error) => { state.changesFound = { data: { changes: [], devices: [] }, error: error.message }; if (state.tab === tab) render(); });
         return;
       }
       if (state.tab === "vault" && event.target.id === "vaultFind") { event.preventDefault(); findForVault(false); return; }
@@ -80,6 +81,10 @@
       if (b.dataset.logs) {
         const box = b.closest("details").querySelector("pre");
         box.hidden = false;
+        if (isDeviceReadOnly(state.opsDevice)) {
+          box.textContent = `${state.opsDevice} is a read-only node (lmice-reader): reading service logs is not supported here.`;
+          return;
+        }
         box.textContent = "Reading logs…";
         b.disabled = true;
         try {

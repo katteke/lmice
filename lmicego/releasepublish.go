@@ -236,12 +236,129 @@ type releaseBuild struct {
 	raw                []byte
 }
 
+// releasePublishStdin is where --passphrase-stdin reads one passphrase line;
+// a variable so tests can supply stdin cleanly.
+var releasePublishStdin io.Reader = os.Stdin
+
+// releasePublishRunner is publishReleaseWithSigner; a variable for tests.
+var releasePublishRunner = publishReleaseWithSigner
+
+// releasePublishInfo is `lmice tools publish --info -o json` (read-only,
+// no secrets): used by the desktop app's Operator tab.
+type releasePublishInfo struct {
+	Schema           string                 `json:"schema_version"`
+	Device           string                 `json:"device"`
+	Fleet            string                 `json:"fleet"`
+	Version          string                 `json:"lmice_version"`
+	Checkout         string                 `json:"checkout"`
+	CheckoutVersion  string                 `json:"checkout_version,omitempty"`
+	CheckoutBranch   string                 `json:"checkout_branch,omitempty"`
+	CheckoutDirty    bool                   `json:"checkout_dirty,omitempty"`
+	CheckoutError    string                 `json:"checkout_error,omitempty"`
+	AlreadyPublished bool                   `json:"already_published,omitempty"`
+	GitHubRepo       string                 `json:"github_repo,omitempty"`
+	SigningKeys      []vault.SigningKeyInfo `json:"signing_keys"`
+}
+
+func releaseGitHubRepo(home string) string {
+	if v := strings.TrimSpace(os.Getenv("LMICE_GITHUB_RELEASES")); v != "" {
+		return v
+	}
+	if v := strings.TrimSpace(fleetSettings()["github_releases"]); v != "" {
+		return v
+	}
+	if raw, err := os.ReadFile(githubReleasesRecord(home)); err == nil {
+		return strings.TrimSpace(string(raw))
+	}
+	return ""
+}
+
+func runReleasePublishInfo(opts cli.Options, dir string, out io.Writer) error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	checkout := strings.TrimSpace(dir)
+	if checkout == "" {
+		checkout = readLmiceSource(home)
+	}
+	if checkout == "" {
+		if cwd, err := os.Getwd(); err == nil {
+			if top, err := lmiceCheckout(cwd); err == nil {
+				checkout = top
+			}
+		}
+	}
+	fleet := platform.OwnFleetName()
+	if chosenFleet != nil {
+		fleet = chosenFleet.Name
+	}
+	info := releasePublishInfo{
+		Schema:      "linuxmice.tools.publish.info.v1",
+		Device:      platform.DeviceName(""),
+		Fleet:       fleet,
+		Version:     Version,
+		Checkout:    checkout,
+		GitHubRepo:  releaseGitHubRepo(home),
+		SigningKeys: vault.SigningKeys(),
+	}
+	if checkout != "" {
+		if top, err := lmiceCheckout(checkout); err != nil {
+			info.CheckoutError = err.Error()
+		} else {
+			info.Checkout = top
+			if ver, _, err := checkoutVersion(top); err == nil {
+				info.CheckoutVersion = ver
+				outDir := releaseFolder(home)
+				if _, err := os.Stat(filepath.Join(outDir, "lmice", ver)); err == nil {
+					info.AlreadyPublished = true
+				}
+			} else {
+				info.CheckoutError = err.Error()
+			}
+			if b, err := exec.Command("git", "-C", top, "rev-parse", "--abbrev-ref", "HEAD").Output(); err == nil {
+				info.CheckoutBranch = strings.TrimSpace(string(b))
+			}
+			if s, err := exec.Command("git", "-C", top, "status", "--porcelain").Output(); err == nil {
+				info.CheckoutDirty = strings.TrimSpace(string(s)) != ""
+			}
+		}
+	}
+	if opts.JSON {
+		return cli.WriteJSON(out, info)
+	}
+	fmt.Fprintf(out, "device: %s\ncheckout: %s (%s)\ngithub_repo: %s\nsigning_keys: %d\n",
+		info.Device, info.Checkout, info.CheckoutVersion, info.GitHubRepo, len(info.SigningKeys))
+	return nil
+}
+
+func readPassphraseLine(r io.Reader) ([]byte, error) {
+	raw, err := io.ReadAll(io.LimitReader(r, 4096))
+	if err != nil {
+		vault.Wipe(raw)
+		return nil, err
+	}
+	line := raw
+	if i := bytes.IndexByte(line, '\n'); i >= 0 {
+		line = line[:i]
+	}
+	trimmed := bytes.TrimRight(line, "\r\n")
+	out := append([]byte(nil), trimmed...)
+	vault.Wipe(raw)
+	return out, nil
+}
+
 // runReleasePublish is lmice tools publish lmice on lmice.exe.
 func runReleasePublish(opts cli.Options, words []string, out io.Writer) (err error) {
 	key, outDir, dir := "", "", ""
+	infoOnly, passStdin := false, false
 	var rest []string
 	for i := 0; i < len(words); i++ {
 		switch {
+		case words[i] == "--info":
+			infoOnly = true
+		case words[i] == "--passphrase-stdin":
+			passStdin = true
 		case words[i] == "--key" && i+1 < len(words):
 			i++
 			key = words[i]
@@ -255,8 +372,11 @@ func runReleasePublish(opts cli.Options, words []string, out io.Writer) (err err
 			rest = append(rest, words[i])
 		}
 	}
+	if infoOnly {
+		return runReleasePublishInfo(opts, dir, out)
+	}
 	if len(rest) != 1 || rest[0] != "lmice" || key == "" {
-		return cli.UsageError("lmice tools publish lmice --key VAULT/NAME [--from-source CHECKOUT] [--out DIR] [-n|-y]: a release of lmice (Linux, Windows) and micedale (Linux), signed with the fleet's own key")
+		return cli.UsageError("lmice tools publish lmice --key VAULT/NAME [--from-source CHECKOUT] [--out DIR] [--passphrase-stdin] [-n|-y]: a release of lmice (Linux, Windows) and micedale (Linux), signed with the fleet's own key")
 	}
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -296,13 +416,75 @@ func runReleasePublish(opts cli.Options, words []string, out io.Writer) (err err
 		return err
 	}
 	defer func() { changes.RecordApproved("tools.publish", question, err) }()
-	k, err := releaseSignerFor(opts, key, "lmice "+version, string(pubRaw))
-	if err != nil {
-		return err
+
+	var k releaseSigner
+	if passStdin {
+		if who := cli.AgentShell(); who != "" {
+			return fmt.Errorf("--passphrase-stdin is refused inside an agent session (%s): sign from your own terminal or lmice-app", who)
+		}
+		v, name, _, specErr := vault.Spec(strings.TrimSpace(key))
+		if specErr != nil || strings.Contains(key, ":") {
+			return cli.UsageError("lmice tools publish --key VAULT/NAME: pick a signing key")
+		}
+		if kind := vault.ReadMeta(v, name).Kind; kind != "signing" {
+			return fmt.Errorf("%s/%s is not a release signing key (kind %q)", v, name, kind)
+		}
+		if !vault.Protected(v) {
+			// Unprotected vault: enforce the standard vault policy and approval
+			// path rather than bypassing vault.Check / vault.Approve.
+			mk, vkErr := releaseKeyFromVault(opts, key, "lmice "+version)
+			if vkErr != nil {
+				return vkErr
+			}
+			defer mk.Wipe()
+			if mk.PublicFile() != strings.ReplaceAll(string(pubRaw), "\r\n", "\n") {
+				return fmt.Errorf("%s in the vault is not the key of %s: nothing built", key, pubPath)
+			}
+			k = mk
+		} else {
+			passBytes, readErr := readPassphraseLine(releasePublishStdin)
+			if readErr != nil {
+				return fmt.Errorf("reading passphrase from stdin: %w", readErr)
+			}
+			defer vault.Wipe(passBytes)
+			payload, decErr := vault.DecryptWithPassphrase(v, name, passBytes)
+			if decErr != nil {
+				return decErr
+			}
+			mk, parseErr := minisign.ParseSecret(payload.Password)
+			payload.Password = ""
+			if parseErr != nil {
+				return fmt.Errorf("invalid minisign key in %s/%s: %w", v, name, parseErr)
+			}
+			defer mk.Wipe()
+			if mk.PublicFile() != strings.ReplaceAll(string(pubRaw), "\r\n", "\n") {
+				return fmt.Errorf("%s in the vault is not the key of %s: nothing built", key, pubPath)
+			}
+			if err := changes.Append(changes.Path(), "vault.sign", "lmice tools publish --key "+v+"/"+name,
+				fmt.Sprintf("%s/%s started signing lmice %s", v, name, version),
+				platform.DeviceName(""), nil, time.Now()); err != nil {
+				return fmt.Errorf("could not record signing in audit log: %w", err)
+			}
+			k = mk
+		}
+	} else {
+		k, err = releaseSignerFor(opts, key, "lmice "+version, string(pubRaw))
+		if err != nil {
+			return err
+		}
+		if mk, ok := k.(minisign.Key); ok {
+			defer mk.Wipe()
+		}
+		if k.PublicFile() != strings.ReplaceAll(string(pubRaw), "\r\n", "\n") {
+			return fmt.Errorf("%s in the vault is not the key of %s: nothing built", key, pubPath)
+		}
 	}
-	if k.PublicFile() != strings.ReplaceAll(string(pubRaw), "\r\n", "\n") {
-		return fmt.Errorf("%s in the vault is not the key of %s: nothing built", key, pubPath)
-	}
+	return releasePublishRunner(k, home, top, version, committed, outDir, pubPath, pubRaw, out)
+}
+
+// publishReleaseWithSigner builds, checks, signs, verifies, and writes a
+// release of lmice (Linux, Windows) and micedale (Linux) using signer k.
+func publishReleaseWithSigner(k releaseSigner, home, top, version, committed, outDir, pubPath string, pubRaw []byte, out io.Writer) error {
 	work, err := os.MkdirTemp("", "lmice-release-")
 	if err != nil {
 		return err
@@ -317,7 +499,7 @@ func runReleasePublish(opts cli.Options, words []string, out io.Writer) (err err
 		return err
 	}
 	fmt.Fprintln(out, "  the release check: owner-words, go vet and the Go tests (a few minutes)")
-	if err := releaseCheck(src, top); err != nil {
+	if err := releaseCheck(src, top, out); err != nil {
 		return err
 	}
 	fmt.Fprintln(out, "  building: Linux (lmice, lmice-root), Windows (lmice.exe, lmicew.exe), micedale for Linux")
@@ -496,8 +678,9 @@ func withReleaseKey(src, line, file string) error {
 // vet and the Go tests of lmicego and micedale. The copy is git archive's,
 // without .git, so owner-words reads the checkout it came from (top), whose
 // tracked files are what it lists. On Windows the tests run with Git for
-// Windows' own tools first on the PATH (releaseTestEnv).
-var releaseCheck = func(src, top string) error {
+// Windows' own tools first on the PATH (releaseTestEnv). Step progress and
+// tool output stream live to out when non-nil.
+var releaseCheck = func(src, top string, out io.Writer) error {
 	testEnv, err := releaseTestEnv(runtime.GOOS, agentsGitPath(), os.Getenv("PATH"))
 	if err != nil {
 		return fmt.Errorf("the release check cannot run, so nothing was built: %v", err)
@@ -514,12 +697,63 @@ var releaseCheck = func(src, top string) error {
 		{"micedale", nil, []string{"vet", "./..."}},
 		{"micedale", testEnv, []string{"test", "-count=1", "./..."}},
 	}
-	for _, s := range steps {
-		if err := goRun(filepath.Join(src, s.dir), s.env, s.args...); err != nil {
-			return fmt.Errorf("the release check failed, so nothing was built: %v", err)
+	for i, s := range steps {
+		if out != nil {
+			fmt.Fprintf(out, "    [%d/%d] %s: go %s\n", i+1, len(steps), s.dir, strings.Join(s.args, " "))
+		}
+		raw, err := goRunStream(filepath.Join(src, s.dir), s.env, out, s.args...)
+		if err != nil {
+			detail := strings.TrimSpace(raw)
+			if len(s.args) > 0 && s.args[0] == "test" {
+				detail = summarizeGoTestFailure(raw)
+			}
+			return fmt.Errorf("the release check failed, so nothing was built: go %s: %v: %s", strings.Join(s.args, " "), err, detail)
 		}
 	}
 	return nil
+}
+
+// summarizeGoTestFailure extracts `--- FAIL:`, `FAIL\t`, `FAIL `, and panic
+// lines (plus short indented details right after `--- FAIL:`) so audit logs
+// and operators see the actual test failure first instead of hundreds of
+// passing dry-run lines.
+func summarizeGoTestFailure(raw string) string {
+	lines := strings.Split(strings.ReplaceAll(raw, "\r\n", "\n"), "\n")
+	var picked []string
+	detailLeft := 0
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		switch {
+		case strings.HasPrefix(trimmed, "--- FAIL:"):
+			picked = append(picked, trimmed)
+			detailLeft = 4
+		case strings.HasPrefix(trimmed, "FAIL\t"), strings.HasPrefix(trimmed, "FAIL "), strings.HasPrefix(trimmed, "panic:"):
+			picked = append(picked, trimmed)
+			detailLeft = 0
+		case detailLeft > 0:
+			if trimmed == "" || strings.HasPrefix(trimmed, "=== RUN") || strings.HasPrefix(trimmed, "--- PASS:") || strings.HasPrefix(trimmed, "ok\t") {
+				detailLeft = 0
+				continue
+			}
+			picked = append(picked, "  "+trimmed)
+			detailLeft--
+		}
+	}
+	if len(picked) > 0 {
+		return strings.Join(picked, "\n")
+	}
+	// Build or vet failure inside `go test`: keep the tail lines rather than
+	// noisy leading dry-run lines.
+	var nonEmpty []string
+	for _, line := range lines {
+		if t := strings.TrimSpace(line); t != "" {
+			nonEmpty = append(nonEmpty, t)
+		}
+	}
+	if len(nonEmpty) > 12 {
+		nonEmpty = nonEmpty[len(nonEmpty)-12:]
+	}
+	return strings.Join(nonEmpty, "\n")
 }
 
 // releaseTestEnv is what the release check's Go tests add to the

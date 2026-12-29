@@ -18,6 +18,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"sort"
 	"strconv"
@@ -399,6 +400,7 @@ type linuxmiceCache struct {
 	entries    map[string]linuxmiceCacheEntry
 	jobs       map[string]*LinuxMiceJob
 	refreshing map[string]bool
+	warmSkip   map[string]time.Time
 	// dir keeps each read-only view's last answer on disk, so a restart of
 	// micedale (an update restarts it, often several times a day) does
 	// not make the next visit of a page wait for every
@@ -700,6 +702,13 @@ func linuxmiceViewCommands() map[string]string {
 	for name, args := range linuxmiceDeviceViewCommands {
 		out[name] = path(args)
 	}
+	for _, name := range []string{"services", "ports", "display", "windows", "schedules", "inventory", "guard", "skills", "ios", "debloat", "server", "power", "config", "files"} {
+		if _, exists := out[name]; !exists {
+			out[name] = name
+		}
+	}
+	out["compare"] = "inventory compare"
+	out["logs"] = "services logs"
 	return out
 }
 
@@ -727,15 +736,13 @@ func (s *Server) handleLinuxMice(w http.ResponseWriter, r *http.Request) {
 	case "capabilities":
 		// The fleet name LinuxMice uses for this node, which can differ from
 		// micedale's device id (for example a DHCP hostname on macOS).
-		device := s.cfg.DeviceID
-		local := s.linuxmiceLocal()
-		if local != "" {
-			device = local
-		}
+		device := s.localDeviceName()
 		writeJSON(w, http.StatusOK, map[string]any{
 			"available":       LinuxMiceBinary() != "",
 			"actions_enabled": LinuxMiceActionsEnabled(),
 			"device":          device,
+			"local_device":    device,
+			"os":              runtime.GOOS,
 			"views":           linuxmiceViewCommands(),
 		})
 		return
@@ -838,6 +845,15 @@ func (s *Server) handleLinuxMice(w http.ResponseWriter, r *http.Request) {
 		device, path := query.Get("device"), query.Get("path")
 		if !linuxmiceDevicePattern.MatchString(device) || !linuxmiceFilesPath(path) {
 			writeError(w, http.StatusBadRequest, errors.New("files needs device=DEVICE and path=~, ~/PATH or an absolute path"))
+			return
+		}
+		if local := s.localDeviceName(); local != "" && strings.EqualFold(device, local) && !s.isRemoteFleetDevice(device) {
+			home, err := os.UserHomeDir()
+			if err != nil {
+				writeError(w, http.StatusInternalServerError, err)
+				return
+			}
+			writeView(w, r, listLocalFilesAt(device, path, home))
 			return
 		}
 		args = []string{"files", "--device", device, path, "--format", "json"}
@@ -977,11 +993,22 @@ func (s *Server) handleLinuxMice(w http.ResponseWriter, r *http.Request) {
 				s.linuxmice.refresh(name, key, args)
 				view.Stale = true
 			}
+			view = s.normalizeLinuxMiceView(view)
 			s.linuxmice.writeKept(w, r, key, view)
 			return
 		}
+	} else {
+		s.linuxmice.clearWarmSkip(key)
 	}
 	view := RunLinuxMiceView(r.Context(), name, args, viewTimeout(name))
+	if name == "files" && view.Error != "" {
+		if local := s.localDeviceName(); local != "" && strings.EqualFold(query.Get("device"), local) && (strings.Contains(view.Error, "unknown") || strings.Contains(view.Error, "not in")) {
+			if home, err := os.UserHomeDir(); err == nil {
+				view = listLocalFilesAt(query.Get("device"), query.Get("path"), home)
+			}
+		}
+	}
+	view = s.normalizeLinuxMiceView(view)
 	if view.Error == "" {
 		s.linuxmice.put(key, view, linuxmiceTTL(name))
 		s.linuxmice.keep(name, key, view)
@@ -2152,6 +2179,20 @@ func (s *Server) linuxmiceLocal() string {
 	return report.Device
 }
 
+func (s *Server) localDeviceName() string {
+	if local := strings.TrimSpace(s.linuxmiceLocal()); local != "" {
+		return local
+	}
+	if id := strings.TrimSpace(s.cfg.DeviceID); id != "" {
+		return id
+	}
+	if host, err := os.Hostname(); err == nil {
+		host, _, _ = strings.Cut(strings.TrimSpace(host), ".")
+		return host
+	}
+	return ""
+}
+
 // sameOriginJSON rejects cross-site form posts: the body must be JSON, and a
 // browser's Origin header must name this host.
 func sameOriginJSON(r *http.Request) bool {
@@ -2299,8 +2340,9 @@ func lmiceFailure(data []byte) (message, hint string, failed bool) {
 	return answer.Error.Message, answer.Error.Hint, true
 }
 
-// LinuxMiceBinary finds lmice: MICEDALE_LMICE, then PATH, then the usual
-// per-user and system locations (services run without a login PATH).
+// LinuxMiceBinary finds lmice: MICEDALE_LMICE, then PATH, then beside this
+// executable, then the usual per-user and system locations (services run
+// without a login PATH).
 func LinuxMiceBinary() string {
 	if path := strings.TrimSpace(os.Getenv("MICEDALE_LMICE")); path != "" {
 		return path
@@ -2308,12 +2350,38 @@ func LinuxMiceBinary() string {
 	if path, err := exec.LookPath("lmice"); err == nil {
 		return path
 	}
-	candidates := []string{"/usr/local/bin/lmice", "/usr/bin/lmice"}
-	if home, err := os.UserHomeDir(); err == nil {
-		candidates = append([]string{filepath.Join(home, ".local", "bin", "lmice")}, candidates...)
+	exe, _ := os.Executable()
+	home, _ := os.UserHomeDir()
+	return findLinuxMiceBinary(runtime.GOOS, exe, home)
+}
+
+func findLinuxMiceBinary(goos, exePath, homeDir string) string {
+	var candidates []string
+	// Check trusted per-user and system install locations before falling back
+	// to a sibling binary beside the executable.
+	if goos == "windows" {
+		if homeDir != "" {
+			candidates = append(candidates, filepath.Join(homeDir, ".lmice", "lmice.exe"))
+		}
+	} else {
+		if homeDir != "" {
+			candidates = append(candidates, filepath.Join(homeDir, ".local", "bin", "lmice"))
+		}
+		candidates = append(candidates, "/usr/local/bin/lmice", "/usr/bin/lmice")
+	}
+	if exePath != "" && filepath.IsAbs(exePath) {
+		name := "lmice"
+		if goos == "windows" {
+			name = "lmice.exe"
+		}
+		candidates = append(candidates, filepath.Join(filepath.Dir(exePath), name))
 	}
 	for _, path := range candidates {
-		if info, err := os.Stat(path); err == nil && !info.IsDir() && info.Mode()&0o111 != 0 {
+		info, err := os.Stat(path)
+		if err != nil || info.IsDir() {
+			continue
+		}
+		if goos == "windows" || info.Mode()&0o111 != 0 {
 			return path
 		}
 	}

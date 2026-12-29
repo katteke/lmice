@@ -115,6 +115,7 @@ func selfhostComponents(t *testing.T) string {
 // The script runs as a device runs it, against a stand-in integration in a
 // HOME of the test's own that holds the device's https.toml.
 func TestSelfhostAsksStatusAndDoctorAndGivesTheSitesAddress(t *testing.T) {
+	needsPOSIXShell(t)
 	home := t.TempDir()
 	bin := filepath.Join(home, ".local", "bin")
 	conf := filepath.Join(home, ".config", "linuxmice")

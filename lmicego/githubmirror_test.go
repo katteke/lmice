@@ -395,6 +395,7 @@ func TestGitHubMirrorOnlyNewPushesAreFetched(t *testing.T) {
 }
 
 func TestGitHubMirrorForgejoCopyWithExtraCommitsIsHeld(t *testing.T) {
+	needsPOSIXShell(t)
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git not installed")
 	}
